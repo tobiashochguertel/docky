@@ -1,0 +1,95 @@
+views {
+  view landscape {
+    title 'Docky system landscape'
+    description 'Docky, the macOS apps and system services it talks to, and the external APIs it depends on. Accessibility, NSWorkspace and ScreenCaptureKit are the system boundaries.'
+    include *
+  }
+
+  view containers of docky {
+    title 'Docky containers'
+    description 'The deployable parts of Docky: the Dock UI, the settings UI, the Swift service layer and the media helper process.'
+    include *
+  }
+
+  view services of docky.services {
+    title 'Docky service layer'
+    description 'The singleton services inside Docky. WorkspaceService and WindowRegistry are the two places where running-app state and AX window state meet.'
+    include *
+  }
+
+  dynamic view quitApp {
+    title 'Quit an app from its tile'
+    description 'Suspected bottleneck (not yet profiled). While an app quits, the window registry re-reads its window list over Accessibility on the main thread. Each AX call is synchronous and can wait up to the 1 s messaging timeout if the app stops answering. The running dot depends only on didTerminateApplication, so these re-reads do not need to finish first.'
+    style axApi {
+      color red
+    }
+    style docky.services.registry {
+      color amber
+    }
+    user -> docky.dockUI 'Chooses Quit in the tile menu'
+    docky.dockUI -> docky.services.workspace 'quit(bundleIdentifier:) calls terminate()'
+    docky.services.workspace -> targetApps 'Sends the quit request'
+    targetApps -> docky.services.registry 'Sends AX window destroyed and focus notifications while closing'
+    docky.services.registry -> axApi 'Re-reads the app window list on the main thread (synchronous)'
+    docky.services.registry -> docky.services.workspace 'Publishes the window list change'
+    docky.services.workspace -> docky.services.tileStore 'Publishes runningApps when the process is gone'
+    targetApps -> nsWorkspace 'Process exits and didTerminateApplication is posted'
+    nsWorkspace -> docky.services.workspace 'Delivers didTerminateApplication on the main queue'
+    docky.services.tileStore -> docky.dockUI 'Rebuilds tiles and removes the running dot'
+  }
+
+  dynamic view activateApp {
+    title 'Click a running app tile'
+    description 'Activating a running app. The window list is read from the registry, and the AX call happens on the main thread before the app is brought forward.'
+    user -> docky.dockUI 'Clicks a running app tile'
+    docky.dockUI -> docky.services.workspace 'activateOrOpen(bundleIdentifier:)'
+    docky.services.workspace -> docky.services.registry 'Reads the app windows'
+    docky.services.registry -> axApi 'Requests the window list'
+    docky.services.workspace -> targetApps 'Unhides and activates the app'
+    targetApps -> nsWorkspace 'Posts didActivateApplication'
+    nsWorkspace -> docky.services.workspace 'Updates the frontmost app'
+    docky.services.workspace -> docky.dockUI 'Re-renders the active tile'
+  }
+
+  dynamic view launchApp {
+    title 'Click a pinned app that is not running'
+    description 'Launching a pinned app that is not running. Docky registers an AX observer for the new process and reads its windows one main-thread tick after launch.'
+    user -> docky.dockUI 'Clicks a pinned app tile'
+    docky.dockUI -> docky.services.workspace 'activateOrOpen(bundleIdentifier:)'
+    docky.services.workspace -> nsWorkspace 'openApplication(at:)'
+    nsWorkspace -> targetApps 'Launches the app'
+    targetApps -> nsWorkspace 'Posts didLaunchApplication'
+    nsWorkspace -> docky.services.workspace 'Refreshes the running app list'
+    nsWorkspace -> docky.services.registry 'Installs an AX observer for the new process'
+    docky.services.registry -> axApi 'Enumerates windows one tick after launch'
+    docky.services.workspace -> docky.services.tileStore 'Publishes the new running app'
+    docky.services.tileStore -> docky.dockUI 'Shows the new tile with the running dot'
+  }
+
+  dynamic view windowEventPipeline {
+    title 'AX window events during an app session'
+    description 'Suspected bottleneck (not yet profiled). Each AX window event (move, resize, focus, minimize, title) runs synchronously on the main thread and can trigger a registry refresh and a full WorkspaceService refresh. Resizes also invalidate previews. A 180 ms debounce then checks ScreenCaptureKit for missed windows and can re-enumerate the same app.'
+    style axApi {
+      color red
+    }
+    style docky.services.registry {
+      color amber
+    }
+    targetApps -> docky.services.registry 'Window moved, resized, minimized or focused (AX)'
+    docky.services.registry -> axApi 'Re-reads the affected window or the whole app (synchronous)'
+    docky.services.registry -> docky.services.workspace 'Publishes windows and triggers a full refresh'
+    docky.services.registry -> screenCapture 'Checks on-screen windows after a 180 ms debounce'
+    docky.services.workspace -> docky.services.tileStore 'Publishes minimized windows and running apps'
+    docky.services.tileStore -> docky.dockUI 'Rebuilds tiles'
+  }
+
+  dynamic view hoverPreview {
+    title 'Hover a tile to show window previews'
+    description 'Hover previews use cached thumbnails from WorkspaceService. A capture happens only when no thumbnail is cached, and it runs asynchronously, off the AX path.'
+    user -> docky.dockUI 'Hovers a tile'
+    docky.dockUI.previewUI -> docky.services.workspace 'Requests cached previews for the app windows'
+    docky.services.workspace -> screenCapture 'Captures a thumbnail when none is cached'
+    screenCapture -> docky.services.workspace 'Returns the thumbnail'
+    docky.services.workspace -> docky.dockUI.previewUI 'Publishes the preview image'
+  }
+}

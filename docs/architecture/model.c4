@@ -1,0 +1,57 @@
+model {
+  user = person 'Mac user' 'Clicks tiles, uses tile context menus and changes Docky settings'
+
+  docky = system 'Docky' 'macOS dock replacement that shows pinned apps, running apps and widgets' {
+    dockUI = container 'Dock UI' 'Dock bar, tiles, hover previews, window switcher, context menus' 'SwiftUI + AppKit' {
+      tileContainer = component 'TileContainerView' 'Lays out tiles and handles drag and drop' 'SwiftUI'
+      appTile = component 'TileView and AppTileView' 'Running indicator, click handling, context menu' 'SwiftUI'
+      previewUI = component 'Window preview and switcher' 'Hover previews and the window switcher overlay' 'AppKit windows'
+    }
+
+    settingsUI = container 'Settings UI' 'Preferences, permissions and profile management' 'SwiftUI'
+
+    services = container 'Service layer' 'Singleton state and system integration' 'Swift' {
+      tileStore = component 'TileStore' 'Builds the tile list from pins, running apps, ghost slots and widgets' 'Swift'
+      workspace = component 'WorkspaceService' 'Running app list, activate, launch, quit, frontmost app and previews' 'Swift'
+      registry = component 'WindowRegistry' 'Per-app AX observers and window list, focus, minimize and close' 'Swift'
+      prefs = component 'DockyPreferences' 'User settings persisted in UserDefaults' 'Swift'
+      dockVisibility = component 'SystemDockVisibilityService' 'Hides and restores the macOS Dock' 'Swift'
+      mediaPlayback = component 'MediaPlaybackService' 'Now playing state from the media helper' 'Swift'
+    }
+
+    mediaHelper = container 'Media helper' 'Streams now-playing data from MediaRemote' 'Perl script'
+  }
+
+  nsWorkspace = externalSystem 'NSWorkspace and WindowServer' 'Running app list, launch, terminate and workspace notifications'
+  axApi = externalSystem 'Accessibility API' 'Per-app window tree, titles, frames and focus. Synchronous IPC'
+  screenCapture = externalSystem 'ScreenCaptureKit and CGWindowList' 'Window thumbnails for previews'
+  systemDock = externalSystem 'macOS Dock' 'System Dock process and its preferences'
+  targetApps = externalSystem 'Other Mac apps' 'Apps that Docky activates, launches, quits or inspects'
+  eventKit = externalSystem 'EventKit' 'Calendar and Reminders data for widgets'
+  updateFeed = externalSystem 'Sparkle update feed' 'Signed appcast for Docky updates'
+
+  user -> docky.dockUI 'Clicks tiles and opens menus'
+  user -> docky.settingsUI 'Changes preferences'
+
+  docky.dockUI -> docky.services.tileStore 'Requests the current tile list'
+  docky.dockUI -> docky.services.workspace 'Activates, launches or quits apps'
+  docky.dockUI.previewUI -> docky.services.workspace 'Requests cached window previews'
+  docky.settingsUI -> docky.services.prefs 'Reads and writes settings'
+
+  docky.services.tileStore -> docky.services.workspace 'Subscribes to running apps'
+  docky.services.tileStore -> docky.services.prefs 'Reads pinned and trailing items'
+  docky.services.workspace -> docky.services.registry 'Reads the window list'
+  docky.services.workspace -> nsWorkspace 'Reads running apps, launches and terminates apps'
+  docky.services.workspace -> screenCapture 'Captures window thumbnails'
+  docky.services.registry -> axApi 'Reads windows and subscribes to AX notifications'
+  docky.services.registry -> screenCapture 'Checks on-screen windows during reconciliation'
+  docky.services.registry -> nsWorkspace 'Gets the running app list'
+  docky.services.dockVisibility -> systemDock 'Hides, restores and reconfigures the Dock'
+  docky.services.mediaPlayback -> docky.mediaHelper 'Requests now-playing updates'
+  docky.services.workspace -> targetApps 'Activates, unhides and quits apps'
+  docky.services.registry -> targetApps 'Focuses, minimizes or closes windows'
+  docky.services -> eventKit 'Reads calendar and reminder items for widgets'
+  targetApps -> nsWorkspace 'Posts launch, activate and terminate notifications'
+  targetApps -> docky.services.registry 'Sends AX window and focus notifications'
+  docky -> updateFeed 'Checks for signed updates'
+}

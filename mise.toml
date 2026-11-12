@@ -18,6 +18,14 @@ run = "uv run --script scripts/docky.py redeploy"
 description = "Quit and relaunch the installed app (no rebuild)"
 run = "uv run --script scripts/docky.py restart"
 
+[tasks."docs:architecture"]
+description = "Validate and build the LikeC4 architecture site into build/architecture"
+dir = "docs/architecture"
+run = [
+  "npx -y likec4@1.60.0 validate",
+  "npx -y likec4@1.60.0 build -o ../../build/architecture",
+]
+
 [tasks."docky:logs"]
 description = "Show the last 50 lines of the debug log"
 run = "uv run --script scripts/docky.py logs --tail 50"

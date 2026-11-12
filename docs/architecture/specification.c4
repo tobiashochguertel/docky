@@ -1,0 +1,15 @@
+specification {
+  element person {
+    style {
+      shape person
+    }
+  }
+  element system
+  element externalSystem {
+    style {
+      color gray
+    }
+  }
+  element container
+  element component
+}
