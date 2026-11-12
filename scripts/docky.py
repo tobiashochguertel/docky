@@ -181,6 +181,19 @@ def build(
     logger.info("Build ready at {}", app_path)
 
 
+@app.command()
+def test() -> None:
+    """Build Docky and run the DockyTests suite in the app host."""
+    run([
+        "xcodebuild", "test",
+        "-project", str(PROJECT), "-scheme", SCHEME, "-configuration", "Debug",
+        "-destination", "platform=macOS",
+        "-derivedDataPath", str(BUILD_DIR),
+        "CODE_SIGN_IDENTITY=-", "CODE_SIGNING_REQUIRED=NO",
+    ])
+    logger.info("Tests passed")
+
+
 def docky_pids() -> list[str]:
     proc = subprocess.run(["pgrep", "-f", "/Applications/Docky.app/Contents/MacOS/Docky"],
                           text=True, capture_output=True, check=False)

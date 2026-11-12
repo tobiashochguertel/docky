@@ -26,6 +26,10 @@ run = [
   "npx -y likec4@1.60.0 build -o ../../build/architecture",
 ]
 
+[tasks."docky:test"]
+description = "Build Docky and run the DockyTests suite"
+run = "uv run --script scripts/docky.py test"
+
 [tasks."docky:logs"]
 description = "Show the last 50 lines of the debug log"
 run = "uv run --script scripts/docky.py logs --tail 50"
