@@ -37,10 +37,21 @@ enum DockyLog {
     static let buildDefault: DockyLogLevel = .off
     #endif
 
-    static let slowThreshold: Duration = .milliseconds(50)
+    static var slowThreshold: Duration = .milliseconds(50)
+
+    /// Test seam: where `level` is read from. Tests point this at an
+    /// isolated suite instead of mutating the app's real defaults.
+    static var defaults: UserDefaults = .standard
+
+    /// Test seam: destination for emitted writes. Tests substitute a
+    /// capture buffer and restore it, keeping log output out of the
+    /// real debug log file.
+    static var writeSink: (String, String, OSLogType) -> Void = {
+        DockyDebugService.shared.record($0, category: $1, type: $2)
+    }
 
     static var level: DockyLogLevel {
-        UserDefaults.standard.string(forKey: levelKey).flatMap(DockyLogLevel.init(rawValue:)) ?? buildDefault
+        defaults.string(forKey: levelKey).flatMap(DockyLogLevel.init(rawValue:)) ?? buildDefault
     }
 
     static func isEnabled(_ messageLevel: DockyLogLevel) -> Bool {
@@ -49,7 +60,7 @@ enum DockyLog {
 
     static func write(_ messageLevel: DockyLogLevel, _ category: String, _ message: @autoclosure () -> String) {
         guard isEnabled(messageLevel) else { return }
-        DockyDebugService.shared.record(message(), category: category, type: messageLevel.osLogType)
+        writeSink(message(), category, messageLevel.osLogType)
     }
 
     /// Times `body` and logs `name` with its duration at `level`. Sections

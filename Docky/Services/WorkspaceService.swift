@@ -48,7 +48,7 @@ final class WorkspaceService: ObservableObject {
     @Published private(set) var frontmostBundleIdentifier: String?
 
     private var runningByBundleID: [String: RunningApp] = [:]
-    private var quitRequestedAt: [String: ContinuousClock.Instant] = [:]
+    private var quitLatency = QuitLatencyTracker()
 
     var runningBundleIdentifiers: Set<String> { Set(runningByBundleID.keys) }
 
@@ -598,7 +598,7 @@ final class WorkspaceService: ObservableObject {
             return
         }
 
-        quitRequestedAt[bundleIdentifier] = .now
+        quitLatency.recordRequest(bundleIdentifier)
         DockyLog.write(.debug, "quit", "requested \(bundleIdentifier) force=\(force)")
         if force {
             runningApp.forceTerminate()
@@ -638,21 +638,11 @@ final class WorkspaceService: ObservableObject {
 
         let removed = Set(runningByBundleID.keys).subtracting(newMap.keys)
         runningByBundleID = newMap
-        reportQuitLatency(for: removed)
+        quitLatency.reportDeparted(removed)
         if runningApps != ordered {
             runningApps = ordered
         }
         refreshWindowDerivedState()
-    }
-
-    /// Time from Docky's quit request until the app drops out of the
-    /// running list, i.e. until the running dot can clear.
-    private func reportQuitLatency(for removed: Set<String>) {
-        for bundleID in removed {
-            guard let requestedAt = quitRequestedAt.removeValue(forKey: bundleID) else { continue }
-            let ms = requestedAt.duration(to: .now).milliseconds
-            DockyLog.write(.info, "quit", "\(bundleID) left running list \(String(format: "%.1f", ms)) ms after quit request")
-        }
     }
 
     /// Oldest → newest. Apps without a launchDate (rare; system apps launched
