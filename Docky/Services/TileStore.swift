@@ -274,7 +274,6 @@ final class TileStore: ObservableObject {
             return
         }
 
-        let allItemIDs = preferences.pinnedItems.map { Self.pinnedTileID(for: $0) }
         let idsSet = Set(ids)
         let filteredItems = preferences.pinnedItems.filter { idsSet.contains(Self.pinnedTileID(for: $0)) }
 
@@ -1890,7 +1889,7 @@ final class TileStore: ObservableObject {
         NSLog("[Docky] \(message): \(summary)")
     }
 
-    private static func trailingItemDebugDescription(_ item: TrailingTileItem) -> String {
+    nonisolated private static func trailingItemDebugDescription(_ item: TrailingTileItem) -> String {
         switch item.kind {
         case .folder:
             if let sourceTileID = item.sourceTileID {
@@ -2205,6 +2204,10 @@ final class TileStore: ObservableObject {
     }
 
     private func rebuildTiles() {
+        DockyLog.time("tiles", "rebuildTiles") { rebuildTileList() }
+    }
+
+    private func rebuildTileList() {
         let pinnedWithoutFinder = pinnedTiles.filter { !Self.isFinder($0) }
         let pinnedBundleIDs = Self.bundleIdentifiers(in: pinnedWithoutFinder)
         let hiddenBundleIDs = Set(preferences.hiddenAppBundleIdentifiers)

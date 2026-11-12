@@ -694,8 +694,9 @@ final class WindowRegistry: ObservableObject {
             return
         }
 
-        let updated = enumerateWindows(for: app)
-        replaceWindows(forPID: pid, with: updated)
+        DockyLog.time("registry", "syncWindows pid=\(pid) \(app.bundleIdentifier ?? "?")") {
+            replaceWindows(forPID: pid, with: enumerateWindows(for: app))
+        }
     }
 
     /// Moves a single window to the front of the registry. Identifies the
@@ -776,34 +777,32 @@ final class WindowRegistry: ObservableObject {
 
         let appElement = AXUIElementCreateApplication(pid)
 
-        var rawWindows: CFArray?
-        guard AXUIElementCopyAttributeValues(
-                appElement,
-                kAXWindowsAttribute as CFString,
-                0,
-                256,
-                &rawWindows
-              ) == .success,
-              let elements = rawWindows as? [AXUIElement] else {
-            return []
-        }
+        return DockyLog.time("registry", "enumerateWindows \(bundleID)") {
+            var rawWindows: CFArray?
+            let status = DockyLog.time("ax", "copy kAXWindowsAttribute \(bundleID)", level: .trace) {
+                AXUIElementCopyAttributeValues(appElement, kAXWindowsAttribute as CFString, 0, 256, &rawWindows)
+            }
+            guard status == .success, let elements = rawWindows as? [AXUIElement] else {
+                return []
+            }
 
-        var seen = Set<WindowID>()
-        var result: [AppWindow] = []
-        for element in elements where role(of: element) == kAXWindowRole as String {
-            let id = WindowID(element: element)
-            guard !seen.contains(id) else { continue }
-            seen.insert(id)
-            guard let window = makeAppWindow(
-                element: element,
-                bundleIdentifier: bundleID,
-                processIdentifier: pid,
-                appDisplayName: displayName
-            ) else { continue }
-            guard passesAppDiscriminator(window: window, element: element) else { continue }
-            result.append(window)
+            var seen = Set<WindowID>()
+            var result: [AppWindow] = []
+            for element in elements where role(of: element) == kAXWindowRole as String {
+                let id = WindowID(element: element)
+                guard !seen.contains(id) else { continue }
+                seen.insert(id)
+                guard let window = makeAppWindow(
+                    element: element,
+                    bundleIdentifier: bundleID,
+                    processIdentifier: pid,
+                    appDisplayName: displayName
+                ) else { continue }
+                guard passesAppDiscriminator(window: window, element: element) else { continue }
+                result.append(window)
+            }
+            return result
         }
-        return result
     }
 
     /// Per-bundle filters that strip AX entries known to be false
@@ -1228,9 +1227,11 @@ private func axObserverCallback(
 ) {
     guard let context else { return }
     let registry = Unmanaged<WindowRegistry>.fromOpaque(context).takeUnretainedValue()
-    registry.handleNotification(
-        observer: observer,
-        element: element,
-        notificationName: notificationName
-    )
+    DockyLog.time("ax", "event \(notificationName as String)") {
+        registry.handleNotification(
+            observer: observer,
+            element: element,
+            notificationName: notificationName
+        )
+    }
 }

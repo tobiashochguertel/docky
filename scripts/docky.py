@@ -26,6 +26,7 @@ import os
 import shutil
 import subprocess
 import time
+from enum import Enum
 from pathlib import Path
 
 import typer
@@ -301,14 +302,28 @@ def restart() -> None:
     restart_app()
 
 
+class LogLevel(str, Enum):
+    off = "off"
+    error = "error"
+    info = "info"
+    debug = "debug"
+    trace = "trace"
+
+
 @app.command()
 def debug(
-    enable: bool = typer.Option(True, "--enable/--disable", help="Write diagnostics to the log file."),
+    enable: bool | None = typer.Option(None, "--enable/--disable", help="Write the debug log file (layout and diagnostics)."),
+    log_level: LogLevel | None = typer.Option(None, "--log-level", help="Timing and event log level. Build default: info in Debug, off in Release."),
 ) -> None:
-    """Toggle debug file logging. Takes effect immediately, no restart."""
-    run(["defaults", "write", BUNDLE_ID, "docky.debugLoggingEnabled",
-         "-bool", "YES" if enable else "NO"])
-    logger.info("Debug logging {}", "enabled" if enable else "disabled")
+    """Set the debug log file and log level. Takes effect immediately, no restart."""
+    if log_level is None or enable is not None:
+        enabled = True if enable is None else enable
+        run(["defaults", "write", BUNDLE_ID, "docky.debugLoggingEnabled",
+             "-bool", "YES" if enabled else "NO"])
+        logger.info("Debug logging {}", "enabled" if enabled else "disabled")
+    if log_level is not None:
+        run(["defaults", "write", BUNDLE_ID, "docky.logLevel", "-string", log_level.value])
+        logger.info("Log level set to {}", log_level.value)
 
 
 @app.command()

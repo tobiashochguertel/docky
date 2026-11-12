@@ -48,6 +48,7 @@ final class WorkspaceService: ObservableObject {
     @Published private(set) var frontmostBundleIdentifier: String?
 
     private var runningByBundleID: [String: RunningApp] = [:]
+    private var quitRequestedAt: [String: ContinuousClock.Instant] = [:]
 
     var runningBundleIdentifiers: Set<String> { Set(runningByBundleID.keys) }
 
@@ -597,6 +598,8 @@ final class WorkspaceService: ObservableObject {
             return
         }
 
+        quitRequestedAt[bundleIdentifier] = .now
+        DockyLog.write(.debug, "quit", "requested \(bundleIdentifier) force=\(force)")
         if force {
             runningApp.forceTerminate()
         } else {
@@ -605,6 +608,10 @@ final class WorkspaceService: ObservableObject {
     }
 
     func refresh() {
+        DockyLog.time("workspace", "refresh") { refreshRunningApps() }
+    }
+
+    private func refreshRunningApps() {
         // Docky is invisible to itself: filtering at this source removes
         // it from every downstream surface (dock tiles, settings pickers,
         // grouped running apps in folders, etc.) without needing per-site
@@ -629,11 +636,23 @@ final class WorkspaceService: ObservableObject {
 
         let ordered = newMap.values.sorted(by: Self.byLaunchDate)
 
+        let removed = Set(runningByBundleID.keys).subtracting(newMap.keys)
         runningByBundleID = newMap
+        reportQuitLatency(for: removed)
         if runningApps != ordered {
             runningApps = ordered
         }
         refreshWindowDerivedState()
+    }
+
+    /// Time from Docky's quit request until the app drops out of the
+    /// running list, i.e. until the running dot can clear.
+    private func reportQuitLatency(for removed: Set<String>) {
+        for bundleID in removed {
+            guard let requestedAt = quitRequestedAt.removeValue(forKey: bundleID) else { continue }
+            let ms = requestedAt.duration(to: .now).milliseconds
+            DockyLog.write(.info, "quit", "\(bundleID) left running list \(String(format: "%.1f", ms)) ms after quit request")
+        }
     }
 
     /// Oldest → newest. Apps without a launchDate (rare; system apps launched

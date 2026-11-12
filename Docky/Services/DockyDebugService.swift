@@ -46,8 +46,13 @@ final class DockyDebugService {
     /// No-op unless debug logging is enabled.
     func log(_ message: String, category: String = "debug") {
         guard DockyDebugLogging.isEnabled else { return }
+        record(message, category: category)
+    }
+
+    /// Ungated variant for `DockyLog`, which applies its own level check.
+    func record(_ message: String, category: String, type: OSLogType = .debug) {
         let line = "\(Self.timestamp()) [\(category)] \(message)\n"
-        Self.logger.debug("\(message, privacy: .public)")
+        Self.logger.log(level: type, "\(message, privacy: .public)")
         queue.async { [logFileURL] in
             Self.append(line: line, to: logFileURL)
         }
