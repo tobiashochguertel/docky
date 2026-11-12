@@ -25,7 +25,7 @@ struct PhotoFrameWidgetTileView: View {
 
     var body: some View {
         #if DEBUG
-        let _ = Self._printChanges()
+        let _ = Self.traceChanges()
         #endif
 
         GeometryReader { proxy in

@@ -11,6 +11,7 @@
 
 import Foundation
 import OSLog
+import SwiftUI
 
 enum DockyLogLevel: String, CaseIterable, Comparable {
     case off, error, info, debug, trace
@@ -91,5 +92,20 @@ enum DockyLog {
 extension Duration {
     var milliseconds: Double {
         Double(components.seconds) * 1_000 + Double(components.attoseconds) / 1_000_000_000_000_000
+    }
+}
+
+extension View {
+    /// Per-body-evaluation view-churn trace. Emits the view type at trace
+    /// level — giving re-render rates in deployed builds via
+    /// `docky.py debug --log-level trace`, where Apple's `_printChanges()`
+    /// is silently inert (it only logs in Xcode-launched processes). When
+    /// trace is on under Xcode, `_printChanges()` still adds its
+    /// property-change detail on top. Guarded so the steady-state cost is
+    /// one defaults read per body evaluation.
+    @inline(__always) static func traceChanges() {
+        guard DockyLog.isEnabled(.trace) else { return }
+        DockyLog.write(.trace, "view", "\(Self.self) body")
+        _ = Self._printChanges()
     }
 }

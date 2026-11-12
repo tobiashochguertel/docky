@@ -2,6 +2,7 @@ build/
 DerivedData/
 *.xcodeproj/xcuserdata/
 *.xcworkspace/xcuserdata/
+*.profraw
 .DS_Store
 
 # Tooling

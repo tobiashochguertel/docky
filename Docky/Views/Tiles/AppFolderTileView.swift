@@ -112,7 +112,7 @@ struct AppFolderTileView: View {
 
     var body: some View {
         #if DEBUG
-        let _ = Self._printChanges()
+        let _ = Self.traceChanges()
         #endif
 
         content
@@ -430,7 +430,7 @@ struct AppFolderPopoverView: View {
 
     var body: some View {
         #if DEBUG
-        let _ = Self._printChanges()
+        let _ = Self.traceChanges()
         #endif
 
         VStack(spacing: 0) {

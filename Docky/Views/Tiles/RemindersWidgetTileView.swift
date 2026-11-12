@@ -18,7 +18,7 @@ struct RemindersWidgetTileView: View {
 
     var body: some View {
         #if DEBUG
-        let _ = Self._printChanges()
+        let _ = Self.traceChanges()
         #endif
 
         TimelineView(.periodic(from: .now, by: 60)) { context in
