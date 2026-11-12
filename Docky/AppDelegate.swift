@@ -31,6 +31,22 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
         window?.orderOut(nil)
         NSApplication.shared.setActivationPolicy(.accessory)
+
+        // When a test bundle is injected into this process the app is a
+        // unit-test host. Skip the normal dock startup — the continuous
+        // badge/tile update churn would starve the in-process test runner,
+        // which needs an idle main run loop to connect. Service singletons
+        // still self-initialize on first access, so tests can drive them
+        // directly. The inject shim arrives via launch environment; XCTest
+        // itself loads lazily, so NSClassFromString is not reliable here.
+        let environment = ProcessInfo.processInfo.environment
+        let isTestHost = environment["XCTestBundlePath"] != nil
+            || environment["XCInjectBundleInto"] != nil
+            || (environment["DYLD_INSERT_LIBRARIES"]?.contains("XCTest") ?? false)
+        guard !isTestHost else {
+            return
+        }
+
         configureMainMenu()
         SystemDockVisibilityService.shared.recoverStaleSnapshotIfNeeded()
 

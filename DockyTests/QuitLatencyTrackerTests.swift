@@ -15,29 +15,6 @@ import Testing
 @MainActor
 struct QuitLatencyTrackerTests {
 
-    private final class LogEnvironment {
-        var captured: [(message: String, category: String, type: OSLogType)] = []
-
-        private let previousDefaults: UserDefaults
-        private let previousSink: (String, String, OSLogType) -> Void
-
-        init(level: String) {
-            let suite = UserDefaults(suiteName: "DockyTests.\(UUID().uuidString)")!
-            suite.set(level, forKey: DockyLog.levelKey)
-            previousDefaults = DockyLog.defaults
-            previousSink = DockyLog.writeSink
-            DockyLog.defaults = suite
-            DockyLog.writeSink = { [unowned self] message, category, type in
-                captured.append((message, category, type))
-            }
-        }
-
-        deinit {
-            DockyLog.defaults = previousDefaults
-            DockyLog.writeSink = previousSink
-        }
-    }
-
     @Test("Departure after a request logs elapsed ms at info")
     func reportsLatency() {
         let env = LogEnvironment(level: "info")

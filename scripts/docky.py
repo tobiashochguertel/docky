@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import plistlib
 import shutil
 import subprocess
 import time
@@ -138,7 +139,26 @@ def stamp_git_sha(app_path: Path) -> None:
     logger.info("Stamped git SHA {}", stamp)
 
 
-def sign_app(app_path: Path, identity: str) -> None:
+def test_host_entitlements() -> Path:
+    """Base entitlements plus the exceptions a signed test host needs.
+
+    Re-signing uses the hardened runtime (--options runtime), under which
+    dyld ignores DYLD_INSERT_LIBRARIES — but xcodebuild injects
+    libXCTestBundleInject.dylib into the host that way. Without this
+    entitlement nothing is injected and the test runner hangs waiting for
+    a connection that never comes. get-task-allow covers debugserver,
+    which the test daemon attaches for crash reporting. Deploy builds
+    keep the stricter base set; this file is only for test signing.
+    """
+    plist = plistlib.loads(ensure_entitlements().read_bytes())
+    plist["com.apple.security.cs.allow-dyld-environment-variables"] = True
+    plist["com.apple.security.get-task-allow"] = True
+    path = BUILD_DIR / "docky-test-entitlements.plist"
+    path.write_bytes(plistlib.dumps(plist))
+    return path
+
+
+def sign_app(app_path: Path, identity: str, entitlements: Path | None = None) -> None:
     identities = subprocess.run(
         ["security", "find-identity", "-v", "-p", "codesigning"],
         text=True, capture_output=True, check=False,
@@ -147,7 +167,7 @@ def sign_app(app_path: Path, identity: str) -> None:
         raise typer.BadParameter(
             f"Signing identity '{identity}' not found in keychain.\n{identities}"
         )
-    entitlements = ensure_entitlements()
+    entitlements = entitlements or ensure_entitlements()
     run([
         "codesign", "--deep", "--force", "--options", "runtime",
         "--entitlements", str(entitlements), "--sign", identity, str(app_path),
@@ -182,14 +202,39 @@ def build(
 
 
 @app.command()
-def test() -> None:
-    """Build Docky and run the DockyTests suite in the app host."""
+def test(
+    config: str = typer.Option("Debug", help="Xcode build configuration."),
+    identity: str = typer.Option(DEFAULT_IDENTITY, help="Codesigning identity for the test host."),
+) -> None:
+    """Build Docky and run the DockyTests suite in the app host.
+
+    The host app is re-signed with the stable identity between build and
+    test, so Accessibility/Screen Recording permissions granted to the
+    installed app carry over — the integration tests make real AX calls.
+    """
     run([
-        "xcodebuild", "test",
-        "-project", str(PROJECT), "-scheme", SCHEME, "-configuration", "Debug",
+        "xcodebuild", "build-for-testing",
+        "-project", str(PROJECT), "-scheme", SCHEME, "-configuration", config,
         "-destination", "platform=macOS",
         "-derivedDataPath", str(BUILD_DIR),
         "CODE_SIGN_IDENTITY=-", "CODE_SIGNING_REQUIRED=NO",
+    ])
+    app_path = built_app(config)
+    if not app_path.exists():
+        raise typer.Exit(f"Build produced no bundle at {app_path}")
+    sign_app(app_path, identity, entitlements=test_host_entitlements())
+    # The host would otherwise block launch (and the main-thread tests)
+    # behind its modal "Move to Applications?" prompt. Pre-seeding the
+    # deferral key is the same state "Not Now" writes for this path.
+    run([
+        "defaults", "write", BUNDLE_ID, "docky.applicationInstallPromptDeferredPath",
+        str(app_path),
+    ])
+    run([
+        "xcodebuild", "test-without-building",
+        "-project", str(PROJECT), "-scheme", SCHEME, "-configuration", config,
+        "-destination", "platform=macOS",
+        "-derivedDataPath", str(BUILD_DIR),
     ])
     logger.info("Tests passed")
 

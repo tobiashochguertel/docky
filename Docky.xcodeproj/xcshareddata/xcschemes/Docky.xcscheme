@@ -40,6 +40,16 @@
                ReferencedContainer = "container:Docky.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "D0C1120300000000000000A3"
+               BuildableName = "DockyUITests.xctest"
+               BlueprintName = "DockyUITests"
+               ReferencedContainer = "container:Docky.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

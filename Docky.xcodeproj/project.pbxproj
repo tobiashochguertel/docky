@@ -27,6 +27,20 @@
 			remoteGlobalIDString = 11051DE62F929079005CE09D;
 			remoteInfo = Docky;
 		};
+		D0C1110A00000000000000AA /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 11051DDF2F929079005CE09D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D0C1110300000000000000A3;
+			remoteInfo = DockyTestHelper;
+		};
+		D0C1120A00000000000000AA /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 11051DDF2F929079005CE09D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 11051DE62F929079005CE09D;
+			remoteInfo = Docky;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -59,6 +73,8 @@
 		11051E002F929079005CE09D /* Frameworks/MediaRemoteAdapter.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = Frameworks/MediaRemoteAdapter.framework; sourceTree = "<group>"; };
 		D0C100012FA4000000000001 /* DockyDockWatchdog.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DockyDockWatchdog.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D0C1100200000000000000A2 /* DockyTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DockyTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		D0C1110200000000000000A2 /* DockyTestHelper.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DockyTestHelper.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D0C1120200000000000000A2 /* DockyUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DockyUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -75,6 +91,16 @@
 		D0C1100100000000000000A1 /* DockyTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = DockyTests;
+			sourceTree = "<group>";
+		};
+		D0C1110100000000000000A1 /* DockyTestHelper */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = DockyTestHelper;
+			sourceTree = "<group>";
+		};
+		D0C1120100000000000000A1 /* DockyUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = DockyUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -102,6 +128,20 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D0C1110800000000000000A8 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D0C1120800000000000000A8 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -111,6 +151,8 @@
 				11051DE92F929079005CE09D /* Docky */,
 				D0C100022FA4000000000002 /* DockyDockWatchdog */,
 				D0C1100100000000000000A1 /* DockyTests */,
+				D0C1110100000000000000A1 /* DockyTestHelper */,
+				D0C1120100000000000000A1 /* DockyUITests */,
 				11051E032F929079005CE09D /* Frameworks */,
 				11051DE82F929079005CE09D /* Products */,
 			);
@@ -122,6 +164,8 @@
 				11051DE72F929079005CE09D /* Docky.app */,
 				D0C100012FA4000000000001 /* DockyDockWatchdog.app */,
 				D0C1100200000000000000A2 /* DockyTests.xctest */,
+				D0C1110200000000000000A2 /* DockyTestHelper.app */,
+				D0C1120200000000000000A2 /* DockyUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -199,6 +243,7 @@
 			);
 			dependencies = (
 				D0C1100B00000000000000AB /* PBXTargetDependency */,
+				D0C1110B00000000000000AB /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				D0C1100100000000000000A1 /* DockyTests */,
@@ -209,6 +254,51 @@
 			productName = DockyTests;
 			productReference = D0C1100200000000000000A2 /* DockyTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		D0C1110300000000000000A3 /* DockyTestHelper */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D0C1110400000000000000A4 /* Build configuration list for PBXNativeTarget "DockyTestHelper" */;
+			buildPhases = (
+				D0C1110700000000000000A7 /* Sources */,
+				D0C1110800000000000000A8 /* Frameworks */,
+				D0C1110900000000000000A9 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				D0C1110100000000000000A1 /* DockyTestHelper */,
+			);
+			name = DockyTestHelper;
+			packageProductDependencies = (
+			);
+			productName = DockyTestHelper;
+			productReference = D0C1110200000000000000A2 /* DockyTestHelper.app */;
+			productType = "com.apple.product-type.application";
+		};
+		D0C1120300000000000000A3 /* DockyUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D0C1120400000000000000A4 /* Build configuration list for PBXNativeTarget "DockyUITests" */;
+			buildPhases = (
+				D0C1120700000000000000A7 /* Sources */,
+				D0C1120800000000000000A8 /* Frameworks */,
+				D0C1120900000000000000A9 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D0C1120B00000000000000AB /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				D0C1120100000000000000A1 /* DockyUITests */,
+			);
+			name = DockyUITests;
+			packageProductDependencies = (
+			);
+			productName = DockyUITests;
+			productReference = D0C1120200000000000000A2 /* DockyUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 /* End PBXNativeTarget section */
 
@@ -227,6 +317,12 @@
 						CreatedOnToolsVersion = 26.4;
 					};
 					D0C1100300000000000000A3 = {
+						CreatedOnToolsVersion = 26.4;
+					};
+					D0C1110300000000000000A3 = {
+						CreatedOnToolsVersion = 26.4;
+					};
+					D0C1120300000000000000A3 = {
 						CreatedOnToolsVersion = 26.4;
 					};
 				};
@@ -252,6 +348,8 @@
 				11051DE62F929079005CE09D /* Docky */,
 				D0C100062FA4000000000006 /* DockyDockWatchdog */,
 				D0C1100300000000000000A3 /* DockyTests */,
+				D0C1110300000000000000A3 /* DockyTestHelper */,
+				D0C1120300000000000000A3 /* DockyUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -272,6 +370,20 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		D0C1100900000000000000A9 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D0C1110900000000000000A9 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D0C1120900000000000000A9 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -335,6 +447,20 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D0C1110700000000000000A7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D0C1120700000000000000A7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -347,6 +473,16 @@
 			isa = PBXTargetDependency;
 			target = 11051DE62F929079005CE09D /* Docky */;
 			targetProxy = D0C1100A00000000000000AA /* PBXContainerItemProxy */;
+		};
+		D0C1110B00000000000000AB /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D0C1110300000000000000A3 /* DockyTestHelper */;
+			targetProxy = D0C1110A00000000000000AA /* PBXContainerItemProxy */;
+		};
+		D0C1120B00000000000000AB /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 11051DE62F929079005CE09D /* Docky */;
+			targetProxy = D0C1120A00000000000000AA /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -715,6 +851,98 @@
 			};
 			name = Release;
 		};
+		D0C1110500000000000000A5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 2KC3797KP9;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Docky Test Helper";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = gt.quintero.Docky.TestHelper;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SKIP_INSTALL = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		D0C1110600000000000000A6 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 2KC3797KP9;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Docky Test Helper";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = gt.quintero.Docky.TestHelper;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SKIP_INSTALL = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		D0C1120500000000000000A5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 2KC3797KP9;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = gt.quintero.DockyUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = Docky;
+			};
+			name = Debug;
+		};
+		D0C1120600000000000000A6 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 2KC3797KP9;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = gt.quintero.DockyUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = Docky;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -750,6 +978,24 @@
 			buildConfigurations = (
 				D0C1100500000000000000A5 /* Debug */,
 				D0C1100600000000000000A6 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D0C1110400000000000000A4 /* Build configuration list for PBXNativeTarget "DockyTestHelper" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D0C1110500000000000000A5 /* Debug */,
+				D0C1110600000000000000A6 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D0C1120400000000000000A4 /* Build configuration list for PBXNativeTarget "DockyUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D0C1120500000000000000A5 /* Debug */,
+				D0C1120600000000000000A6 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

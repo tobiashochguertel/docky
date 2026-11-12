@@ -16,38 +16,6 @@ import Testing
 @MainActor
 struct DockyLogTests {
 
-    /// Swaps DockyLog's defaults suite, write sink, and slow threshold for
-    /// the duration of a test, then restores them on deinit. The suite is
-    /// unique per test, so no real `docky.logLevel` value is touched.
-    private final class LogEnvironment {
-        var captured: [(message: String, category: String, type: OSLogType)] = []
-
-        private let previousDefaults: UserDefaults
-        private let previousSink: (String, String, OSLogType) -> Void
-        private let previousThreshold: Duration
-
-        init(level: String?, threshold: Duration = .milliseconds(50)) {
-            let suite = UserDefaults(suiteName: "DockyTests.\(UUID().uuidString)")!
-            if let level {
-                suite.set(level, forKey: DockyLog.levelKey)
-            }
-            previousDefaults = DockyLog.defaults
-            previousSink = DockyLog.writeSink
-            previousThreshold = DockyLog.slowThreshold
-            DockyLog.defaults = suite
-            DockyLog.slowThreshold = threshold
-            DockyLog.writeSink = { [unowned self] message, category, type in
-                captured.append((message, category, type))
-            }
-        }
-
-        deinit {
-            DockyLog.defaults = previousDefaults
-            DockyLog.writeSink = previousSink
-            DockyLog.slowThreshold = previousThreshold
-        }
-    }
-
     @Test("Levels order off < error < info < debug < trace")
     func levelOrdering() {
         #expect(DockyLogLevel.off < .error)
