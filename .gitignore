@@ -12,3 +12,7 @@ DerivedData/
 # Python
 __pycache__/
 *.pyc
+
+# Private upstream analysis notes (tracked via dotdrop)
+docs/upstream-analysis
+docs/upstream-analysis/

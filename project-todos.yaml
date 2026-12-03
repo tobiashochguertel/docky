@@ -1,0 +1,124 @@
+schema:
+  version: 3
+  file: project-todos.schema.json
+  description: Docky fork todos
+todos:
+  - id: analyze-upstream-changes
+    title: Analyze upstream changes for integration opportunities
+    description:
+      short: |
+        The fork is behind upstream and needs a current, evidence-based inventory
+        of upstream changes that may be worth integrating.
+      long: |
+        Compare upstream/main with this fork's main branch, identify upstream
+        commits and behavioral changes that are missing here, and document which
+        changes are desirable, irrelevant, conflicting, or already superseded by
+        fork-specific work. The expected outcome is a decision-oriented analysis
+        that can guide future integration work without committing this fork to a
+        specific implementation approach.
+      bullets:
+        - "Want: a complete inventory of upstream changes missing from the fork"
+        - "Want: a recommendation for each relevant change"
+        - "Want: conflicts or overlap with fork-specific changes called out"
+        - "Want: durable private notes in docs/upstream-analysis/changes/"
+    status: in-progress
+    priority: high
+    tags: [upstream, analysis, fork-sync, documentation]
+    notes: |
+      Analysis notes are intentionally gitignored in this repository and tracked
+      through the user's dotdrop dotfiles repository.
+    created:
+      date: "2026-12-03"
+      time: "12:12:57"
+      timezone: "+01:00"
+    working_directory: docs/upstream-analysis/changes
+    related_files:
+      - docs/upstream-analysis/changes/README.md
+    references:
+      - target: https://github.com/josejuanqm/docky
+        kind: documentation
+        relation: relates-to
+        title: Upstream Docky repository
+    updated:
+      date: '2026-12-03'
+      time: 12:16:36
+      timezone: +01:00
+  - id: review-upstream-pull-requests
+    title: Review open upstream pull requests for possible integration
+    description:
+      short: |
+        Open upstream pull requests may contain useful fixes or features that are
+        not yet part of upstream/main and may deserve review or integration here.
+      long: |
+        Inventory the open pull requests in the upstream repository, understand
+        their purpose, maturity, review state, and likely value for this fork, and
+        document which ones should be watched, reviewed in depth, experimented
+        with, or ignored. The expected outcome is a prioritized review queue with
+        enough context to decide later whether and how each pull request should
+        influence the fork.
+      bullets:
+        - "Want: all open upstream pull requests inventoried"
+        - "Want: value, risk, maturity, and fork relevance assessed"
+        - "Want: a shortlist of pull requests worth deeper review or integration"
+        - "Want: durable private notes in docs/upstream-analysis/pull-requests/"
+    status: in-progress
+    priority: high
+    tags: [upstream, pull-requests, analysis, documentation]
+    notes: |
+      Analysis notes are intentionally gitignored in this repository and tracked
+      through the user's dotdrop dotfiles repository.
+    created:
+      date: "2026-12-03"
+      time: "12:12:57"
+      timezone: "+01:00"
+    working_directory: docs/upstream-analysis/pull-requests
+    related_files:
+      - docs/upstream-analysis/pull-requests/README.md
+    references:
+      - target: https://github.com/josejuanqm/docky/pulls
+        kind: documentation
+        relation: relates-to
+        title: Upstream open pull requests
+    updated:
+      date: '2026-12-03'
+      time: 12:16:37
+      timezone: +01:00
+  - id: analyze-upstream-issues
+    title: Analyze open upstream issues for fork work opportunities
+    description:
+      short: |
+        Open upstream issues may reveal user-facing defects, feature requests, or
+        design problems that this fork could fix or use to guide its direction.
+      long: |
+        Inventory the open issues in the upstream repository, classify what each
+        issue is about, assess impact and relevance to this fork, and identify
+        issues that are worth reproducing, designing around, or implementing in
+        the fork. The expected outcome is an understandable issue triage document
+        and a prioritized set of possible follow-up work items.
+      bullets:
+        - "Want: all open upstream issues inventoried and categorized"
+        - "Want: user impact and relevance to this fork assessed"
+        - "Want: candidates for fork-side fixes or experiments identified"
+        - "Want: durable private notes in docs/upstream-analysis/issues/"
+    status: in-progress
+    priority: high
+    tags: [upstream, issues, analysis, documentation]
+    notes: |
+      Analysis notes are intentionally gitignored in this repository and tracked
+      through the user's dotdrop dotfiles repository.
+    created:
+      date: "2026-12-03"
+      time: "12:12:57"
+      timezone: "+01:00"
+    working_directory: docs/upstream-analysis/issues
+    related_files:
+      - docs/upstream-analysis/issues/README.md
+    references:
+      - target: https://github.com/josejuanqm/docky/issues
+        kind: documentation
+        relation: relates-to
+        title: Upstream open issues
+    updated:
+      date: '2026-12-03'
+      time: 12:16:37
+      timezone: +01:00
