@@ -753,7 +753,7 @@ todos:
         - "Want: upstream integration work isolated from main"
         - "Want: validation commands and known baseline failures written down"
         - "Want: the research-confirmed integration order easy to follow"
-    status: todo
+    status: done
     priority: high
     tags: [upstream-integration, preparation, validation]
     notes: |
@@ -771,6 +771,10 @@ todos:
         kind: file
         relation: relates-to
         title: "Upstream analysis index"
+    updated:
+      date: '2026-12-03'
+      time: 13:18:27
+      timezone: +01:00
   - id: validate-pr-123-badge-polling-performance
     title: "Validate upstream PR 123 badge polling performance"
     description:
