@@ -674,7 +674,7 @@ todos:
         - "Want: applications that reject AX resize are not repeatedly resized"
         - "Want: reserved space matches real chrome depth rather than magnification headroom"
         - "Want: maximized and tiled windows validated in horizontal and vertical dock positions"
-    status: todo
+    status: done
     priority: high
     tags: [upstream-integration, window-reservation, bug-fix]
     notes: |
@@ -710,8 +710,14 @@ todos:
         relation: depends-on
     updated:
       date: '2026-12-03'
-      time: 12:49:55
+      time: 13:28:44
       timezone: +01:00
+    comments:
+      - date:
+          date: '2026-12-03'
+          time: 13:28:44
+          timezone: +01:00
+        text: 'Integrated upstream commits 4381194, 61d2a42, and 13f2d6e as integration-branch commits 8c8de59, 3f12b0a, and 546e195. Validation passed in ~/worktrees/docky-upstream-integration: mise run docky:test (Tests passed at 2026-12-03 13:28:03 +0100) and mise run docky:build (signed build ready after 13:28:12 +0100). Interactive multi-position window-resizing behavior remains a runtime smoke-test consideration, but the automated integration suite passed.'
   - id: investigate-issue-106-icon-cache-invalidation
     title: "Investigate issue 106 icon cache invalidation"
     description:

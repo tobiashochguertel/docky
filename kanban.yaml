@@ -20,8 +20,7 @@ board:
         - evaluate-widget-text-size-setting
         - assess-multi-display-direction
     - name: next
-      todos:
-        - integrate-window-reservation-fixes
+      todos: []
       wip_limit: 4
     - name: in-progress
       todos: []
@@ -39,5 +38,6 @@ board:
         - prepare-upstream-integration-baseline
         - integrate-context-menu-on-demand
         - integrate-autohide-reveal-flicker-fix
+        - integrate-window-reservation-fixes
       started: true
       finished: true
