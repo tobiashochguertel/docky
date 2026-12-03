@@ -21,7 +21,7 @@ todos:
         - "Want: a recommendation for each relevant change"
         - "Want: conflicts or overlap with fork-specific changes called out"
         - "Want: durable private notes in docs/upstream-analysis/changes/"
-    status: in-progress
+    status: done
     priority: high
     tags: [upstream, analysis, fork-sync, documentation]
     notes: |
@@ -41,7 +41,7 @@ todos:
         title: Upstream Docky repository
     updated:
       date: '2026-12-03'
-      time: 12:16:36
+      time: 12:35:09
       timezone: +01:00
   - id: review-upstream-pull-requests
     title: Review open upstream pull requests for possible integration
@@ -61,7 +61,7 @@ todos:
         - "Want: value, risk, maturity, and fork relevance assessed"
         - "Want: a shortlist of pull requests worth deeper review or integration"
         - "Want: durable private notes in docs/upstream-analysis/pull-requests/"
-    status: in-progress
+    status: done
     priority: high
     tags: [upstream, pull-requests, analysis, documentation]
     notes: |
@@ -81,7 +81,7 @@ todos:
         title: Upstream open pull requests
     updated:
       date: '2026-12-03'
-      time: 12:16:37
+      time: 12:35:10
       timezone: +01:00
   - id: analyze-upstream-issues
     title: Analyze open upstream issues for fork work opportunities
@@ -100,7 +100,7 @@ todos:
         - "Want: user impact and relevance to this fork assessed"
         - "Want: candidates for fork-side fixes or experiments identified"
         - "Want: durable private notes in docs/upstream-analysis/issues/"
-    status: in-progress
+    status: done
     priority: high
     tags: [upstream, issues, analysis, documentation]
     notes: |
@@ -120,5 +120,5 @@ todos:
         title: Upstream open issues
     updated:
       date: '2026-12-03'
-      time: 12:16:37
+      time: 12:35:11
       timezone: +01:00
