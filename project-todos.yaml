@@ -122,3 +122,895 @@ todos:
       date: '2026-12-03'
       time: 12:35:11
       timezone: +01:00
+  - id: assess-badge-launch-spi-fix
+    title: "Assess badge launch fix using private LaunchServices SPI"
+    description:
+      short: |
+        Upstream commit 9b792ba fixes badges missing after launch but relies on private LaunchServices SPI.
+      long: |
+        Evaluate whether the fork should adopt the upstream badge fix. The expected outcome is a documented accept/reject decision covering correctness, accessibility-permission behavior, notarization or distribution risk, and whether an alternative public-API approach is acceptable.
+      bullets:
+        - "Want: the badge loss scenario reproduced or ruled out"
+        - "Want: private LaunchServices SPI risk explicitly assessed"
+        - "Want: distribution and permission implications documented"
+        - "Want: a clear accept, adapt, or reject decision"
+    status: todo
+    priority: medium
+    tags: [upstream-integration, badges, investigation]
+    notes: |
+      This is intentionally an assessment rather than automatic integration because the upstream fix has policy-sensitive private API use.
+    created:
+      date: "2026-12-03"
+      time: "12:48:56"
+      timezone: "+01:00"
+    working_directory: "Docky/Services"
+    related_files:
+      - "Docky/Services/DockBadgeService.swift"
+      - "Docky/Private/LaunchServicesPrivate.swift"
+    references:
+      - target: "https://github.com/josejuanqm/docky/commit/9b792ba"
+        kind: commit
+        relation: relates-to
+        title: "Show app badges right after launch"
+      - target: "docs/upstream-analysis/changes/upstream-commit-inventory.md"
+        kind: file
+        relation: relates-to
+        title: "Upstream commit inventory"
+      - target: prepare-upstream-integration-baseline
+        kind: todo
+        relation: depends-on
+    updated:
+      date: '2026-12-03'
+      time: 12:49:57
+      timezone: +01:00
+  - id: assess-multi-display-direction
+    title: "Assess the fork direction for multi-display Dock behavior"
+    description:
+      short: |
+        Open upstream issues and PR #134 show substantial demand for better multi-display behavior, but the implementation direction is high-risk.
+      long: |
+        Decide whether multi-display Dock behavior should become a fork goal and, if so, what scope belongs in the first iteration. The expected outcome is a documented product decision using upstream issues #124, #117, #47, and PR #134 rather than an ad-hoc large merge.
+      bullets:
+        - "Want: demand and user pain summarized from upstream issues"
+        - "Want: PR #134 implementation risks reviewed against fork architecture"
+        - "Want: first-iteration scope defined or explicitly deferred"
+        - "Want: relationship to upstream maintainer direction documented"
+    status: todo
+    priority: medium
+    tags: [product-direction, multi-display, analysis]
+    notes: |
+      This should wait until the core upstream sync is stable because multi-display behavior cuts across layout, windowing, magnification, and settings.
+    created:
+      date: "2026-12-03"
+      time: "12:48:56"
+      timezone: "+01:00"
+    working_directory: "docs/upstream-analysis"
+    related_files:
+      - "docs/upstream-analysis/issues/README.md"
+      - "docs/upstream-analysis/pull-requests/pr-assessments.md"
+    references:
+      - target: "https://github.com/josejuanqm/docky/pull/134"
+        kind: pull-request
+        relation: relates-to
+        title: "Launchpad navigation and multi-display Dock handling"
+      - target: "https://github.com/josejuanqm/docky/issues/124"
+        kind: issue
+        relation: relates-to
+        title: "Show the dock on all displays"
+      - target: "docs/upstream-analysis/issues/high-value-issues.md"
+        kind: file
+        relation: relates-to
+        title: "High-value upstream issue details"
+      - target: integrate-magnification-series
+        kind: todo
+        relation: depends-on
+    updated:
+      date: '2026-12-03'
+      time: 12:50:03
+      timezone: +01:00
+  - id: design-label-aware-magnification-integration
+    title: "Design label-aware magnification integration"
+    description:
+      short: |
+        The upstream magnification rewrite must be adapted deliberately to the fork's label-aware tile sizing.
+      long: |
+        Produce a concrete integration design for the upstream magnification architecture before changing source code. The expected outcome is a maintainer-reviewed merge approach that explains how upstream magnification state, chrome metrics, and tile slots coexist with fork tile labels, geometry capture, layout snapshots, and view-churn tracing.
+      bullets:
+        - "Want: label growth treated as constant layout space rather than magnifiable icon size"
+        - "Want: fork layout snapshots and geometry diagnostics preserved"
+        - "Want: conflict resolution approach for TileContainerView defined before implementation"
+        - "Want: validation matrix for dock positions, overflow modes, widgets, and labels defined"
+    status: todo
+    priority: high
+    tags: [upstream-integration, magnification, design]
+    notes: |
+      This design task is the gate for the magnification implementation and should use the existing integration-risks document as its starting point.
+    created:
+      date: "2026-12-03"
+      time: "12:48:56"
+      timezone: "+01:00"
+    working_directory: "docs/upstream-analysis/changes"
+    related_files:
+      - "docs/upstream-analysis/changes/integration-risks.md"
+      - "Docky/Views/Tiles/TileContainerView.swift"
+      - "Docky/Services/DockMagnificationService.swift"
+    references:
+      - target: "docs/upstream-analysis/changes/integration-risks.md"
+        kind: file
+        relation: relates-to
+        title: "Integration risks and suggested plan"
+      - target: "https://github.com/josejuanqm/docky/commit/49693a9"
+        kind: commit
+        relation: relates-to
+        title: "Resolve magnification outside the view tree"
+      - target: prepare-upstream-integration-baseline
+        kind: todo
+        relation: depends-on
+    updated:
+      date: '2026-12-03'
+      time: 12:49:57
+      timezone: +01:00
+  - id: evaluate-widget-text-size-setting
+    title: "Evaluate widget text size setting"
+    description:
+      short: |
+        Upstream commit 310c398 adds a broad widget text-size accessibility feature.
+      long: |
+        Decide whether and how the fork should adopt the upstream widget text-size setting. The expected outcome is a documented accept/adapt/reject decision, and if accepted, integration that preserves the fork's widget geometry measurement and tracing behavior.
+      bullets:
+        - "Want: accessibility value and maintenance cost weighed explicitly"
+        - "Want: widget geometry measurement and trace instrumentation preserved"
+        - "Want: live smart-stack preview behavior understood before acceptance"
+        - "Want: settings placement consistent with the fork settings structure"
+    status: todo
+    priority: medium
+    tags: [upstream-integration, widgets, feature-decision]
+    notes: |
+      Useful feature but broad across many widget types, so it is a separate product decision rather than part of the mechanical upstream sync.
+    created:
+      date: "2026-12-03"
+      time: "12:48:56"
+      timezone: "+01:00"
+    working_directory: "Docky/Views/Tiles"
+    related_files:
+      - "Docky/Views/Tiles/WidgetTileView.swift"
+      - "Docky/Services/DockyPreferences.swift"
+      - "Docky/Views/SettingsWindow/AppearanceSettingsView.swift"
+    references:
+      - target: "https://github.com/josejuanqm/docky/commit/310c398"
+        kind: commit
+        relation: relates-to
+        title: "Add widget text size setting with live smart stack preview"
+      - target: "docs/upstream-analysis/changes/integration-risks.md"
+        kind: file
+        relation: relates-to
+        title: "Integration risks and suggested plan"
+      - target: integrate-magnification-series
+        kind: todo
+        relation: depends-on
+    updated:
+      date: '2026-12-03'
+      time: 12:50:00
+      timezone: +01:00
+  - id: integrate-app-nap-responsiveness-fix
+    title: "Integrate App Nap responsiveness fix"
+    description:
+      short: |
+        Upstream commit b5a92af keeps Docky out of App Nap without preventing normal idle sleep.
+      long: |
+        Bring the upstream App Nap responsiveness fix into the fork while preserving the fork's test-host early return in application startup. The expected outcome is responsive hover behavior after idle periods without regressing test execution or power behavior.
+      bullets:
+        - "Want: hover remains responsive after Docky has been idle"
+        - "Want: normal idle sleep is not blocked"
+        - "Want: unit-test startup behavior remains compatible with the fork test host"
+    status: todo
+    priority: high
+    tags: [upstream-integration, performance, responsiveness]
+    notes: |
+      Small startup-path change, but it needs deliberate composition with fork-local test startup behavior.
+    created:
+      date: "2026-12-03"
+      time: "12:48:56"
+      timezone: "+01:00"
+    working_directory: "Docky"
+    related_files:
+      - "Docky/AppDelegate.swift"
+    references:
+      - target: "https://github.com/josejuanqm/docky/commit/b5a92af"
+        kind: commit
+        relation: relates-to
+        title: "Keep Docky out of App Nap"
+      - target: "docs/upstream-analysis/changes/upstream-commit-inventory.md"
+        kind: file
+        relation: relates-to
+        title: "Upstream commit inventory"
+      - target: "docs/upstream-analysis/changes/integration-risks.md"
+        kind: file
+        relation: relates-to
+        title: "Integration risks and suggested plan"
+      - target: prepare-upstream-integration-baseline
+        kind: todo
+        relation: depends-on
+    updated:
+      date: '2026-12-03'
+      time: 12:49:56
+      timezone: +01:00
+  - id: integrate-autohide-reveal-flicker-fix
+    title: "Integrate autohide reveal flicker fix"
+    description:
+      short: |
+        Upstream commit 44bf925 removes the visible snap shown-then-hidden when the pointer re-enters during reveal.
+      long: |
+        Bring the upstream autohide reveal correction into the fork. The expected outcome is that repeated pointer entry during an in-flight reveal animation remains visually continuous and does not flash the dock through an incorrect hidden state.
+      bullets:
+        - "Want: no shown-then-hidden flicker during autohide reveal"
+        - "Want: behavior validated with autohide enabled and disabled"
+        - "Want: behavior checked for supported dock positions and fullscreen applications"
+    status: todo
+    priority: high
+    tags: [upstream-integration, autohide, bug-fix]
+    notes: |
+      Small localized correctness fix in MainWindow.swift and a prerequisite context for validating upstream PR #131.
+    created:
+      date: "2026-12-03"
+      time: "12:48:56"
+      timezone: "+01:00"
+    working_directory: "Docky/Views/MainWindow"
+    related_files:
+      - "Docky/Views/MainWindow/MainWindow.swift"
+    references:
+      - target: "https://github.com/josejuanqm/docky/commit/44bf925"
+        kind: commit
+        relation: relates-to
+        title: "Stop reveal animation snapping shown then hidden"
+      - target: "docs/upstream-analysis/changes/upstream-commit-inventory.md"
+        kind: file
+        relation: relates-to
+        title: "Upstream commit inventory"
+      - target: prepare-upstream-integration-baseline
+        kind: todo
+        relation: depends-on
+    updated:
+      date: '2026-12-03'
+      time: 12:49:54
+      timezone: +01:00
+  - id: integrate-context-menu-on-demand
+    title: "Integrate on-demand tile context menus"
+    description:
+      short: |
+        Upstream commit 9258937 avoids rebuilding tile context menus on every tile update.
+      long: |
+        Bring the upstream on-demand context-menu behavior into the fork while preserving fork-specific context-menu additions. The expected outcome is that menus are built when the user actually opens them, tile updates avoid unnecessary menu construction, and the fork's version-header/context-action behavior still works.
+      bullets:
+        - "Want: no discarded menu construction during ordinary tile updates"
+        - "Want: right-click and control-click menus still complete and correct"
+        - "Want: the first-menu sizing question from upstream issue #96 preserved as a validation case"
+    status: todo
+    priority: high
+    tags: [upstream-integration, performance, context-menu]
+    notes: |
+      Small isolated upstream performance fix; recommended as part of the first low-conflict integration batch.
+    created:
+      date: "2026-12-03"
+      time: "12:48:56"
+      timezone: "+01:00"
+    working_directory: "Docky/Views/Tiles"
+    related_files:
+      - "Docky/Views/Tiles/ContextActionPopover.swift"
+    references:
+      - target: "https://github.com/josejuanqm/docky/commit/9258937"
+        kind: commit
+        relation: relates-to
+        title: "Build tile context menus on demand"
+      - target: "docs/upstream-analysis/changes/upstream-commit-inventory.md"
+        kind: file
+        relation: relates-to
+        title: "Upstream commit inventory"
+      - target: prepare-upstream-integration-baseline
+        kind: todo
+        relation: depends-on
+    updated:
+      date: '2026-12-03'
+      time: 12:49:54
+      timezone: +01:00
+  - id: integrate-custom-icon-display-fixes
+    title: "Integrate custom icon display fixes"
+    description:
+      short: |
+        Upstream commits 9e5392c and eaae3cd improve custom and folder-preview icon rendering.
+      long: |
+        Bring the upstream custom-icon display fixes into the fork. The expected outcome is that customized application icons appear correctly in previews, the switcher, and the start menu, while folder preview icons remain visually stable during magnification.
+      bullets:
+        - "Want: custom application icons shown in previews, switcher, and start menu"
+        - "Want: folder preview icons do not flip variants during magnification"
+        - "Want: icon behavior validated on built-in and external displays where possible"
+    status: todo
+    priority: high
+    tags: [upstream-integration, icons, bug-fix]
+    notes: |
+      These are small related icon-path fixes and provide context for later investigation of upstream issue #106.
+    created:
+      date: "2026-12-03"
+      time: "12:48:56"
+      timezone: "+01:00"
+    working_directory: "Docky/Services"
+    related_files:
+      - "Docky/Services/IconCacheService.swift"
+      - "Docky/Views/MainWindow/WindowPreviewWindowController.swift"
+      - "Docky/Views/Tiles/AppFolderTileView.swift"
+    references:
+      - target: "https://github.com/josejuanqm/docky/commit/9e5392c"
+        kind: commit
+        relation: relates-to
+        title: "Show custom icons in previews, switcher and start menu"
+      - target: "https://github.com/josejuanqm/docky/commit/eaae3cd"
+        kind: commit
+        relation: relates-to
+        title: "Stop folder preview icons flipping during magnification"
+      - target: "docs/upstream-analysis/changes/upstream-commit-inventory.md"
+        kind: file
+        relation: relates-to
+        title: "Upstream commit inventory"
+      - target: prepare-upstream-integration-baseline
+        kind: todo
+        relation: depends-on
+    updated:
+      date: '2026-12-03'
+      time: 12:49:55
+      timezone: +01:00
+  - id: integrate-folder-async-performance
+    title: "Integrate asynchronous folder performance pipeline"
+    description:
+      short: |
+        Upstream commit 2e81fe9 moves folder sorting, thumbnails, and refreshes off the main thread.
+      long: |
+        Bring the upstream folder performance pipeline into the fork. The expected outcome is that large or file-provider-backed folders no longer stall dock interaction on the main thread, while folder contents, thumbnails, labels, and refreshes remain correct.
+      bullets:
+        - "Want: folder sorting, thumbnail generation, and refreshes off the main thread"
+        - "Want: large folders and image-heavy folders remain responsive"
+        - "Want: unreadable or changing folders handled without regressions"
+        - "Want: upstream issue #75 used as a validation scenario"
+    status: todo
+    priority: high
+    tags: [upstream-integration, folders, performance]
+    notes: |
+      High-value moderate-size integration. It should land after the first isolated correctness batch and before validating related PR #125.
+    created:
+      date: "2026-12-03"
+      time: "12:48:56"
+      timezone: "+01:00"
+    working_directory: "Docky/Views/Tiles"
+    related_files:
+      - "Docky/Services/FolderAccessService.swift"
+      - "Docky/Services/IconCacheService.swift"
+      - "Docky/Views/Tiles/FolderPopoverView.swift"
+      - "Docky/Views/Tiles/FolderTileView.swift"
+    references:
+      - target: "https://github.com/josejuanqm/docky/commit/2e81fe9"
+        kind: commit
+        relation: relates-to
+        title: "Keep folder sorting, thumbnails and refreshes off the main thread"
+      - target: "docs/upstream-analysis/changes/upstream-commit-inventory.md"
+        kind: file
+        relation: relates-to
+        title: "Upstream commit inventory"
+      - target: integrate-custom-icon-display-fixes
+        kind: todo
+        relation: depends-on
+    updated:
+      date: '2026-12-03'
+      time: 12:49:58
+      timezone: +01:00
+  - id: integrate-idle-cpu-media-performance
+    title: "Integrate idle CPU and media rendering performance fixes"
+    description:
+      short: |
+        Upstream commits ee4068c and 8575faa reduce idle CPU, whole-dock re-renders, and repeated media artwork decoding.
+      long: |
+        Bring the upstream idle-CPU and media rendering improvements into the fork. The expected outcome is lower idle CPU usage, fewer whole-dock re-renders during media playback, safe handling of AppleScript work, and cached now-playing artwork/tint behavior.
+      bullets:
+        - "Want: reduced idle CPU and fewer whole-dock re-renders"
+        - "Want: media playback does not invalidate the entire dock unnecessarily"
+        - "Want: now-playing artwork and tint are cached per track"
+        - "Want: before/after behavior measured with the fork instrumentation"
+    status: todo
+    priority: high
+    tags: [upstream-integration, performance, media]
+    notes: |
+      These two upstream commits form a coherent media/idle-performance validation unit and align strongly with the fork's DockyLog work.
+    created:
+      date: "2026-12-03"
+      time: "12:48:56"
+      timezone: "+01:00"
+    working_directory: "Docky/Services"
+    related_files:
+      - "Docky/Services/MediaPlaybackService.swift"
+      - "Docky/Services/AppleScriptService.swift"
+      - "Docky/Views/Tiles/TileView.swift"
+      - "Docky/Views/Tiles/NowPlayingWidgetTileView.swift"
+    references:
+      - target: "https://github.com/josejuanqm/docky/commit/ee4068c"
+        kind: commit
+        relation: relates-to
+        title: "Cut idle CPU and whole-dock re-renders"
+      - target: "https://github.com/josejuanqm/docky/commit/8575faa"
+        kind: commit
+        relation: relates-to
+        title: "Cache now-playing artwork and tint color"
+      - target: "docs/upstream-analysis/changes/upstream-commit-inventory.md"
+        kind: file
+        relation: relates-to
+        title: "Upstream commit inventory"
+      - target: "docs/upstream-analysis/changes/integration-risks.md"
+        kind: file
+        relation: relates-to
+        title: "Integration risks and suggested plan"
+      - target: prepare-upstream-integration-baseline
+        kind: todo
+        relation: depends-on
+    updated:
+      date: '2026-12-03'
+      time: 12:49:56
+      timezone: +01:00
+  - id: integrate-magnification-series
+    title: "Integrate the upstream magnification series"
+    description:
+      short: |
+        Upstream commits 8ac0147, 9fec669, 49693a9, and b6ea0ba rework magnification responsiveness and clipping.
+      long: |
+        Implement the approved label-aware magnification integration. The expected outcome is smoother magnification while inactive or active, no vertical-dock growth regression, no horizontal end-icon clipping, preserved fork label layout behavior, and retained diagnostics.
+      bullets:
+        - "Want: magnification resolved outside the view tree using the upstream architecture"
+        - "Want: smooth magnification when Docky is not active"
+        - "Want: no end-icon clipping on horizontal docks"
+        - "Want: fork tile labels, layout snapshots, geometry capture, and tracing still correct"
+        - "Want: behavior validated across dock positions, overflow modes, label placements, and widget widths"
+    status: todo
+    priority: high
+    tags: [upstream-integration, magnification, performance]
+    notes: |
+      This is deliberately one integration milestone because the upstream commits depend on each other architecturally; it should not start before the design task is complete.
+    created:
+      date: "2026-12-03"
+      time: "12:48:56"
+      timezone: "+01:00"
+    working_directory: "Docky/Views/Tiles"
+    related_files:
+      - "Docky/Views/Tiles/TileContainerView.swift"
+      - "Docky/Services/DockMagnificationService.swift"
+      - "Docky/Services/TileMagnificationState.swift"
+      - "Docky/Views/MainWindow/MainWindow.swift"
+    references:
+      - target: "https://github.com/josejuanqm/docky/commit/8ac0147"
+        kind: commit
+        relation: relates-to
+        title: "Cut magnification work per pointer move"
+      - target: "https://github.com/josejuanqm/docky/commit/9fec669"
+        kind: commit
+        relation: relates-to
+        title: "Keep magnification smooth while inactive"
+      - target: "https://github.com/josejuanqm/docky/commit/49693a9"
+        kind: commit
+        relation: relates-to
+        title: "Resolve magnification outside the view tree"
+      - target: "https://github.com/josejuanqm/docky/commit/b6ea0ba"
+        kind: commit
+        relation: relates-to
+        title: "Stop magnified icons clipping at horizontal dock ends"
+      - target: "docs/upstream-analysis/changes/integration-risks.md"
+        kind: file
+        relation: relates-to
+        title: "Integration risks and suggested plan"
+      - target: design-label-aware-magnification-integration
+        kind: todo
+        relation: depends-on
+    updated:
+      date: '2026-12-03'
+      time: 12:49:59
+      timezone: +01:00
+  - id: integrate-opened-folder-icon-size-setting
+    title: "Integrate opened-folder icon size setting"
+    description:
+      short: |
+        Upstream commit c37039b adds a configurable icon size for opened app folders.
+      long: |
+        Bring the opened-folder icon-size preference into the fork after the label/magnification conflict approach is stable. The expected outcome is a useful user-facing size control whose cell layout, spacing, popover sizing, and label rows remain correct in the fork's richer label system.
+      bullets:
+        - "Want: opened-folder icon size configurable within upstream-supported bounds"
+        - "Want: fork opened-folder labels and popover sizing preserved"
+        - "Want: settings placement decided consistently with the fork settings structure"
+        - "Want: labels on/off and multiple icon sizes validated"
+    status: todo
+    priority: medium
+    tags: [upstream-integration, folders, feature]
+    notes: |
+      Recommended upstream feature, but it overlaps the fork's richer opened-folder label implementation and should wait for the magnification/label integration design.
+    created:
+      date: "2026-12-03"
+      time: "12:48:56"
+      timezone: "+01:00"
+    working_directory: "Docky/Views/Tiles"
+    related_files:
+      - "Docky/Views/Tiles/AppFolderTileView.swift"
+      - "Docky/Services/DockyPreferences.swift"
+      - "Docky/Views/SettingsWindow/BehaviorSettingsView.swift"
+    references:
+      - target: "https://github.com/josejuanqm/docky/commit/c37039b"
+        kind: commit
+        relation: relates-to
+        title: "Add icon size setting for opened app folders"
+      - target: "docs/upstream-analysis/changes/integration-risks.md"
+        kind: file
+        relation: relates-to
+        title: "Integration risks and suggested plan"
+      - target: integrate-magnification-series
+        kind: todo
+        relation: depends-on
+    updated:
+      date: '2026-12-03'
+      time: 12:49:59
+      timezone: +01:00
+  - id: integrate-window-reservation-fixes
+    title: "Integrate window reservation correctness fixes"
+    description:
+      short: |
+        Upstream commits 4381194, 61d2a42, and 13f2d6e make maximized windows respect the dock more reliably.
+      long: |
+        Bring the cohesive upstream window-reservation fixes into the fork. The expected outcome is that maximized windows stay clear of left-side docks, windows that refuse resize are not repeatedly shrunk, and reserved space reflects dock chrome rather than magnification headroom.
+      bullets:
+        - "Want: maximized windows clear left-side docks correctly"
+        - "Want: applications that reject AX resize are not repeatedly resized"
+        - "Want: reserved space matches real chrome depth rather than magnification headroom"
+        - "Want: maximized and tiled windows validated in horizontal and vertical dock positions"
+    status: todo
+    priority: high
+    tags: [upstream-integration, window-reservation, bug-fix]
+    notes: |
+      Three small upstream commits form one coherent validation unit even though they touch different files.
+    created:
+      date: "2026-12-03"
+      time: "12:48:56"
+      timezone: "+01:00"
+    working_directory: "Docky/Services"
+    related_files:
+      - "Docky/Services/WindowRegistry.swift"
+      - "Docky/Services/WindowReservationService.swift"
+      - "Docky/Views/MainWindow/MainWindow.swift"
+    references:
+      - target: "https://github.com/josejuanqm/docky/commit/4381194"
+        kind: commit
+        relation: relates-to
+        title: "Keep maximized windows clear of a left-side dock"
+      - target: "https://github.com/josejuanqm/docky/commit/61d2a42"
+        kind: commit
+        relation: relates-to
+        title: "Stop re-shrinking windows that refuse reservation resize"
+      - target: "https://github.com/josejuanqm/docky/commit/13f2d6e"
+        kind: commit
+        relation: relates-to
+        title: "Reserve chrome depth rather than magnification headroom"
+      - target: "docs/upstream-analysis/changes/upstream-commit-inventory.md"
+        kind: file
+        relation: relates-to
+        title: "Upstream commit inventory"
+      - target: prepare-upstream-integration-baseline
+        kind: todo
+        relation: depends-on
+    updated:
+      date: '2026-12-03'
+      time: 12:49:55
+      timezone: +01:00
+  - id: investigate-issue-106-icon-cache-invalidation
+    title: "Investigate issue 106 icon cache invalidation"
+    description:
+      short: |
+        Upstream issue #106 reports that Docky does not update when an application icon changes.
+      long: |
+        After the custom-icon display fixes are integrated, investigate whether icon cache invalidation still fails in the fork. The expected outcome is either confirmation that upstream display fixes are sufficient or a small fork fix that refreshes cached icons when applications change them.
+      bullets:
+        - "Want: runtime application-icon change reproduced or ruled out"
+        - "Want: IconCacheService invalidation behavior understood"
+        - "Want: external-display resolution behavior considered"
+        - "Want: fix-or-no-fix decision documented with evidence"
+    status: todo
+    priority: medium
+    tags: [upstream-issue, icons, bug-fix]
+    notes: |
+      Good fork opportunity because the reproduction is clear and the fork now has test infrastructure that can cover cache invalidation behavior.
+    created:
+      date: "2026-12-03"
+      time: "12:48:56"
+      timezone: "+01:00"
+    working_directory: "Docky/Services"
+    related_files:
+      - "Docky/Services/IconCacheService.swift"
+      - "docs/upstream-analysis/issues/high-value-issues.md"
+    references:
+      - target: "https://github.com/josejuanqm/docky/issues/106"
+        kind: issue
+        relation: relates-to
+        title: "Dock doesn't update app icon changes"
+      - target: "docs/upstream-analysis/issues/high-value-issues.md"
+        kind: file
+        relation: relates-to
+        title: "High-value upstream issue details"
+      - target: integrate-custom-icon-display-fixes
+        kind: todo
+        relation: depends-on
+    updated:
+      date: '2026-12-03'
+      time: 12:50:04
+      timezone: +01:00
+  - id: prepare-upstream-integration-baseline
+    title: "Prepare a safe upstream integration baseline"
+    description:
+      short: |
+        Before adopting upstream work, the fork needs a reliable baseline so integration regressions can be distinguished from existing behavior.
+      long: |
+        Establish a clean starting point for the upstream integration series. The expected outcome is a safe working arrangement, a recorded build/test baseline, and a clear sequence for bringing in upstream changes without mixing them with unrelated fork work.
+      bullets:
+        - "Want: current fork build and test health recorded before integration"
+        - "Want: upstream integration work isolated from main"
+        - "Want: validation commands and known baseline failures written down"
+        - "Want: the research-confirmed integration order easy to follow"
+    status: todo
+    priority: high
+    tags: [upstream-integration, preparation, validation]
+    notes: |
+      This is the first item because every other upstream-integration decision depends on being able to compare before and after behavior.
+    created:
+      date: "2026-12-03"
+      time: "12:48:56"
+      timezone: "+01:00"
+    references:
+      - target: "docs/upstream-analysis/changes/integration-risks.md"
+        kind: file
+        relation: relates-to
+        title: "Integration risks and suggested plan"
+      - target: "docs/upstream-analysis/README.md"
+        kind: file
+        relation: relates-to
+        title: "Upstream analysis index"
+  - id: validate-pr-123-badge-polling-performance
+    title: "Validate upstream PR 123 badge polling performance"
+    description:
+      short: |
+        Upstream PR #123 moves badge polling work off the main thread.
+      long: |
+        Review and validate PR #123 after the badge launch SPI decision is known. The expected outcome is a clear adopt/adapt/reject decision covering thread safety of the LaunchServices calls, badge correctness, and measurable reduction in main-thread stalls.
+      bullets:
+        - "Want: badge polling correctness preserved"
+        - "Want: private LaunchServices call thread-safety question answered"
+        - "Want: main-thread impact measured with fork instrumentation"
+        - "Want: interaction with the launch-badge decision documented"
+    status: todo
+    priority: medium
+    tags: [pull-request, badges, performance]
+    notes: |
+      Small well-evidenced performance PR, but it overlaps the separate badge-policy decision and should be sequenced after it.
+    created:
+      date: "2026-12-03"
+      time: "12:48:56"
+      timezone: "+01:00"
+    working_directory: "Docky/Services"
+    related_files:
+      - "Docky/Services/DockBadgeService.swift"
+      - "Docky/Private/LaunchServicesPrivate.swift"
+    references:
+      - target: "https://github.com/josejuanqm/docky/pull/123"
+        kind: pull-request
+        relation: relates-to
+        title: "Read app badges off the main thread"
+      - target: "docs/upstream-analysis/pull-requests/pr-assessments.md"
+        kind: file
+        relation: relates-to
+        title: "Upstream pull request assessments"
+      - target: assess-badge-launch-spi-fix
+        kind: todo
+        relation: depends-on
+    updated:
+      date: '2026-12-03'
+      time: 12:50:01
+      timezone: +01:00
+  - id: validate-pr-125-folder-open-performance
+    title: "Validate upstream PR 125 folder open performance"
+    description:
+      short: |
+        Upstream PR #125 moves watched-folder file descriptor opens off the main thread.
+      long: |
+        Review and validate PR #125 after the upstream asynchronous folder pipeline is integrated. The expected outcome is a clear adopt/adapt/reject decision based on whether useful additional responsiveness remains beyond upstream commit 2e81fe9.
+      bullets:
+        - "Want: overlap with upstream folder async pipeline explicitly identified"
+        - "Want: file-provider-backed folders tested for main-thread stalls"
+        - "Want: in-flight open cancellation behavior verified"
+        - "Want: clear adopt, adapt, or reject recommendation"
+    status: todo
+    priority: medium
+    tags: [pull-request, folders, performance]
+    notes: |
+      The PR may remain valuable, but its value can only be judged accurately after upstream folder commit 2e81fe9 is present.
+    created:
+      date: "2026-12-03"
+      time: "12:48:56"
+      timezone: "+01:00"
+    working_directory: "Docky/Services"
+    related_files:
+      - "Docky/Services/FolderAccessService.swift"
+    references:
+      - target: "https://github.com/josejuanqm/docky/pull/125"
+        kind: pull-request
+        relation: relates-to
+        title: "Open watched folders off the main thread"
+      - target: "docs/upstream-analysis/pull-requests/pr-assessments.md"
+        kind: file
+        relation: relates-to
+        title: "Upstream pull request assessments"
+      - target: integrate-folder-async-performance
+        kind: todo
+        relation: depends-on
+    updated:
+      date: '2026-12-03'
+      time: 12:50:01
+      timezone: +01:00
+  - id: validate-pr-126-widget-hosting-reuse
+    title: "Validate upstream PR 126 widget hosting reuse"
+    description:
+      short: |
+        Upstream PR #126 reuses the widget expansion hosting view instead of rebuilding it on every hover.
+      long: |
+        Review and validate PR #126. The expected outcome is a clear adopt/adapt/reject decision based on expansion performance and whether retained SwiftUI state across presentations is acceptable for bundled widgets.
+      bullets:
+        - "Want: widget expansion rendering cost reduced"
+        - "Want: retained SwiftUI state behavior checked for bundled widgets"
+        - "Want: Clipboard widget expansion validated as the profiling example"
+        - "Want: clear adopt, adapt, or reject recommendation"
+    status: todo
+    priority: medium
+    tags: [pull-request, widgets, performance]
+    notes: |
+      Very small diff with a real behavioral caveat, making it suitable for a focused validation task.
+    created:
+      date: "2026-12-03"
+      time: "12:48:56"
+      timezone: "+01:00"
+    working_directory: "Docky/Views/MainWindow"
+    related_files:
+      - "Docky/Views/MainWindow/WidgetExpansionWindowController.swift"
+    references:
+      - target: "https://github.com/josejuanqm/docky/pull/126"
+        kind: pull-request
+        relation: relates-to
+        title: "Reuse widget expansion hosting view"
+      - target: "docs/upstream-analysis/pull-requests/pr-assessments.md"
+        kind: file
+        relation: relates-to
+        title: "Upstream pull request assessments"
+      - target: prepare-upstream-integration-baseline
+        kind: todo
+        relation: depends-on
+    updated:
+      date: '2026-12-03'
+      time: 12:50:02
+      timezone: +01:00
+  - id: validate-pr-127-shared-tooltip-panel
+    title: "Validate upstream PR 127 shared tooltip panel"
+    description:
+      short: |
+        Upstream PR #127 replaces per-tile tooltip popovers with one shared panel.
+      long: |
+        Review and validate PR #127 after the magnification integration settles TileView-related layout behavior. The expected outcome is a clear adopt/adapt/reject decision covering hover-sweep performance, tooltip appearance, tile removal edge cases, and conflicts with fork instrumentation.
+      bullets:
+        - "Want: hover-sweep rendering cost measured before and after"
+        - "Want: tooltip visual parity with current popovers assessed"
+        - "Want: tile removal and rapid pointer movement edge cases checked"
+        - "Want: merge friction with fork TileView instrumentation documented"
+    status: todo
+    priority: medium
+    tags: [pull-request, performance, tiles]
+    notes: |
+      Potentially valuable but the largest of the performance PR cluster and most likely to conflict with fork-local tile instrumentation.
+    created:
+      date: "2026-12-03"
+      time: "12:48:56"
+      timezone: "+01:00"
+    working_directory: "Docky/Views/Tiles"
+    related_files:
+      - "Docky/Views/Tiles/TileView.swift"
+    references:
+      - target: "https://github.com/josejuanqm/docky/pull/127"
+        kind: pull-request
+        relation: relates-to
+        title: "Share one label window across tiles"
+      - target: "docs/upstream-analysis/pull-requests/pr-assessments.md"
+        kind: file
+        relation: relates-to
+        title: "Upstream pull request assessments"
+      - target: integrate-magnification-series
+        kind: todo
+        relation: depends-on
+    updated:
+      date: '2026-12-03'
+      time: 12:50:02
+      timezone: +01:00
+  - id: validate-pr-131-autohide-hover-lag
+    title: "Validate upstream PR 131 autohide hover lag fix"
+    description:
+      short: |
+        Upstream PR #131 may fix choppy or delayed mouse interaction by removing an unnecessary global mouse-move monitor.
+      long: |
+        Review and validate PR #131 on real hardware after the upstream autohide flicker fix is integrated. The expected outcome is a clear adopt/adapt/reject decision based on autohide responsiveness and correct behavior across dock positions, fullscreen applications, and repeated reveal/hide cycles.
+      bullets:
+        - "Want: hover lag reproduction steps and baseline behavior documented"
+        - "Want: PR behavior validated on real hardware"
+        - "Want: interaction with the upstream reveal-flicker fix understood"
+        - "Want: clear adopt, adapt, or reject recommendation"
+    status: todo
+    priority: high
+    tags: [pull-request, autohide, validation]
+    notes: |
+      Highest-value open upstream PR bug fix, but it touches core event handling and should not be adopted from the PR description alone.
+    created:
+      date: "2026-12-03"
+      time: "12:48:56"
+      timezone: "+01:00"
+    working_directory: "Docky/Views/MainWindow"
+    related_files:
+      - "docs/upstream-analysis/pull-requests/pr-assessments.md"
+      - "Docky/Views/MainWindow/MainWindow.swift"
+    references:
+      - target: "https://github.com/josejuanqm/docky/pull/131"
+        kind: pull-request
+        relation: relates-to
+        title: "Only monitor mouse moves while dock is hidden"
+      - target: "docs/upstream-analysis/pull-requests/pr-assessments.md"
+        kind: file
+        relation: relates-to
+        title: "Upstream pull request assessments"
+      - target: integrate-autohide-reveal-flicker-fix
+        kind: todo
+        relation: depends-on
+    updated:
+      date: '2026-12-03'
+      time: 12:50:00
+      timezone: +01:00
+  - id: verify-issue-96-tiny-first-context-menu
+    title: "Verify issue 96 tiny first context menu after menu integration"
+    description:
+      short: |
+        Upstream issue #96 reports that the first context menu after launch opens tiny; upstream menu work may already affect it.
+      long: |
+        After on-demand menu construction is integrated, verify whether the tiny-first-menu bug still exists in the fork. The expected outcome is either a confirmed fix with evidence or a focused follow-up diagnosis at the fork's private-selector call site.
+      bullets:
+        - "Want: first right-click after launch tested on dividers and app tiles"
+        - "Want: result compared with upstream issue evidence"
+        - "Want: remaining failure narrowed to a concrete fork follow-up"
+        - "Want: verification outcome recorded in the issue analysis notes"
+    status: todo
+    priority: medium
+    tags: [upstream-issue, context-menu, verification]
+    notes: |
+      Small high-value verification because the fork uses the same private selector identified in the issue analysis.
+    created:
+      date: "2026-12-03"
+      time: "12:48:56"
+      timezone: "+01:00"
+    working_directory: "Docky/Views/Tiles"
+    related_files:
+      - "Docky/Views/Tiles/ContextActionPopover.swift"
+      - "docs/upstream-analysis/issues/high-value-issues.md"
+    references:
+      - target: "https://github.com/josejuanqm/docky/issues/96"
+        kind: issue
+        relation: relates-to
+        title: "First right-click menu after launch opens tiny"
+      - target: "docs/upstream-analysis/issues/high-value-issues.md"
+        kind: file
+        relation: relates-to
+        title: "High-value upstream issue details"
+      - target: integrate-context-menu-on-demand
+        kind: todo
+        relation: depends-on
+    updated:
+      date: '2026-12-03'
+      time: 12:50:04
+      timezone: +01:00

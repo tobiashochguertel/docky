@@ -25,3 +25,16 @@ This repository tracks tasks, follow-ups, and planned work in `project-todos.yam
 
      *(Or via uv: `uv run --project /path/to/project-todos-cli project-todos-cli validate`)*
 <!-- END: project-todos agent instructions -->
+
+## Kanban Board
+
+This repository uses `kanban.yaml` as a Kanban overlay on `project-todos.yaml`.
+The board columns are `backlog`, `next`, `in-progress`, `review`, and `done`.
+
+### Guidelines for AI Agents
+
+1. Inspect the board with `project-todos-cli kanban board` before choosing work.
+2. Pull work in board order and respect WIP limits (`next`: 4, `in-progress`: 1, `review`: 2).
+3. Use CLI commands such as `project-todos-cli kanban move <todo-id> <column>` rather than hand-editing `kanban.yaml`.
+4. Keep todo statuses synchronized with column placement; use `project-todos-cli kanban sync` if they drift.
+5. Run `project-todos-cli kanban validate` before committing tracker or board changes.

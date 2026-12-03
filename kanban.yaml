@@ -1,0 +1,43 @@
+board:
+  columns:
+    - name: backlog
+      todos:
+        - integrate-custom-icon-display-fixes
+        - integrate-app-nap-responsiveness-fix
+        - verify-issue-96-tiny-first-context-menu
+        - investigate-issue-106-icon-cache-invalidation
+        - integrate-folder-async-performance
+        - integrate-idle-cpu-media-performance
+        - assess-badge-launch-spi-fix
+        - design-label-aware-magnification-integration
+        - integrate-magnification-series
+        - validate-pr-131-autohide-hover-lag
+        - validate-pr-123-badge-polling-performance
+        - validate-pr-125-folder-open-performance
+        - validate-pr-126-widget-hosting-reuse
+        - validate-pr-127-shared-tooltip-panel
+        - integrate-opened-folder-icon-size-setting
+        - evaluate-widget-text-size-setting
+        - assess-multi-display-direction
+    - name: next
+      todos:
+        - prepare-upstream-integration-baseline
+        - integrate-context-menu-on-demand
+        - integrate-autohide-reveal-flicker-fix
+        - integrate-window-reservation-fixes
+      wip_limit: 4
+    - name: in-progress
+      todos: []
+      wip_limit: 1
+      started: true
+    - name: review
+      todos: []
+      started: true
+      wip_limit: 2
+    - name: done
+      todos:
+        - analyze-upstream-changes
+        - review-upstream-pull-requests
+        - analyze-upstream-issues
+      started: true
+      finished: true
