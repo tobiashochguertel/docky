@@ -385,7 +385,7 @@ todos:
         - "Want: no discarded menu construction during ordinary tile updates"
         - "Want: right-click and control-click menus still complete and correct"
         - "Want: the first-menu sizing question from upstream issue #96 preserved as a validation case"
-    status: todo
+    status: done
     priority: high
     tags: [upstream-integration, performance, context-menu]
     notes: |
@@ -411,8 +411,14 @@ todos:
         relation: depends-on
     updated:
       date: '2026-12-03'
-      time: 12:49:54
+      time: 13:22:08
       timezone: +01:00
+    comments:
+      - date:
+          date: '2026-12-03'
+          time: 13:22:08
+          timezone: +01:00
+        text: 'Integrated upstream commit 9258937 as integration-branch commit 5e1024a. Validation passed in ~/worktrees/docky-upstream-integration: mise run docky:test (Tests passed at 2026-12-03 13:21:28 +0100) and mise run docky:build (signed build ready at 13:21:44 +0100).'
   - id: integrate-custom-icon-display-fixes
     title: "Integrate custom icon display fixes"
     description:

@@ -21,7 +21,6 @@ board:
         - assess-multi-display-direction
     - name: next
       todos:
-        - integrate-context-menu-on-demand
         - integrate-autohide-reveal-flicker-fix
         - integrate-window-reservation-fixes
       wip_limit: 4
@@ -39,5 +38,6 @@ board:
         - review-upstream-pull-requests
         - analyze-upstream-issues
         - prepare-upstream-integration-baseline
+        - integrate-context-menu-on-demand
       started: true
       finished: true
