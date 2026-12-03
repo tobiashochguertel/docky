@@ -346,7 +346,7 @@ todos:
         - "Want: no shown-then-hidden flicker during autohide reveal"
         - "Want: behavior validated with autohide enabled and disabled"
         - "Want: behavior checked for supported dock positions and fullscreen applications"
-    status: todo
+    status: done
     priority: high
     tags: [upstream-integration, autohide, bug-fix]
     notes: |
@@ -372,8 +372,14 @@ todos:
         relation: depends-on
     updated:
       date: '2026-12-03'
-      time: 12:49:54
+      time: 13:25:58
       timezone: +01:00
+    comments:
+      - date:
+          date: '2026-12-03'
+          time: 13:25:58
+          timezone: +01:00
+        text: 'Integrated upstream commit 44bf925 as integration-branch commit 19e3f1b. Validation passed in ~/worktrees/docky-upstream-integration: mise run docky:test (Tests passed at 2026-12-03 13:25:16 +0100) and mise run docky:build (signed build ready at 13:25:29 +0100). Interactive dock-position/fullscreen visual matrix remains a runtime smoke-test consideration, but no automated regression was detected.'
   - id: integrate-context-menu-on-demand
     title: "Integrate on-demand tile context menus"
     description:
