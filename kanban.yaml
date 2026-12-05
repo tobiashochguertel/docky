@@ -9,6 +9,7 @@ board:
         - evaluate-widget-text-size-setting
         - assess-multi-display-direction
         - integrate-badge-spi-adaptation
+        - fix-icon-cache-stale-bundle-icons
     - name: next
       todos: []
       wip_limit: 4

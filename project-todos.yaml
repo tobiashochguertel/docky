@@ -1161,3 +1161,15 @@ todos:
       date: '2026-12-05'
       time: 18:28:43
       timezone: +01:00
+  - id: fix-icon-cache-stale-bundle-icons
+    title: Fix stale bundle icons in IconCacheService
+    description: 'Secondary finding from badge-spi-and-icon-cache-assessment.md: on-disk icon changes (Finder Get Info, NSWorkspace.setIcon, app updates) never invalidate IconCacheService — old icon shows until restart/eviction. Smallest fix per assessment: per-bundle key registry + fingerprint (Icon\r presence/mtime, CFBundleIconFile mtime) re-checked on workspace activate/launch notifications, throttled 1/s. Manual repro documented in the assessment.'
+    status: todo
+    priority: low
+    tags:
+      - upstream-integration
+      - icons
+    created:
+      date: '2026-12-05'
+      time: 18:29:40
+      timezone: +01:00
