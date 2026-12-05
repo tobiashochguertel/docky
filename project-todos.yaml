@@ -186,7 +186,7 @@ todos:
         - "Want: PR #134 implementation risks reviewed against fork architecture"
         - "Want: first-iteration scope defined or explicitly deferred"
         - "Want: relationship to upstream maintainer direction documented"
-    status: todo
+    status: done
     priority: medium
     tags: [product-direction, multi-display, analysis]
     notes: |
@@ -216,8 +216,8 @@ todos:
         kind: todo
         relation: depends-on
     updated:
-      date: '2026-12-03'
-      time: 12:50:03
+      date: '2026-12-05'
+      time: 18:55:01
       timezone: +01:00
   - id: design-label-aware-magnification-integration
     title: "Design label-aware magnification integration"
@@ -1173,3 +1173,29 @@ todos:
       date: '2026-12-05'
       time: 18:29:40
       timezone: +01:00
+  - id: fix-stacked-display-hidden-dock-park
+    title: Fix hidden dock parking onto adjacent screen on stacked displays
+    description: "Finding from changes/multi-display-direction-assessment.md: MainWindow.dockWindowOrigin parks the hidden panel just outside the resolved screen's edge, but on stacked displays that region is the neighbor screen's visible area — a 'hidden' dock renders at the top/bottom of the adjacent display (upstream issues #47, #117 symptoms). Recommended fix: replace off-screen park with an in-place invisible panel (alphaValue=0 ordered-in, the TileTooltipWindow mechanism, or orderOut + monitor-driven re-show) since revealTriggerZone and syncPointerPresence already exist. Also verify revealTriggerZone is computed on the target screen only. Prerequisite hygiene for any future all-displays mode, where hidden panels must not overlap neighbor panels."
+    status: todo
+    priority: medium
+    tags:
+      - upstream-integration
+      - multi-display
+      - autohide
+    created:
+      date: '2026-12-05'
+      time: '21:05:00'
+      timezone: '+01:00'
+    references:
+      - target: "docs/upstream-analysis/changes/multi-display-direction-assessment.md"
+        kind: file
+        relation: relates-to
+        title: "Multi-display direction assessment"
+      - target: "https://github.com/josejuanqm/docky/issues/47"
+        kind: issue
+        relation: relates-to
+        title: "Dock appears on wrong screen (stacked displays)"
+      - target: "https://github.com/josejuanqm/docky/issues/117"
+        kind: issue
+        relation: relates-to
+        title: "Dock jumps between displays"

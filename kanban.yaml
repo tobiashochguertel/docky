@@ -7,9 +7,9 @@ board:
         - validate-pr-126-widget-hosting-reuse
         - integrate-opened-folder-icon-size-setting
         - evaluate-widget-text-size-setting
-        - assess-multi-display-direction
         - integrate-badge-spi-adaptation
         - fix-icon-cache-stale-bundle-icons
+        - fix-stacked-display-hidden-dock-park
     - name: next
       todos: []
       wip_limit: 4
@@ -41,5 +41,6 @@ board:
         - validate-pr-127-shared-tooltip-panel
         - assess-badge-launch-spi-fix
         - investigate-issue-106-icon-cache-invalidation
+        - assess-multi-display-direction
       started: true
       finished: true
