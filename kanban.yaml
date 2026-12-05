@@ -1,18 +1,18 @@
 board:
   columns:
     - name: backlog
-      todos:
-        - integrate-opened-folder-icon-size-setting
-        - evaluate-widget-text-size-setting
-        - integrate-badge-spi-adaptation
-        - fix-icon-cache-stale-bundle-icons
-        - fix-stacked-display-hidden-dock-park
-    - name: next
       todos: []
+    - name: next
+      todos:
+        - fix-stacked-display-hidden-dock-park
+        - fix-icon-cache-stale-bundle-icons
       wip_limit: 4
     - name: in-progress
-      todos: []
-      wip_limit: 1
+      todos:
+        - integrate-badge-spi-adaptation
+        - evaluate-widget-text-size-setting
+        - integrate-opened-folder-icon-size-setting
+      wip_limit: 3
       started: true
     - name: review
       todos: []

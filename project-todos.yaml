@@ -283,7 +283,7 @@ todos:
         - "Want: widget geometry measurement and trace instrumentation preserved"
         - "Want: live smart-stack preview behavior understood before acceptance"
         - "Want: settings placement consistent with the fork settings structure"
-    status: todo
+    status: in-progress
     priority: medium
     tags: [upstream-integration, widgets, feature-decision]
     notes: |
@@ -310,8 +310,8 @@ todos:
         kind: todo
         relation: depends-on
     updated:
-      date: '2026-12-03'
-      time: 12:50:00
+      date: '2026-12-05'
+      time: 18:57:11
       timezone: +01:00
   - id: integrate-app-nap-responsiveness-fix
     title: "Integrate App Nap responsiveness fix"
@@ -688,7 +688,7 @@ todos:
         - "Want: fork opened-folder labels and popover sizing preserved"
         - "Want: settings placement decided consistently with the fork settings structure"
         - "Want: labels on/off and multiple icon sizes validated"
-    status: todo
+    status: in-progress
     priority: medium
     tags: [upstream-integration, folders, feature]
     notes: |
@@ -715,8 +715,8 @@ todos:
         kind: todo
         relation: depends-on
     updated:
-      date: '2026-12-03'
-      time: 12:49:59
+      date: '2026-12-05'
+      time: 18:56:56
       timezone: +01:00
   - id: integrate-window-reservation-fixes
     title: "Integrate window reservation correctness fixes"
