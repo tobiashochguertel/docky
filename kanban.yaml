@@ -6,13 +6,13 @@ board:
         - verify-folder-popover-visual-matrix
         - verify-icon-invalidation-live-repaint
         - verify-perf-prs-pointer-leftovers
+        - verify-stacked-display-hidden-dock
     - name: next
       todos: []
       wip_limit: 4
     - name: in-progress
       todos:
         - integrate-widget-text-size-setting
-        - fix-stacked-display-hidden-dock-park
       wip_limit: 4
       started: true
     - name: review
@@ -47,5 +47,6 @@ board:
         - integrate-badge-spi-adaptation
         - fix-icon-cache-stale-bundle-icons
         - integrate-opened-folder-icon-size-setting
+        - fix-stacked-display-hidden-dock-park
       started: true
       finished: true

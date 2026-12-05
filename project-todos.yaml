@@ -1214,7 +1214,7 @@ todos:
   - id: fix-stacked-display-hidden-dock-park
     title: Fix hidden dock parking onto adjacent screen on stacked displays
     description: "Finding from changes/multi-display-direction-assessment.md: MainWindow.dockWindowOrigin parks the hidden panel just outside the resolved screen's edge, but on stacked displays that region is the neighbor screen's visible area — a 'hidden' dock renders at the top/bottom of the adjacent display (upstream issues #47, #117 symptoms). Recommended fix: replace off-screen park with an in-place invisible panel (alphaValue=0 ordered-in, the TileTooltipWindow mechanism, or orderOut + monitor-driven re-show) since revealTriggerZone and syncPointerPresence already exist. Also verify revealTriggerZone is computed on the target screen only. Prerequisite hygiene for any future all-displays mode, where hidden panels must not overlap neighbor panels."
-    status: in-progress
+    status: done
     priority: medium
     tags:
       - upstream-integration
@@ -1239,8 +1239,14 @@ todos:
         title: "Dock jumps between displays"
     updated:
       date: '2026-12-05'
-      time: 20:26:38
+      time: 20:42:37
       timezone: +01:00
+    comments:
+      - date:
+          date: '2026-12-05'
+          time: 20:37:15
+          timezone: +01:00
+        text: 'Landed on branch fix-stacked-display-park (worktree ~/worktrees/docky-stacked-display-park), base upstream-integration e16fd56. Commits: c4b0855 keep the hidden dock panel in place (alpha 0 + ignoresMouseEvents + resign key, edge-strip-only presence, presence reset on hide); 5a27461 [window] hide/show trace; f506c66 10 policy/geometry tests; bde47b4 validation notes. Root cause removed: restingOrigin is now state-independent, so nothing parks outside the screen edge. Runtime (this host, 2 side-by-side displays, not stacked): with autohidesWindow forced on, CGWindowList showed the main 3840x74 panel at the bottom edge (CG y=2086..2160) alpha=0; with autohide off, identical bounds alpha=1 — hidden frame is on-screen (old code: y=2160..2234). mise run docky:test and docky:build pass. Not verified: stacked-display symptom (no stacked monitors) and pointer-driven reveal (no CGEvent injection) — manual checklist is in docs-validation-notes.md in the worktree.'
   - id: integrate-widget-text-size-setting
     title: Integrate widget text-size setting with fork adaptation
     description: "Adopt upstream 310c398 (widget text scale, 0.8-1.5, live smart-stack preview) per changes/widget-text-size-evaluation.md — verdict ADAPT. Hand-resolve: DockyPreferences.swift re-anchor (depends on appFolderIconSize from 015 lane), WidgetTileView.swift compose .environment inside measured(widgetBody) wrapper. Required additions: widgetTextScale in layout-snapshot metrics + signature, clamp/persistence tests, snapshot assertion, Batteries/SystemStatus +40% base bump staged as own commit. Validation needs full visual matrix (8 widgets x 3 spans x 4 scales) — biggest risk is silent clipping at 150% on unguarded surfaces (NowPlaying compact controls, Weather expanded grid, Search field). Blocked by integrate-opened-folder-icon-size-setting (same preferences hunks)."
@@ -1341,3 +1347,21 @@ todos:
         kind: file
         relation: relates-to
         title: "Perf cluster validation notes"
+  - id: verify-stacked-display-hidden-dock
+    title: Dual-display manual verification of the in-place hidden panel
+    description: "Manual checklist from changes/stacked-display-park-validation.md (012 lane): stack a second display below/above the main one; hidden bottom dock must not appear on the neighbour screen; edge reveal fades in place; click-through works; repeat for top/left/right positions, displayContainingPointer crossings, fullscreen hidesDuringFullscreen, and Search-widget focus during autohide. Needs a stacked dual-display setup — not verifiable on side-by-side monitors."
+    status: todo
+    priority: low
+    tags:
+      - upstream-integration
+      - multi-display
+      - pointer-verification
+    created:
+      date: '2026-12-05'
+      time: '20:50:00'
+      timezone: '+01:00'
+    references:
+      - target: "docs/upstream-analysis/changes/stacked-display-park-validation.md"
+        kind: file
+        relation: relates-to
+        title: "Stacked-display park validation notes"
