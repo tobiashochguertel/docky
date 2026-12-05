@@ -220,7 +220,7 @@ todos:
         - "Want: fork layout snapshots and geometry diagnostics preserved"
         - "Want: conflict resolution approach for TileContainerView defined before implementation"
         - "Want: validation matrix for dock positions, overflow modes, widgets, and labels defined"
-    status: todo
+    status: done
     priority: high
     tags: [upstream-integration, magnification, design]
     notes: |
@@ -246,10 +246,20 @@ todos:
       - target: prepare-upstream-integration-baseline
         kind: todo
         relation: depends-on
+      - target: docs/upstream-analysis/changes/label-aware-magnification-design.md
+        kind: file
+        relation: relates-to
+        title: Label-aware magnification integration design
     updated:
-      date: '2026-12-03'
-      time: 12:49:57
+      date: '2026-12-05'
+      time: 17:17:31
       timezone: +01:00
+    comments:
+      - date:
+          date: '2026-12-05'
+          time: 17:17:31
+          timezone: +01:00
+        text: 'Design completed and documented at docs/upstream-analysis/changes/label-aware-magnification-design.md. Decision: port the final upstream TileMagnificationState architecture while keeping restIconSize as the icon edge and Item.restExtent/magnifiedExtent as the complete label-grown tile footprint. The design preserves fork diagnostics by keeping restAxisCenter for layout snapshots, retaining geometry capture and traceChanges, and wrapping TileMagnificationState resolution in trace-level DockyLog instrumentation.'
   - id: evaluate-widget-text-size-setting
     title: "Evaluate widget text size setting"
     description:

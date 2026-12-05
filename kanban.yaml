@@ -5,7 +5,6 @@ board:
         - verify-issue-96-tiny-first-context-menu
         - investigate-issue-106-icon-cache-invalidation
         - assess-badge-launch-spi-fix
-        - design-label-aware-magnification-integration
         - integrate-magnification-series
         - validate-pr-131-autohide-hover-lag
         - validate-pr-123-badge-polling-performance
@@ -39,5 +38,6 @@ board:
         - integrate-folder-async-performance
         - integrate-app-nap-responsiveness-fix
         - integrate-idle-cpu-media-performance
+        - design-label-aware-magnification-integration
       started: true
       finished: true
