@@ -2,7 +2,6 @@ board:
   columns:
     - name: backlog
       todos:
-        - integrate-app-nap-responsiveness-fix
         - verify-issue-96-tiny-first-context-menu
         - investigate-issue-106-icon-cache-invalidation
         - integrate-idle-cpu-media-performance
@@ -39,5 +38,6 @@ board:
         - integrate-window-reservation-fixes
         - integrate-custom-icon-display-fixes
         - integrate-folder-async-performance
+        - integrate-app-nap-responsiveness-fix
       started: true
       finished: true

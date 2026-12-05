@@ -303,7 +303,7 @@ todos:
         - "Want: hover remains responsive after Docky has been idle"
         - "Want: normal idle sleep is not blocked"
         - "Want: unit-test startup behavior remains compatible with the fork test host"
-    status: todo
+    status: done
     priority: high
     tags: [upstream-integration, performance, responsiveness]
     notes: |
@@ -332,9 +332,15 @@ todos:
         kind: todo
         relation: depends-on
     updated:
-      date: '2026-12-03'
-      time: 12:49:56
+      date: '2026-12-05'
+      time: 17:00:42
       timezone: +01:00
+    comments:
+      - date:
+          date: '2026-12-05'
+          time: 17:00:42
+          timezone: +01:00
+        text: 'Integrated upstream commit b5a92af as integration-branch commit dc88fef, then assimilated startup ordering in commit c7aed53 so the App Nap activity starts only after the XCTest-host early return. Validation passed in ~/worktrees/docky-upstream-integration: mise run docky:test (Tests passed at 2026-12-05 17:00:25 +0100) and mise run docky:build (signed build ready at 17:00:36 +0100).'
   - id: integrate-autohide-reveal-flicker-fix
     title: "Integrate autohide reveal flicker fix"
     description:
