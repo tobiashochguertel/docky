@@ -4,7 +4,6 @@ board:
       todos:
         - verify-issue-96-tiny-first-context-menu
         - investigate-issue-106-icon-cache-invalidation
-        - integrate-idle-cpu-media-performance
         - assess-badge-launch-spi-fix
         - design-label-aware-magnification-integration
         - integrate-magnification-series
@@ -39,5 +38,6 @@ board:
         - integrate-custom-icon-display-fixes
         - integrate-folder-async-performance
         - integrate-app-nap-responsiveness-fix
+        - integrate-idle-cpu-media-performance
       started: true
       finished: true

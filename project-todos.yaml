@@ -543,7 +543,7 @@ todos:
         - "Want: media playback does not invalidate the entire dock unnecessarily"
         - "Want: now-playing artwork and tint are cached per track"
         - "Want: before/after behavior measured with the fork instrumentation"
-    status: todo
+    status: done
     priority: high
     tags: [upstream-integration, performance, media]
     notes: |
@@ -579,9 +579,15 @@ todos:
         kind: todo
         relation: depends-on
     updated:
-      date: '2026-12-03'
-      time: 12:49:56
+      date: '2026-12-05'
+      time: 17:03:36
       timezone: +01:00
+    comments:
+      - date:
+          date: '2026-12-05'
+          time: 17:03:36
+          timezone: +01:00
+        text: 'Integrated upstream commits ee4068c and 8575faa as integration-branch commits 55d6616 and a6c879a, then assimilated AppleScript/media hot paths with DockyLog timing in commit 6e20412. Validation passed in ~/worktrees/docky-upstream-integration: mise run docky:test (Tests passed at 2026-12-05 17:03:03 +0100) and mise run docky:build (signed build ready at 17:03:14 +0100).'
   - id: integrate-magnification-series
     title: "Integrate the upstream magnification series"
     description:
