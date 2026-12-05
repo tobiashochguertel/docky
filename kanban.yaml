@@ -5,14 +5,14 @@ board:
     - name: next
       todos:
         - fix-stacked-display-hidden-dock-park
-        - fix-icon-cache-stale-bundle-icons
         - integrate-widget-text-size-setting
       wip_limit: 4
     - name: in-progress
       todos:
         - integrate-badge-spi-adaptation
         - integrate-opened-folder-icon-size-setting
-      wip_limit: 3
+        - fix-icon-cache-stale-bundle-icons
+      wip_limit: 4
       started: true
     - name: review
       todos: []
