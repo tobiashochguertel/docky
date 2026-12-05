@@ -1214,7 +1214,7 @@ todos:
   - id: fix-stacked-display-hidden-dock-park
     title: Fix hidden dock parking onto adjacent screen on stacked displays
     description: "Finding from changes/multi-display-direction-assessment.md: MainWindow.dockWindowOrigin parks the hidden panel just outside the resolved screen's edge, but on stacked displays that region is the neighbor screen's visible area — a 'hidden' dock renders at the top/bottom of the adjacent display (upstream issues #47, #117 symptoms). Recommended fix: replace off-screen park with an in-place invisible panel (alphaValue=0 ordered-in, the TileTooltipWindow mechanism, or orderOut + monitor-driven re-show) since revealTriggerZone and syncPointerPresence already exist. Also verify revealTriggerZone is computed on the target screen only. Prerequisite hygiene for any future all-displays mode, where hidden panels must not overlap neighbor panels."
-    status: todo
+    status: in-progress
     priority: medium
     tags:
       - upstream-integration
@@ -1237,10 +1237,14 @@ todos:
         kind: issue
         relation: relates-to
         title: "Dock jumps between displays"
+    updated:
+      date: '2026-12-05'
+      time: 20:26:38
+      timezone: +01:00
   - id: integrate-widget-text-size-setting
     title: Integrate widget text-size setting with fork adaptation
     description: "Adopt upstream 310c398 (widget text scale, 0.8-1.5, live smart-stack preview) per changes/widget-text-size-evaluation.md — verdict ADAPT. Hand-resolve: DockyPreferences.swift re-anchor (depends on appFolderIconSize from 015 lane), WidgetTileView.swift compose .environment inside measured(widgetBody) wrapper. Required additions: widgetTextScale in layout-snapshot metrics + signature, clamp/persistence tests, snapshot assertion, Batteries/SystemStatus +40% base bump staged as own commit. Validation needs full visual matrix (8 widgets x 3 spans x 4 scales) — biggest risk is silent clipping at 150% on unguarded surfaces (NowPlaying compact controls, Weather expanded grid, Search field). Blocked by integrate-opened-folder-icon-size-setting (same preferences hunks)."
-    status: todo
+    status: in-progress
     priority: medium
     tags:
       - upstream-integration
@@ -1262,6 +1266,10 @@ todos:
       - target: integrate-opened-folder-icon-size-setting
         kind: todo
         relation: depends-on
+    updated:
+      date: '2026-12-05'
+      time: 20:26:37
+      timezone: +01:00
   - id: skip-restart-dock-when-already-hidden
     title: Skip restartDock() when Dock preferences already equal hidden values
     description: "Deferred adaptation point 7 from issues/badge-spi-and-icon-cache-assessment.md integration notes: SystemDockVisibilityService.hide() should be idempotent — skip the Dock restart when com.apple.dock prefs already contain the hidden values. Small change, but verification requires a real hide() cycle that rewrites the user's com.apple.dock preferences (killall Dock is non-mutating and insufficient). Needs dedicated validation."

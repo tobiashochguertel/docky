@@ -7,12 +7,12 @@ board:
         - verify-icon-invalidation-live-repaint
         - verify-perf-prs-pointer-leftovers
     - name: next
-      todos:
-        - fix-stacked-display-hidden-dock-park
-        - integrate-widget-text-size-setting
+      todos: []
       wip_limit: 4
     - name: in-progress
-      todos: []
+      todos:
+        - integrate-widget-text-size-setting
+        - fix-stacked-display-hidden-dock-park
       wip_limit: 4
       started: true
     - name: review
