@@ -1016,7 +1016,7 @@ todos:
         - "Want: PR behavior validated on real hardware"
         - "Want: interaction with the upstream reveal-flicker fix understood"
         - "Want: clear adopt, adapt, or reject recommendation"
-    status: todo
+    status: done
     priority: high
     tags: [pull-request, autohide, validation]
     notes: |
@@ -1042,9 +1042,20 @@ todos:
         kind: todo
         relation: depends-on
     updated:
-      date: '2026-12-03'
-      time: 12:50:00
+      date: '2026-12-05'
+      time: 17:51:46
       timezone: +01:00
+    comments:
+      - date:
+          date: '2026-12-05'
+          time: 17:32:50
+          timezone: +01:00
+        text: 'Started validation after issue #96 verification completed.'
+      - date:
+          date: '2026-12-05'
+          time: 17:51:46
+          timezone: +01:00
+        text: 'Validated on hardware + integrated with fork adaptation. Cherry-picked upstream 5f76bcd as 0b7ec55; added tracking-area-confirmation fix as 21efb9f (dock could stick visible when foreign windows occlude the dock edge — Margin/Yonder on the right edge). Full matrix verified via CGEvent/AX automation: reveal, exit-during-slide, drag reveal, hover, autohide-off, left/right positions. Tests+build pass on upstream-integration.'
   - id: verify-issue-96-tiny-first-context-menu
     title: "Verify issue 96 tiny first context menu after menu integration"
     description:

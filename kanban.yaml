@@ -4,7 +4,6 @@ board:
       todos:
         - investigate-issue-106-icon-cache-invalidation
         - assess-badge-launch-spi-fix
-        - validate-pr-131-autohide-hover-lag
         - validate-pr-123-badge-polling-performance
         - validate-pr-125-folder-open-performance
         - validate-pr-126-widget-hosting-reuse
@@ -39,5 +38,6 @@ board:
         - design-label-aware-magnification-integration
         - integrate-magnification-series
         - verify-issue-96-tiny-first-context-menu
+        - validate-pr-131-autohide-hover-lag
       started: true
       finished: true
