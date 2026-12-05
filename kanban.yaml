@@ -1,7 +1,8 @@
 board:
   columns:
     - name: backlog
-      todos: []
+      todos:
+        - skip-restart-dock-when-already-hidden
     - name: next
       todos:
         - fix-stacked-display-hidden-dock-park
@@ -9,7 +10,6 @@ board:
       wip_limit: 4
     - name: in-progress
       todos:
-        - integrate-badge-spi-adaptation
         - integrate-opened-folder-icon-size-setting
         - fix-icon-cache-stale-bundle-icons
       wip_limit: 4
@@ -43,5 +43,6 @@ board:
         - validate-pr-125-folder-open-performance
         - validate-pr-126-widget-hosting-reuse
         - evaluate-widget-text-size-setting
+        - integrate-badge-spi-adaptation
       started: true
       finished: true

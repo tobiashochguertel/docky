@@ -40,9 +40,15 @@ todos:
         relation: relates-to
         title: Upstream Docky repository
     updated:
-      date: '2026-12-03'
-      time: 12:35:09
+      date: '2026-12-05'
+      time: 19:05:55
       timezone: +01:00
+    comments:
+      - date:
+          date: '2026-12-05'
+          time: 19:05:55
+          timezone: +01:00
+        text: I'm a comment.
   - id: review-upstream-pull-requests
     title: Review open upstream pull requests for possible integration
     description:
@@ -1158,7 +1164,7 @@ todos:
   - id: integrate-badge-spi-adaptation
     title: Integrate badge LaunchServices SPI with fork adaptation
     description: "Adopt upstream 9b792ba's LaunchServices badge reads with the 6-point adaptation from issues/badge-spi-and-icon-cache-assessment.md: dlsym-resolved symbols (CGSPrivate.swift pattern, no hard @_silgen_name refs), keep AX reader as fallback, DockyLog.time coverage, Settings copy changes, payload-parse test seam, and off-main-thread read folding in PR 123's approach. Optional: idempotent SystemDockVisibilityService.hide(). Unblocks: validate-pr-123-badge-polling-performance becomes applicable after landing."
-    status: in-progress
+    status: done
     priority: medium
     tags:
       - upstream-integration
@@ -1169,8 +1175,14 @@ todos:
       timezone: +01:00
     updated:
       date: '2026-12-05'
-      time: 18:55:41
+      time: 19:01:34
       timezone: +01:00
+    comments:
+      - date:
+          date: '2026-12-05'
+          time: 19:01:34
+          timezone: +01:00
+        text: 'Landed on branch integrate-badge-spi (worktree ~/worktrees/docky-badge-spi), base upstream-integration efbc687. Commits: 5f0f6d6 DockyLog/DockyLogLevel nonisolated (needed for detached reads; removes existing isolation warnings); 520645a fix(dock) LaunchServices SPI via dlopen/dlsym + AX fallback + detached read/skip-overlap (adaptation of upstream 9b792ba, folds PR #123 f22b987); 934f433 off-main assertion. Validation: mise run docky:test and docky:build pass (zero warnings); 8 DockBadgeServiceTests pass. Runtime probe: temporary gt.quintero.BadgeProbe.app set badge 7; adapted Docky log showed [badges] poll source=launchservices count=1 [gt.quintero.BadgeProbe=7] every 2 s before and after killall Dock (new Dock pid 34575) — badge survives the restart. nm -u shows no undefined _LSASNCreateWithPid/_LSCopyApplicationInformationItem, so missing symbols degrade to AX instead of failing dyld. Deferred: optional idempotent SystemDockVisibilityService.hide() (needs a real hide() cycle that mutates com.apple.dock prefs). Docs: Integration notes appended to docs/upstream-analysis/issues/badge-spi-and-icon-cache-assessment.md (uncommitted).'
   - id: fix-icon-cache-stale-bundle-icons
     title: Fix stale bundle icons in IconCacheService
     description: 'Secondary finding from badge-spi-and-icon-cache-assessment.md: on-disk icon changes (Finder Get Info, NSWorkspace.setIcon, app updates) never invalidate IconCacheService — old icon shows until restart/eviction. Smallest fix per assessment: per-bundle key registry + fingerprint (Icon\r presence/mtime, CFBundleIconFile mtime) re-checked on workspace activate/launch notifications, throttled 1/s. Manual repro documented in the assessment.'
@@ -1238,3 +1250,20 @@ todos:
       - target: integrate-opened-folder-icon-size-setting
         kind: todo
         relation: depends-on
+  - id: skip-restart-dock-when-already-hidden
+    title: Skip restartDock() when Dock preferences already equal hidden values
+    description: "Deferred adaptation point 7 from issues/badge-spi-and-icon-cache-assessment.md integration notes: SystemDockVisibilityService.hide() should be idempotent — skip the Dock restart when com.apple.dock prefs already contain the hidden values. Small change, but verification requires a real hide() cycle that rewrites the user's com.apple.dock preferences (killall Dock is non-mutating and insufficient). Needs dedicated validation."
+    status: todo
+    priority: low
+    tags:
+      - upstream-integration
+      - system-dock
+    created:
+      date: '2026-12-05'
+      time: '21:40:00'
+      timezone: '+01:00'
+    references:
+      - target: "docs/upstream-analysis/issues/badge-spi-and-icon-cache-assessment.md"
+        kind: file
+        relation: relates-to
+        title: "Badge SPI assessment — deferred item 7"
