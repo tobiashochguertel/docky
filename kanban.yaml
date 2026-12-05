@@ -7,12 +7,15 @@ board:
         - verify-icon-invalidation-live-repaint
         - verify-perf-prs-pointer-leftovers
         - verify-stacked-display-hidden-dock
+        - evaluate-hidden-dock-reveal-animation
+        - verify-reveal-trigger-zone-target-screen
+        - evaluate-all-displays-dock-mode
+        - evaluate-pr-134-separable-features
     - name: next
       todos: []
       wip_limit: 4
     - name: in-progress
-      todos:
-        - integrate-widget-text-size-setting
+      todos: []
       wip_limit: 4
       started: true
     - name: review
@@ -48,5 +51,6 @@ board:
         - fix-icon-cache-stale-bundle-icons
         - integrate-opened-folder-icon-size-setting
         - fix-stacked-display-hidden-dock-park
+        - integrate-widget-text-size-setting
       started: true
       finished: true

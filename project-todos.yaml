@@ -1250,7 +1250,7 @@ todos:
   - id: integrate-widget-text-size-setting
     title: Integrate widget text-size setting with fork adaptation
     description: "Adopt upstream 310c398 (widget text scale, 0.8-1.5, live smart-stack preview) per changes/widget-text-size-evaluation.md — verdict ADAPT. Hand-resolve: DockyPreferences.swift re-anchor (depends on appFolderIconSize from 015 lane), WidgetTileView.swift compose .environment inside measured(widgetBody) wrapper. Required additions: widgetTextScale in layout-snapshot metrics + signature, clamp/persistence tests, snapshot assertion, Batteries/SystemStatus +40% base bump staged as own commit. Validation needs full visual matrix (8 widgets x 3 spans x 4 scales) — biggest risk is silent clipping at 150% on unguarded surfaces (NowPlaying compact controls, Weather expanded grid, Search field). Blocked by integrate-opened-folder-icon-size-setting (same preferences hunks)."
-    status: in-progress
+    status: done
     priority: medium
     tags:
       - upstream-integration
@@ -1274,8 +1274,14 @@ todos:
         relation: depends-on
     updated:
       date: '2026-12-05'
-      time: 20:26:37
+      time: 20:48:34
       timezone: +01:00
+    comments:
+      - date:
+          date: '2026-12-05'
+          time: 20:48:34
+          timezone: +01:00
+        text: 'Integrated on branch integrate-widget-text-size (worktree ~/worktrees/docky-widget-text-size, from upstream-integration e16fd56). Staged commits: 0efb25e integration (widgetTextScale 0.8-1.5 default 1, @Entry environment applied to widgetBody inside measured(...) with traceChanges kept, DockyPreferences re-anchored), 4c686dc Batteries/SystemStatus +40% base bump (isolated for independent revert), d4d266f snapshot metric metrics.widgetTextScale + |ts= signature token, f3febc8 clipping guards (Calendar 1x date/event, Reminders 1x, Weather 1x, text minScale), b449b46 tests (5: default, persistence, setter clamp, load clamp, snapshot metric; init(defaults:) seam + layoutMetricsSnapshot extraction), 27fd961 settings caption (80-150% + preview is the dock smart stack), b748a01 validation notes. Audit: guarded date/event/reminder/weather 1x, batteries/system-status label-drop, permission CTA; remaining height-bound risks listed for pointer check: Weather expanded 3x3 and NowPlaying expanded 5x2. mise run docky:test passed; mise run docky:build signed at b748a01. Pointer/manual matrix is in docs-validation-notes.md.'
   - id: skip-restart-dock-when-already-hidden
     title: Skip restartDock() when Dock preferences already equal hidden values
     description: "Deferred adaptation point 7 from issues/badge-spi-and-icon-cache-assessment.md integration notes: SystemDockVisibilityService.hide() should be idempotent — skip the Dock restart when com.apple.dock prefs already contain the hidden values. Small change, but verification requires a real hide() cycle that rewrites the user's com.apple.dock preferences (killall Dock is non-mutating and insufficient). Needs dedicated validation."
@@ -1365,3 +1371,80 @@ todos:
         kind: file
         relation: relates-to
         title: "Stacked-display park validation notes"
+  - id: evaluate-hidden-dock-reveal-animation
+    title: Decide fade vs. slide for hidden-dock reveal
+    description: "The stacked-display park fix (fix-stacked-display-park, merged bde47b4) replaced the off-screen park position with an in-place invisible panel — the panel no longer moves, so autohide reveal/hide now fade via alpha instead of sliding from off-screen. Decide: accept the fade, or implement a slide effect that does not depend on an off-screen park (e.g. content translation inside the panel, or a short slide within the panel's own screen edge). Behavior change is documented in changes/stacked-display-park-validation.md."
+    status: todo
+    priority: low
+    tags:
+      - upstream-integration
+      - autohide
+      - animation
+      - ux-decision
+    created:
+      date: '2026-12-05'
+      time: '20:55:00'
+      timezone: '+01:00'
+    references:
+      - target: "docs/upstream-analysis/changes/stacked-display-park-validation.md"
+        kind: file
+        relation: relates-to
+        title: "Park fix validation notes (trade-off section)"
+  - id: verify-reveal-trigger-zone-target-screen
+    title: Check revealTriggerZone is computed on the target screen only
+    description: "First-iteration scope item 2 from changes/multi-display-direction-assessment.md, not covered by the park-fix lane: verify the reveal trigger zone is computed on the dock's target screen only, so on multi-display a trigger zone cannot live on the wrong display. Code-level check — no second monitor needed."
+    status: todo
+    priority: low
+    tags:
+      - upstream-integration
+      - multi-display
+      - autohide
+    created:
+      date: '2026-12-05'
+      time: '20:55:30'
+      timezone: '+01:00'
+    references:
+      - target: "docs/upstream-analysis/changes/multi-display-direction-assessment.md"
+        kind: file
+        relation: relates-to
+        title: "Multi-display direction assessment"
+  - id: evaluate-all-displays-dock-mode
+    title: Evaluate dock-on-all-displays mode (upstream issue #124, PR #134 shape)
+    description: "Deferred direction from changes/multi-display-direction-assessment.md: if .allDisplays is still wanted after the park fix, implement against PR #134's shape (per-display panels keyed by CGDirectDisplayID, overlays only on primary, shared TileStore/prefs) and plan for the four collision points — per-panel monitor cost (PR #131 state machine), singleton services needing source-panel context, overlay source-routing, nib-per-panel. Estimate: multi-day refactor, not an integration. Currently deferred — the assessment explains why."
+    status: todo
+    priority: low
+    tags:
+      - upstream-integration
+      - multi-display
+      - deferred
+    created:
+      date: '2026-12-05'
+      time: '20:56:00'
+      timezone: '+01:00'
+    references:
+      - target: "docs/upstream-analysis/changes/multi-display-direction-assessment.md"
+        kind: file
+        relation: relates-to
+        title: "Multi-display direction assessment"
+      - target: "fix-stacked-display-hidden-dock-park"
+        kind: todo
+        relation: depends-on
+        title: "Prerequisite hygiene (done)"
+  - id: evaluate-pr-134-separable-features
+    title: Evaluate PR #134 separable features (per-window dots, Launchpad nav, padding sliders)
+    description: "The multi-display assessment noted PR #134's other features are separable ideas that don't need the monolith: per-window running dots, Launchpad navigation fixes, dock padding sliders. Evaluate each independently for fit with the fork — possibly small standalone integrations."
+    status: todo
+    priority: low
+    tags:
+      - upstream-integration
+      - upstream-pr
+      - evaluation
+    created:
+      date: '2026-12-05'
+      time: '20:56:30'
+      timezone: '+01:00'
+    references:
+      - target: "docs/upstream-analysis/changes/multi-display-direction-assessment.md"
+        kind: file
+        relation: relates-to
+        title: "Multi-display direction assessment (item 4)"
