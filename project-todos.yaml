@@ -611,7 +611,7 @@ todos:
         - "Want: no end-icon clipping on horizontal docks"
         - "Want: fork tile labels, layout snapshots, geometry capture, and tracing still correct"
         - "Want: behavior validated across dock positions, overflow modes, label placements, and widget widths"
-    status: todo
+    status: done
     priority: high
     tags: [upstream-integration, magnification, performance]
     notes: |
@@ -651,9 +651,20 @@ todos:
         kind: todo
         relation: depends-on
     updated:
-      date: '2026-12-03'
-      time: 12:49:59
+      date: '2026-12-05'
+      time: 17:28:56
       timezone: +01:00
+    comments:
+      - date:
+          date: '2026-12-05'
+          time: 17:22:38
+          timezone: +01:00
+        text: 'Started implementation using docs/upstream-analysis/changes/label-aware-magnification-design.md on the upstream-integration branch. Planned upstream order: 8ac0147, 9fec669, 49693a9, b6ea0ba; merge commit cb7a6a6 remains intentionally skipped.'
+      - date:
+          date: '2026-12-05'
+          time: 17:28:56
+          timezone: +01:00
+        text: 'Completed on upstream-integration. Integrated upstream commits 8ac0147 -> 51aa203, 9fec669 -> 2bcabaf, 49693a9 -> 02bb625, and b6ea0ba -> bbfa7e2; added fork assimilation commit d5a46d5 for DockyLog resolver timing, MagnifiedTileSlot traceChanges, and a DockMagnificationLayout accessory-extent regression test. Preserved label-aware sizing via Item.restExtent/magnifiedExtent delegating to TileContainerView.size while restIconSize remains the icon edge; retained restAxisCenter for docky-layout.json, reportLayoutIfNeeded, geometry capture, and tileFrames. Validation: mise run docky:test passed after each integration step and after final assimilation; mise run docky:build passed after each step and after final assimilation.'
   - id: integrate-opened-folder-icon-size-setting
     title: "Integrate opened-folder icon size setting"
     description:
