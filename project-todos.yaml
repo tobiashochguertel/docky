@@ -733,8 +733,8 @@ todos:
         kind: todo
         relation: depends-on
     updated:
-      date: '2026-12-03'
-      time: 13:28:44
+      date: '2026-12-05'
+      time: 17:08:20
       timezone: +01:00
     comments:
       - date:
@@ -742,6 +742,11 @@ todos:
           time: 13:28:44
           timezone: +01:00
         text: 'Integrated upstream commits 4381194, 61d2a42, and 13f2d6e as integration-branch commits 8c8de59, 3f12b0a, and 546e195. Validation passed in ~/worktrees/docky-upstream-integration: mise run docky:test (Tests passed at 2026-12-03 13:28:03 +0100) and mise run docky:build (signed build ready after 13:28:12 +0100). Interactive multi-position window-resizing behavior remains a runtime smoke-test consideration, but the automated integration suite passed.'
+      - date:
+          date: '2026-12-05'
+          time: 17:08:20
+          timezone: +01:00
+        text: 'Parallel assimilation agent completed the WindowRegistry DockyLog conversion on upstream-integration-assimilation; its commit 2e8e4c0 was cherry-picked to upstream-integration as 3e036fd. Combined validation passed in ~/worktrees/docky-upstream-integration: mise run docky:test (Tests passed at 2026-12-05 17:08:04 +0100) and mise run docky:build (signed build ready at 17:08:15 +0100).'
   - id: investigate-issue-106-icon-cache-invalidation
     title: "Investigate issue 106 icon cache invalidation"
     description:
