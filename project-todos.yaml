@@ -134,7 +134,7 @@ todos:
         - "Want: private LaunchServices SPI risk explicitly assessed"
         - "Want: distribution and permission implications documented"
         - "Want: a clear accept, adapt, or reject decision"
-    status: todo
+    status: done
     priority: medium
     tags: [upstream-integration, badges, investigation]
     notes: |
@@ -160,9 +160,20 @@ todos:
         kind: todo
         relation: depends-on
     updated:
-      date: '2026-12-03'
-      time: 12:49:57
+      date: '2026-12-05'
+      time: 18:15:05
       timezone: +01:00
+    comments:
+      - date:
+          date: '2026-12-05'
+          time: 18:13:54
+          timezone: +01:00
+        text: 'Verdict: ADAPT. The fork DockBadgeService is byte-identical to 9b792ba^; with hidesSystemDock (default true) hide() restarts the Dock on every launch and the 2 s AX poll then republishes an empty badge map. Reproduced by killing the Dock: AXStatusLabel 7 -> nil while LaunchServices StatusLabel stayed {"label":"7"}; 0.52 ms per poll across 12 apps. Adapt = port the SPI with dlopen/dlsym (fork convention, avoids dyld hard-fail), keep AX fallback, add DockyLog.time, update Settings copy. App Store is already excluded; notarization is unaffected. Assessment: docs/upstream-analysis/issues/badge-spi-and-icon-cache-assessment.md.'
+      - date:
+          date: '2026-12-05'
+          time: 18:15:05
+          timezone: +01:00
+        text: 'Follow-up from the same assessment: upstream PR #123 (off-main badge reads) applies as soon as the SPI adaptation lands; the existing validate-pr-123-badge-polling-performance rejection was only because the patched code did not exist in the fork. Full-path poll cost measured here: 0.45 ms per pass (159 processes, 11 regular); upstream measures ~13 ms on 184 processes.'
   - id: assess-multi-display-direction
     title: "Assess the fork direction for multi-display Dock behavior"
     description:
@@ -780,7 +791,7 @@ todos:
         - "Want: IconCacheService invalidation behavior understood"
         - "Want: external-display resolution behavior considered"
         - "Want: fix-or-no-fix decision documented with evidence"
-    status: todo
+    status: done
     priority: medium
     tags: [upstream-issue, icons, bug-fix]
     notes: |
@@ -806,9 +817,15 @@ todos:
         kind: todo
         relation: depends-on
     updated:
-      date: '2026-12-03'
-      time: 12:50:04
+      date: '2026-12-05'
+      time: 18:13:58
       timezone: +01:00
+    comments:
+      - date:
+          date: '2026-12-05'
+          time: 18:13:54
+          timezone: +01:00
+        text: 'Verdict: NO FIX for #106. IconCacheService has no invalidation path (invalidate() has zero call sites, no bundle watchers, no versioned keys); the integrated custom-icon commits are 0995845 (9e5392c) and c8fa302 (eaae3cd) — the todo text names afe39d5/e0a6b6f, which are the folder pipeline. The reporter Yab sets NSApplication.applicationIconImage; measured: NSWorkspace.icon(forFile:) is unchanged while a live icon is set, LS application information has no icon key, and Dock AX items expose no image attribute, so a cache fix cannot solve #106. Separate real gap: on-disk icon changes (NSWorkspace.setIcon / Finder Get Info) are never picked up; the smallest fix is outlined in the assessment. Assessment: docs/upstream-analysis/issues/badge-spi-and-icon-cache-assessment.md.'
   - id: prepare-upstream-integration-baseline
     title: "Prepare a safe upstream integration baseline"
     description:
@@ -1132,3 +1149,15 @@ todos:
           time: 17:32:31
           timezone: +01:00
         text: Verified on upstream-integration HEAD d5a46d5 using AX inspection of fresh signed Debug launches. First right-click on divider:trailing produced a normal AXMenu at (2960,1755), 337x331, with the complete divider menu. On a separate fresh launch, first right-click on the MCPSafari app tile produced a normal AXMenu at (2930,1991), 137x95, with Options/Open. The tiny-scrollable-strip symptom did not reproduce; no code fix is currently justified. Evidence recorded in docs/upstream-analysis/issues/high-value-issues.md and issue candidates updated in issues/README.md.
+  - id: integrate-badge-spi-adaptation
+    title: Integrate badge LaunchServices SPI with fork adaptation
+    description: "Adopt upstream 9b792ba's LaunchServices badge reads with the 6-point adaptation from issues/badge-spi-and-icon-cache-assessment.md: dlsym-resolved symbols (CGSPrivate.swift pattern, no hard @_silgen_name refs), keep AX reader as fallback, DockyLog.time coverage, Settings copy changes, payload-parse test seam, and off-main-thread read folding in PR 123's approach. Optional: idempotent SystemDockVisibilityService.hide(). Unblocks: validate-pr-123-badge-polling-performance becomes applicable after landing."
+    status: todo
+    priority: medium
+    tags:
+      - upstream-integration
+      - badges
+    created:
+      date: '2026-12-05'
+      time: 18:28:43
+      timezone: +01:00

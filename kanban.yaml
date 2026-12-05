@@ -2,14 +2,13 @@ board:
   columns:
     - name: backlog
       todos:
-        - investigate-issue-106-icon-cache-invalidation
-        - assess-badge-launch-spi-fix
         - validate-pr-123-badge-polling-performance
         - validate-pr-125-folder-open-performance
         - validate-pr-126-widget-hosting-reuse
         - integrate-opened-folder-icon-size-setting
         - evaluate-widget-text-size-setting
         - assess-multi-display-direction
+        - integrate-badge-spi-adaptation
     - name: next
       todos: []
       wip_limit: 4
@@ -39,5 +38,7 @@ board:
         - verify-issue-96-tiny-first-context-menu
         - validate-pr-131-autohide-hover-lag
         - validate-pr-127-shared-tooltip-panel
+        - assess-badge-launch-spi-fix
+        - investigate-issue-106-icon-cache-invalidation
       started: true
       finished: true
