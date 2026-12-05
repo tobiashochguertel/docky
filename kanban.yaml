@@ -2,7 +2,6 @@ board:
   columns:
     - name: backlog
       todos:
-        - verify-issue-96-tiny-first-context-menu
         - investigate-issue-106-icon-cache-invalidation
         - assess-badge-launch-spi-fix
         - validate-pr-131-autohide-hover-lag
@@ -39,5 +38,6 @@ board:
         - integrate-idle-cpu-media-performance
         - design-label-aware-magnification-integration
         - integrate-magnification-series
+        - verify-issue-96-tiny-first-context-menu
       started: true
       finished: true

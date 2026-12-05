@@ -1057,7 +1057,7 @@ todos:
         - "Want: result compared with upstream issue evidence"
         - "Want: remaining failure narrowed to a concrete fork follow-up"
         - "Want: verification outcome recorded in the issue analysis notes"
-    status: todo
+    status: done
     priority: medium
     tags: [upstream-issue, context-menu, verification]
     notes: |
@@ -1083,6 +1083,17 @@ todos:
         kind: todo
         relation: depends-on
     updated:
-      date: '2026-12-03'
-      time: 12:50:04
+      date: '2026-12-05'
+      time: 17:32:31
       timezone: +01:00
+    comments:
+      - date:
+          date: '2026-12-05'
+          time: 17:29:07
+          timezone: +01:00
+        text: Started verification after the on-demand context-menu integration completed on upstream-integration.
+      - date:
+          date: '2026-12-05'
+          time: 17:32:31
+          timezone: +01:00
+        text: Verified on upstream-integration HEAD d5a46d5 using AX inspection of fresh signed Debug launches. First right-click on divider:trailing produced a normal AXMenu at (2960,1755), 337x331, with the complete divider menu. On a separate fresh launch, first right-click on the MCPSafari app tile produced a normal AXMenu at (2930,1991), 137x95, with Options/Open. The tiny-scrollable-strip symptom did not reproduce; no code fix is currently justified. Evidence recorded in docs/upstream-analysis/issues/high-value-issues.md and issue candidates updated in issues/README.md.
