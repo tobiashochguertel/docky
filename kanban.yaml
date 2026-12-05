@@ -17,7 +17,6 @@ board:
         - integrate-opened-folder-icon-size-setting
         - evaluate-widget-text-size-setting
         - assess-multi-display-direction
-        - integrate-folder-async-performance
     - name: next
       todos: []
       wip_limit: 4
@@ -39,5 +38,6 @@ board:
         - integrate-autohide-reveal-flicker-fix
         - integrate-window-reservation-fixes
         - integrate-custom-icon-display-fixes
+        - integrate-folder-async-performance
       started: true
       finished: true

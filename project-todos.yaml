@@ -488,7 +488,7 @@ todos:
         - "Want: large folders and image-heavy folders remain responsive"
         - "Want: unreadable or changing folders handled without regressions"
         - "Want: upstream issue #75 used as a validation scenario"
-    status: todo
+    status: done
     priority: high
     tags: [upstream-integration, folders, performance]
     notes: |
@@ -517,8 +517,14 @@ todos:
         relation: depends-on
     updated:
       date: '2026-12-05'
-      time: 16:54:44
+      time: 16:59:10
       timezone: +01:00
+    comments:
+      - date:
+          date: '2026-12-05'
+          time: 16:59:10
+          timezone: +01:00
+        text: 'Integrated upstream commit 2e81fe9 as integration-branch commit afe39d5, then assimilated the new folder read/sort and thumbnail paths with DockyLog timing and traceChanges in commit e0a6b6f. Validation passed in ~/worktrees/docky-upstream-integration: mise run docky:test (Tests passed at 2026-12-05 16:58:42 +0100) and mise run docky:build (signed build ready at 16:58:59 +0100).'
   - id: integrate-idle-cpu-media-performance
     title: "Integrate idle CPU and media rendering performance fixes"
     description:
