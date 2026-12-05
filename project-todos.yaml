@@ -1466,3 +1466,25 @@ todos:
         kind: file
         relation: relates-to
         title: "Widget text-size validation notes"
+  - id: audit-external-widgets-in-text-size-preview
+    title: Audit external widgets in the text-size Settings preview
+    description: "Merge note from changes/widget-text-size-validation.md (013 lane): the Widget Text Size settings preview keeps upstream's external-widget inclusion and was not manually inspected. If third-party widget views prove slow/blank/focus-grabbing there, filter WidgetCatalog.staticRegistrations to built-ins and adjust the hint text — the only preview deviation the evaluation allows. First step: observe the preview with third-party widgets installed (part of the visual-matrix check), then decide."
+    status: todo
+    priority: low
+    tags:
+      - upstream-integration
+      - widgets
+      - settings
+    created:
+      date: '2026-12-05'
+      time: '21:05:00'
+      timezone: '+01:00'
+    references:
+      - target: "docs/upstream-analysis/changes/widget-text-size-validation.md"
+        kind: file
+        relation: relates-to
+        title: "Widget text-size validation notes (merge notes)"
+      - target: "verify-widget-text-size-visual-matrix"
+        kind: todo
+        relation: relates-to
+        title: "Visual matrix provides the observation step"

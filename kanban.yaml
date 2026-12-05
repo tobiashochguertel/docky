@@ -12,6 +12,7 @@ board:
         - evaluate-all-displays-dock-mode
         - evaluate-pr-134-separable-features
         - verify-widget-text-size-visual-matrix
+        - audit-external-widgets-in-text-size-preview
     - name: next
       todos: []
       wip_limit: 4
