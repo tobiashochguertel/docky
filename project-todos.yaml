@@ -855,7 +855,7 @@ todos:
         - "Want: private LaunchServices call thread-safety question answered"
         - "Want: main-thread impact measured with fork instrumentation"
         - "Want: interaction with the launch-badge decision documented"
-    status: todo
+    status: done
     priority: medium
     tags: [pull-request, badges, performance]
     notes: |
@@ -881,9 +881,15 @@ todos:
         kind: todo
         relation: depends-on
     updated:
-      date: '2026-12-03'
-      time: 12:50:01
+      date: '2026-12-05'
+      time: 18:04:07
       timezone: +01:00
+    comments:
+      - date:
+          date: '2026-12-05'
+          time: 18:04:07
+          timezone: +01:00
+        text: 'Verdict: REJECT (inapplicable). Upstream head f22b987d69863f4deec6e55a928435bf9d50ffff. PR #123 patches DockBadgeService.swift to make LaunchServices SPI reads nonisolated, but that implementation only exists in upstream commit 9b792ba (PR #97), which is not in this fork. Fork DockBadgeService is the AX-tree variant (ecbf0dc): cherry-pick cb7a6a6..f22b987 conflicts in DockBadgeService.swift (aborted; no branch commit). PR numbers (13 ms/184 processes, 2 XPC per app) do not transfer to the AX poll. Re-evaluate after assess-badge-launch-spi-fix decides on #97; if adopted, #123 applies near-cleanly. Baseline mise run docky:test and docky:build pass. Details: ~/worktrees/docky-pr-validation/docs-validation-notes.md'
   - id: validate-pr-125-folder-open-performance
     title: "Validate upstream PR 125 folder open performance"
     description:
@@ -896,7 +902,7 @@ todos:
         - "Want: file-provider-backed folders tested for main-thread stalls"
         - "Want: in-flight open cancellation behavior verified"
         - "Want: clear adopt, adapt, or reject recommendation"
-    status: todo
+    status: done
     priority: medium
     tags: [pull-request, folders, performance]
     notes: |
@@ -921,9 +927,15 @@ todos:
         kind: todo
         relation: depends-on
     updated:
-      date: '2026-12-03'
-      time: 12:50:01
+      date: '2026-12-05'
+      time: 18:07:24
       timezone: +01:00
+    comments:
+      - date:
+          date: '2026-12-05'
+          time: 18:07:23
+          timezone: +01:00
+        text: 'Verdict: ADOPT. Upstream head aadaa916f14261b6c9324b29a8480cbdfbab84cf. Clean cherry-pick 416045e; assimilation bc57401 adds DockyLog.time("folders", "open ...") around the detached open, a Debug assert(!Thread.isMainThread), and cancellation diagnostics (queued/failed/discarded/watch start). Cancellation review: second owner joins pending set without a second open; endWatching during open removes the owner and the task closes the fd when the set empties; removeValue and startWatcher run without an await on the MainActor (SWIFT_DEFAULT_ACTOR_ISOLATION=MainActor), so no gap; cancel handler still closes the fd. mise run docky:test and docky:build pass. Details: ~/worktrees/docky-pr-validation/docs-validation-notes.md'
   - id: validate-pr-126-widget-hosting-reuse
     title: "Validate upstream PR 126 widget hosting reuse"
     description:
@@ -936,7 +948,7 @@ todos:
         - "Want: retained SwiftUI state behavior checked for bundled widgets"
         - "Want: Clipboard widget expansion validated as the profiling example"
         - "Want: clear adopt, adapt, or reject recommendation"
-    status: todo
+    status: done
     priority: medium
     tags: [pull-request, widgets, performance]
     notes: |
@@ -961,9 +973,15 @@ todos:
         kind: todo
         relation: depends-on
     updated:
-      date: '2026-12-03'
-      time: 12:50:02
+      date: '2026-12-05'
+      time: 18:10:48
       timezone: +01:00
+    comments:
+      - date:
+          date: '2026-12-05'
+          time: 18:10:48
+          timezone: +01:00
+        text: 'Verdict: ADOPT. Upstream head 7e8ad6a6062b0aa70e37b08bb4c0f8fdfea39f5f. Clean cherry-pick 586d361; assimilation e7477df adds a per-presentation widgets debug log (kind, reuse, span, size). @State audit: calendar/calendarDate (ExpandedEventRow.isHovered, cosmetic), nowPlaying (isHovering, isLyricsOverlayPresented, lyrics activeIndex — mode retention, data live), search (query + FocusState — expansion instance is separate from the tile, focus/allowsKeyWindow side effect unverified), reminders/batteries/systemStatus/weather/photoFrame none. No widget relies on state reset; external widgets unaudited. mise run docky:test and docky:build pass. Pointer-dependent checks: hover timing win, search focus reset after dismiss, lyrics overlay reopen. Details: ~/worktrees/docky-pr-validation/docs-validation-notes.md'
   - id: validate-pr-127-shared-tooltip-panel
     title: "Validate upstream PR 127 shared tooltip panel"
     description:
@@ -976,7 +994,7 @@ todos:
         - "Want: tooltip visual parity with current popovers assessed"
         - "Want: tile removal and rapid pointer movement edge cases checked"
         - "Want: merge friction with fork TileView instrumentation documented"
-    status: todo
+    status: done
     priority: medium
     tags: [pull-request, performance, tiles]
     notes: |
@@ -1001,9 +1019,15 @@ todos:
         kind: todo
         relation: depends-on
     updated:
-      date: '2026-12-03'
-      time: 12:50:02
+      date: '2026-12-05'
+      time: 18:11:27
       timezone: +01:00
+    comments:
+      - date:
+          date: '2026-12-05'
+          time: 18:11:27
+          timezone: +01:00
+        text: 'Adopted: 3 upstream commits cherry-picked clean (9aff0fd, 1675ecf, b8cd195) + fork assimilation f4e8023 (DockyLog trace on shared window). CGEvent/AX validated: correct titles/frames on hover, persists on non-running tiles, yields to window preview on running tiles, 9-tile sweep OK, owner-guard rejects stale hides, alpha=0 ordered-in hide. Tests+signed build pass.'
   - id: validate-pr-131-autohide-hover-lag
     title: "Validate upstream PR 131 autohide hover lag fix"
     description:
