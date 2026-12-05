@@ -899,7 +899,7 @@ todos:
         relation: depends-on
     updated:
       date: '2026-12-05'
-      time: 18:04:07
+      time: 18:55:42
       timezone: +01:00
     comments:
       - date:
@@ -945,7 +945,7 @@ todos:
         relation: depends-on
     updated:
       date: '2026-12-05'
-      time: 18:07:24
+      time: 18:55:43
       timezone: +01:00
     comments:
       - date:
@@ -991,7 +991,7 @@ todos:
         relation: depends-on
     updated:
       date: '2026-12-05'
-      time: 18:10:48
+      time: 18:55:44
       timezone: +01:00
     comments:
       - date:
@@ -1152,7 +1152,7 @@ todos:
   - id: integrate-badge-spi-adaptation
     title: Integrate badge LaunchServices SPI with fork adaptation
     description: "Adopt upstream 9b792ba's LaunchServices badge reads with the 6-point adaptation from issues/badge-spi-and-icon-cache-assessment.md: dlsym-resolved symbols (CGSPrivate.swift pattern, no hard @_silgen_name refs), keep AX reader as fallback, DockyLog.time coverage, Settings copy changes, payload-parse test seam, and off-main-thread read folding in PR 123's approach. Optional: idempotent SystemDockVisibilityService.hide(). Unblocks: validate-pr-123-badge-polling-performance becomes applicable after landing."
-    status: todo
+    status: in-progress
     priority: medium
     tags:
       - upstream-integration
@@ -1160,6 +1160,10 @@ todos:
     created:
       date: '2026-12-05'
       time: 18:28:43
+      timezone: +01:00
+    updated:
+      date: '2026-12-05'
+      time: 18:55:41
       timezone: +01:00
   - id: fix-icon-cache-stale-bundle-icons
     title: Fix stale bundle icons in IconCacheService

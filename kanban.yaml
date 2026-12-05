@@ -2,9 +2,6 @@ board:
   columns:
     - name: backlog
       todos:
-        - validate-pr-123-badge-polling-performance
-        - validate-pr-125-folder-open-performance
-        - validate-pr-126-widget-hosting-reuse
         - integrate-opened-folder-icon-size-setting
         - evaluate-widget-text-size-setting
         - integrate-badge-spi-adaptation
@@ -42,5 +39,8 @@ board:
         - assess-badge-launch-spi-fix
         - investigate-issue-106-icon-cache-invalidation
         - assess-multi-display-direction
+        - validate-pr-123-badge-polling-performance
+        - validate-pr-125-folder-open-performance
+        - validate-pr-126-widget-hosting-reuse
       started: true
       finished: true
