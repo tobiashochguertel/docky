@@ -38,3 +38,14 @@ The board columns are `backlog`, `next`, `in-progress`, `review`, and `done`.
 3. Use CLI commands such as `project-todos-cli kanban move <todo-id> <column>` rather than hand-editing `kanban.yaml`.
 4. Keep todo statuses synchronized with column placement; use `project-todos-cli kanban sync` if they drift.
 5. Run `project-todos-cli kanban validate` before committing tracker or board changes.
+
+## Build & Test Notes (learned)
+
+- **Always run tests via `mise run docky:test`** — it re-signs the test bundle first. Running
+  `xcodebuild test-without-building` directly after `mise run docky:build` hangs the test runner
+  because `docky:build` re-signs without `get-task-allow`.
+- Debug launches write logs to `~/Library/Logs/Docky/docky-debug.log` (enable with
+  `docky.py debug --enable --log-level trace`). A fresh signed build opened directly may show a
+  "Move to Applications?" prompt — dismiss it or launch with the deferred-path defaults key.
+- Agent validation notes land in `docs-validation-notes.md` at the worktree root; fold them into
+  `docs/upstream-analysis/` when merging the branch.

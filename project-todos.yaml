@@ -700,7 +700,7 @@ todos:
         - "Want: fork opened-folder labels and popover sizing preserved"
         - "Want: settings placement decided consistently with the fork settings structure"
         - "Want: labels on/off and multiple icon sizes validated"
-    status: in-progress
+    status: done
     priority: medium
     tags: [upstream-integration, folders, feature]
     notes: |
@@ -728,8 +728,14 @@ todos:
         relation: depends-on
     updated:
       date: '2026-12-05'
-      time: 18:56:56
+      time: 19:27:38
       timezone: +01:00
+    comments:
+      - date:
+          date: '2026-12-05'
+          time: 19:27:36
+          timezone: +01:00
+        text: 'Integrated upstream c37039b on branch integrate-folder-icon-size (worktree ~/worktrees/docky-folder-icon-size) from upstream-integration efbc687. Commits: e7ffd53 (clean cherry-pick) + acadd66 (fork assimilation: single AppFolderPopoverView.Metrics sizing authority, label row via TileLabelMetrics.rowHeight, onChange live resize, DockyLog folders debug size line, settings row in fork style). Validation: mise run docky:test and mise run docky:build pass (build stamped DockyGitSHA acadd66); new DockyTests/AppFolderPopoverMetricsTests covers labels on/off x 56/96/128 (legacy 96pt geometry, width/height scaling, constant label row, no clipped row). Pointer-only checks flagged in docs-validation-notes.md. Tracker files intentionally uncommitted.'
   - id: integrate-window-reservation-fixes
     title: "Integrate window reservation correctness fixes"
     description:
@@ -1186,7 +1192,7 @@ todos:
   - id: fix-icon-cache-stale-bundle-icons
     title: Fix stale bundle icons in IconCacheService
     description: 'Secondary finding from badge-spi-and-icon-cache-assessment.md: on-disk icon changes (Finder Get Info, NSWorkspace.setIcon, app updates) never invalidate IconCacheService — old icon shows until restart/eviction. Smallest fix per assessment: per-bundle key registry + fingerprint (Icon\r presence/mtime, CFBundleIconFile mtime) re-checked on workspace activate/launch notifications, throttled 1/s. Manual repro documented in the assessment.'
-    status: in-progress
+    status: done
     priority: low
     tags:
       - upstream-integration
@@ -1197,8 +1203,14 @@ todos:
       timezone: +01:00
     updated:
       date: '2026-12-05'
-      time: 18:59:45
+      time: 19:18:19
       timezone: +01:00
+    comments:
+      - date:
+          date: '2026-12-05'
+          time: 19:18:18
+          timezone: +01:00
+        text: 'Implemented on branch fix-icon-cache-invalidation (worktree ~/worktrees/docky-icon-cache-invalidation, from upstream-integration efbc687): 3010c20 fix, 7800373 tests, e5021ed instrumentation, 8a88a00 validation notes. IconCacheService is now @Observable with a per-bundle key registry (NSCache cannot enumerate) and invalidate(bundleIdentifier:) drops bundle/flat/path keys and bumps revision so SwiftUI bodies refetch; a new AppIconFingerprint stats Icon\r, declared CFBundleIconFile/CFBundleIconName resources, Assets.car, Info.plist and the bundle directory; AppIconInvalidationService re-checks on activate/launch/display change, throttled 1 s, scanning only cached bundles plus the activated one. Launchpad AsyncAppIcon includes revision in its task id. 13 tests cover fingerprints, change detection, throttle, first-sighting, log output, registry eviction and Observation propagation. mise run docky:test passed; mise run docky:build signed. Render-level manual repro passed (real AppTileView PNG 443aa4ec -> 62b02082 after NSWorkspace.setIcon, revision 1, no restart). Left for pointer-driven check: live dock tile repaint via Finder Get Info with magnification/labels on. Details: docs-validation-notes.md in the worktree.'
   - id: fix-stacked-display-hidden-dock-park
     title: Fix hidden dock parking onto adjacent screen on stacked displays
     description: "Finding from changes/multi-display-direction-assessment.md: MainWindow.dockWindowOrigin parks the hidden panel just outside the resolved screen's edge, but on stacked displays that region is the neighbor screen's visible area — a 'hidden' dock renders at the top/bottom of the adjacent display (upstream issues #47, #117 symptoms). Recommended fix: replace off-screen park with an in-place invisible panel (alphaValue=0 ordered-in, the TileTooltipWindow mechanism, or orderOut + monitor-driven re-show) since revealTriggerZone and syncPointerPresence already exist. Also verify revealTriggerZone is computed on the target screen only. Prerequisite hygiene for any future all-displays mode, where hidden panels must not overlap neighbor panels."

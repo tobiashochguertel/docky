@@ -9,9 +9,7 @@ board:
         - integrate-widget-text-size-setting
       wip_limit: 4
     - name: in-progress
-      todos:
-        - integrate-opened-folder-icon-size-setting
-        - fix-icon-cache-stale-bundle-icons
+      todos: []
       wip_limit: 4
       started: true
     - name: review
@@ -44,5 +42,7 @@ board:
         - validate-pr-126-widget-hosting-reuse
         - evaluate-widget-text-size-setting
         - integrate-badge-spi-adaptation
+        - fix-icon-cache-stale-bundle-icons
+        - integrate-opened-folder-icon-size-setting
       started: true
       finished: true
