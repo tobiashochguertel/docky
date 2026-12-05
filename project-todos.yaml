@@ -1448,3 +1448,21 @@ todos:
         kind: file
         relation: relates-to
         title: "Multi-display direction assessment (item 4)"
+  - id: verify-widget-text-size-visual-matrix
+    title: Pointer-verify widget text-size matrix (80/100/125/150%)
+    description: "Manual checklist from changes/widget-text-size-validation.md (013 lane): Settings -> Appearance -> Widgets slider live preview at 80/100/125/150% incl. smart-stack paging; dock at 150% on all four placements with tile labels on/off — Calendar 1x (weekday drops, numeral stays), Calendar/Reminders 1x cascade, Weather 1x (symbol drops, temp stays), Batteries/SystemStatus ring-only readability, NowPlaying truncation; hover-expansion clipping on Weather 3x3 and NowPlaying 5x2 (the two listed risks); magnification across widgets at 150%; folder popover unaffected; Reset Appearance leaves scale alone; debug layout report shows widgetText= and metrics.widgetTextScale. Needs CGEvent pointer."
+    status: todo
+    priority: low
+    tags:
+      - upstream-integration
+      - widgets
+      - pointer-verification
+    created:
+      date: '2026-12-05'
+      time: '21:00:00'
+      timezone: '+01:00'
+    references:
+      - target: "docs/upstream-analysis/changes/widget-text-size-validation.md"
+        kind: file
+        relation: relates-to
+        title: "Widget text-size validation notes"

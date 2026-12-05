@@ -11,6 +11,7 @@ board:
         - verify-reveal-trigger-zone-target-screen
         - evaluate-all-displays-dock-mode
         - evaluate-pr-134-separable-features
+        - verify-widget-text-size-visual-matrix
     - name: next
       todos: []
       wip_limit: 4
