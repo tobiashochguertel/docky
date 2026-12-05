@@ -283,7 +283,7 @@ todos:
         - "Want: widget geometry measurement and trace instrumentation preserved"
         - "Want: live smart-stack preview behavior understood before acceptance"
         - "Want: settings placement consistent with the fork settings structure"
-    status: in-progress
+    status: done
     priority: medium
     tags: [upstream-integration, widgets, feature-decision]
     notes: |
@@ -311,8 +311,14 @@ todos:
         relation: depends-on
     updated:
       date: '2026-12-05'
-      time: 18:57:11
+      time: 18:58:55
       timezone: +01:00
+    comments:
+      - date:
+          date: '2026-12-05'
+          time: 18:57:17
+          timezone: +01:00
+        text: 'Verdict: ADAPT. The feature answers closed request #104 (widget text too small; the only workaround was bigger tiles) and is contained: 15 files, 8 widget views, 0.8-1.5 clamped preference, live smart-stack preview in Appearance > Widgets. Integration shape: cherry-pick 310c398; resolve 2 conflicts (DockyPreferences hunks are anchored on the unintegrated appFolderIconSize from c37039b; WidgetTileView must keep measured(widgetBody) + traceChanges and apply the environment inside the measurement wrapper); 13 of 15 files apply cleanly. Add metrics.widgetTextScale and |ts=<scale> to the layout snapshot signature; keep the +40% Batteries/SystemStatus base bump in its own commit; reset only in resetToDefaults(). Biggest risk: silent clipping at 150% in unguarded surfaces (NowPlaying compact controls, Weather expanded grid, Search field) because tile and expansion sizes are fixed. Details: docs/upstream-analysis/changes/widget-text-size-evaluation.md'
   - id: integrate-app-nap-responsiveness-fix
     title: "Integrate App Nap responsiveness fix"
     description:
@@ -1203,3 +1209,28 @@ todos:
         kind: issue
         relation: relates-to
         title: "Dock jumps between displays"
+  - id: integrate-widget-text-size-setting
+    title: Integrate widget text-size setting with fork adaptation
+    description: "Adopt upstream 310c398 (widget text scale, 0.8-1.5, live smart-stack preview) per changes/widget-text-size-evaluation.md — verdict ADAPT. Hand-resolve: DockyPreferences.swift re-anchor (depends on appFolderIconSize from 015 lane), WidgetTileView.swift compose .environment inside measured(widgetBody) wrapper. Required additions: widgetTextScale in layout-snapshot metrics + signature, clamp/persistence tests, snapshot assertion, Batteries/SystemStatus +40% base bump staged as own commit. Validation needs full visual matrix (8 widgets x 3 spans x 4 scales) — biggest risk is silent clipping at 150% on unguarded surfaces (NowPlaying compact controls, Weather expanded grid, Search field). Blocked by integrate-opened-folder-icon-size-setting (same preferences hunks)."
+    status: todo
+    priority: medium
+    tags:
+      - upstream-integration
+      - widgets
+      - settings
+    created:
+      date: '2026-12-05'
+      time: '21:20:00'
+      timezone: '+01:00'
+    references:
+      - target: "docs/upstream-analysis/changes/widget-text-size-evaluation.md"
+        kind: file
+        relation: relates-to
+        title: "Widget text-size evaluation (ADAPT verdict)"
+      - target: "https://github.com/josejuanqm/docky/commit/310c398"
+        kind: commit
+        relation: relates-to
+        title: "feat(widgets): add a widget text size setting"
+      - target: integrate-opened-folder-icon-size-setting
+        kind: todo
+        relation: depends-on
