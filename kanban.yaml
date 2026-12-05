@@ -3,6 +3,9 @@ board:
     - name: backlog
       todos:
         - skip-restart-dock-when-already-hidden
+        - verify-folder-popover-visual-matrix
+        - verify-icon-invalidation-live-repaint
+        - verify-perf-prs-pointer-leftovers
     - name: next
       todos:
         - fix-stacked-display-hidden-dock-park

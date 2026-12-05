@@ -1279,3 +1279,57 @@ todos:
         kind: file
         relation: relates-to
         title: "Badge SPI assessment — deferred item 7"
+  - id: verify-folder-popover-visual-matrix
+    title: Pointer-verify opened-folder popover across icon sizes
+    description: "Manual checklist from changes/folder-icon-size-validation.md (015 lane): open a real app folder at 56/96/128 pt with labels off and on (below/above/leading/trailing) — icons centred, labels truncate not overflow, even row heights, last row unclipped; drag/reorder inside popover at 56 and 128 pt; spring-load drag-out; resize popover live while moving the settings slider; autohide/reveal while popover open; badges at 56 pt. Requires synthetic pointer (CGEvent) and hands-off mouse."
+    status: todo
+    priority: low
+    tags:
+      - upstream-integration
+      - folders
+      - pointer-verification
+    created:
+      date: '2026-12-05'
+      time: '20:15:00'
+      timezone: '+01:00'
+    references:
+      - target: "docs/upstream-analysis/changes/folder-icon-size-validation.md"
+        kind: file
+        relation: relates-to
+        title: "Folder icon-size validation notes"
+  - id: verify-icon-invalidation-live-repaint
+    title: Pointer-verify live dock tile repaint after on-disk icon change
+    description: "Manual checklist from changes/icon-cache-invalidation-validation.md (013 lane): put an app copy in the dock, change its icon via Finder Get Info (or NSWorkspace.setIcon), confirm the dock tile repaints without restart — with magnification and tile labels on, on horizontal and vertical dock. Also decide whether the 1 s throttle suffices or per-bundle FSEvents is needed. Requires synthetic pointer (CGEvent) and hands-off mouse."
+    status: todo
+    priority: low
+    tags:
+      - upstream-integration
+      - icons
+      - pointer-verification
+    created:
+      date: '2026-12-05'
+      time: '20:15:30'
+      timezone: '+01:00'
+    references:
+      - target: "docs/upstream-analysis/changes/icon-cache-invalidation-validation.md"
+        kind: file
+        relation: relates-to
+        title: "Icon-cache invalidation validation notes"
+  - id: verify-perf-prs-pointer-leftovers
+    title: Pointer-verify perf PR leftovers (search widget state, lyrics overlay)
+    description: "Leftover checks from the 012 lane's docs-validation-notes for PRs 125/126: search-widget @State persistence across expansion cycles (needs a pinned search widget — note .search is isExpandable=false by design, so may be untestable); NowPlaying lyrics overlay retention across hover (needs active playback); optional: sample-measured hover improvement and iCloud-folder open for #125. Requires synthetic pointer (CGEvent), hands-off mouse, and possibly playback/widget setup."
+    status: todo
+    priority: low
+    tags:
+      - upstream-integration
+      - performance
+      - pointer-verification
+    created:
+      date: '2026-12-05'
+      time: '20:16:00'
+      timezone: '+01:00'
+    references:
+      - target: "docs/upstream-analysis/pull-requests/perf-cluster-123-125-126-validation.md"
+        kind: file
+        relation: relates-to
+        title: "Perf cluster validation notes"
