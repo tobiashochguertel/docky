@@ -436,7 +436,7 @@ todos:
         - "Want: custom application icons shown in previews, switcher, and start menu"
         - "Want: folder preview icons do not flip variants during magnification"
         - "Want: icon behavior validated on built-in and external displays where possible"
-    status: todo
+    status: done
     priority: high
     tags: [upstream-integration, icons, bug-fix]
     notes: |
@@ -467,9 +467,15 @@ todos:
         kind: todo
         relation: depends-on
     updated:
-      date: '2026-12-03'
-      time: 12:49:55
+      date: '2026-12-05'
+      time: 16:56:30
       timezone: +01:00
+    comments:
+      - date:
+          date: '2026-12-05'
+          time: 16:56:30
+          timezone: +01:00
+        text: 'Integrated upstream commits 9e5392c and eaae3cd as integration-branch commits 0995845 and c8fa302. Validation passed in ~/worktrees/docky-upstream-integration: mise run docky:test (Tests passed at 2026-12-05 16:56:04 +0100) and mise run docky:build (signed build ready at 16:56:19 +0100).'
   - id: integrate-folder-async-performance
     title: "Integrate asynchronous folder performance pipeline"
     description:
@@ -510,8 +516,8 @@ todos:
         kind: todo
         relation: depends-on
     updated:
-      date: '2026-12-03'
-      time: 12:49:58
+      date: '2026-12-05'
+      time: 16:54:44
       timezone: +01:00
   - id: integrate-idle-cpu-media-performance
     title: "Integrate idle CPU and media rendering performance fixes"

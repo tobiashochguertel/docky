@@ -2,11 +2,9 @@ board:
   columns:
     - name: backlog
       todos:
-        - integrate-custom-icon-display-fixes
         - integrate-app-nap-responsiveness-fix
         - verify-issue-96-tiny-first-context-menu
         - investigate-issue-106-icon-cache-invalidation
-        - integrate-folder-async-performance
         - integrate-idle-cpu-media-performance
         - assess-badge-launch-spi-fix
         - design-label-aware-magnification-integration
@@ -19,6 +17,7 @@ board:
         - integrate-opened-folder-icon-size-setting
         - evaluate-widget-text-size-setting
         - assess-multi-display-direction
+        - integrate-folder-async-performance
     - name: next
       todos: []
       wip_limit: 4
@@ -39,5 +38,6 @@ board:
         - integrate-context-menu-on-demand
         - integrate-autohide-reveal-flicker-fix
         - integrate-window-reservation-fixes
+        - integrate-custom-icon-display-fixes
       started: true
       finished: true
