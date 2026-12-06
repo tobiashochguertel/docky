@@ -7,13 +7,13 @@ LAYOUT_WITH_LEGEND()
 title Component Diagram for App Metadata Strategies
 
 Container_Boundary(scanner, "Spotlight App Scanner") {
-    Component(scan, "SpotlightAppScanner", "Swift actor", "Runs NSMetadataQuery for the configured roots")
+    Component(scan, "SpotlightAppScanner", "Swift actor", "NSMetadataQuery-only candidate discovery in configured roots; no directory walk")
     Component(resolver, "AppMetadataResolver", "Swift", "Resolves each requested property using ordered strategies")
     Component(registry, "MetadataStrategyRegistry", "Swift", "Selects strategies per property and build variant")
     Component(spotlight, "SpotlightMetadataStrategy", "Swift", "Reads bundle identifier, name, path and dates from Spotlight metadata")
-    Component(bundle, "BundleMetadataStrategy", "Swift", "Reads Info.plist fallbacks and user-facing flags")
-    Component(path, "PathDerivedStrategy", "Swift", "Derives containing directory and canonical paths")
-    Component(sandbox, "SandboxMetadataStrategy", "Swift", "MAS-safe fallback using the helper or conservative defaults")
+    Component(bundle, "BundleMetadataStrategy", "Swift", "Reads Info.plist fallbacks and user-facing flags for Spotlight candidates only")
+    Component(path, "PathDerivedStrategy", "Swift", "Derives canonical paths and containing directory from Spotlight paths; no enumeration")
+    Component(sandbox, "SandboxMetadataStrategy", "Swift", "MAS-safe property strategy; no directory scan")
 }
 
 Component(policy, "AppDiscoveryPolicy", "Swift", "Requested properties, filters and build variant")
@@ -27,5 +27,11 @@ Rel(registry, bundle, "Uses for Info.plist properties", "in-process")
 Rel(registry, path, "Uses for derived properties", "in-process")
 Rel(registry, sandbox, "Uses for sandboxed builds", "in-process")
 Rel(resolver, normalizer, "Returns resolved candidates", "in-process")
+
+note right of scan
+  The scanner never enumerates the filesystem.
+  Strategies read properties only from the
+  candidate URLs returned by Spotlight.
+end note
 
 @enduml

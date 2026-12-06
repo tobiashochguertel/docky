@@ -18,17 +18,25 @@ System_Boundary(docky, "Docky") {
 }
 
 System_Ext(spotlight, "Spotlight index", "macOS metadata index for installed application bundles")
-System_Ext(config, "App discovery configuration", "Standard roots plus additional Spotlight query roots")
-System_Ext(launchServices, "LaunchServices", "macOS bundle registration and icon rendering")
+System_Ext(config, "App discovery configuration", "Narrows the Spotlight query scopes; not a filesystem scan")
+System_Ext(launchServices, "LaunchServices (icons)", "macOS icon rendering; not app discovery")
 
 Rel(user, settings, "Opens settings and selects App Icons", "UI")
 Rel(settings, discovery, "Requests the standard-root app catalog", "async API")
 Rel(tileStore, discovery, "Requests installed apps for menus", "async API")
 Rel(launchpad, discovery, "Requests the app catalog with dates", "async API")
-Rel(discovery, spotlight, "Queries the configured roots", "NSMetadataQuery")
-Rel(discovery, config, "Reads roots and path filters", "in-process")
+Rel(discovery, spotlight, "Discovers candidates in configured roots", "NSMetadataQuery")
+Rel(discovery, config, "Narrows query scopes", "in-process")
 Rel(settings, iconCache, "Loads icons for visible rows", "async API")
 Rel(settings, themeManager, "Resolves theme icon URLs", "in-process")
 Rel(iconCache, launchServices, "Loads application icons", "NSWorkspace")
+
+note right of discovery
+  Spotlight is the only discovery source.
+  Docky does not walk the filesystem for apps.
+  Configuration only narrows the query scopes.
+  Filesystem and Info.plist reads happen only
+  in property strategies for Spotlight candidates.
+end note
 
 @enduml

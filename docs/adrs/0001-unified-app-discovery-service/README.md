@@ -26,6 +26,11 @@ The scanner resolves each metadata property through an ordered strategy pipeline
 `SandboxMetadataStrategy`). The strategy registry selects the set per property and per build
 variant, so the same scanner serves Developer ID and MAS without branching in the consumers.
 
+> **Discovery invariant:** Spotlight is the only source of application candidates. Docky does not
+> walk or enumerate the filesystem to discover apps. Docky configuration only narrows the
+> `NSMetadataQuery` search scopes. Filesystem and Info.plist access is confined to property
+> strategies and only for URLs returned by Spotlight.
+
 The ADR also specifies the Settings pane performance changes: asynchronous row icons, lazy or
 paginated rows, a precomputed theme-icon map, cached app entries, and a user-facing app filter.
 
@@ -340,6 +345,10 @@ value at trace level.
 
 ### 5.2 Spotlight scanner
 
+Spotlight is the only candidate source. The scanner never enumerates a directory and never asks
+`NSWorkspace` for a list of applications. Strategies read properties from the candidate URL only;
+they do not discover new candidates.
+
 - Predicate: `kMDItemContentType == 'com.apple.application-bundle'`.
 - Search scopes: the configured roots. `NSMetadataQuery.searchScopes` accepts an array of URLs, so
   the standard roots and additional locations are passed directly.
@@ -400,6 +409,9 @@ independent and makes the strategies unit-testable with fixture candidates.
 | `modifiedAt` | `SpotlightMetadataStrategy` (`kMDItemContentModificationDate`) → resource values fallback | `SpotlightMetadataStrategy` only |
 | `lastUsedAt` | `SpotlightMetadataStrategy` (`kMDItemLastUsedDate`) → `nil` | same |
 | `isUserFacing` | `BundleMetadataStrategy` (`LSUIElement`, `LSBackgroundOnly`) → `PathDerivedStrategy` heuristics | `SandboxMetadataStrategy`: helper when available → Info.plist when readable → conservative path heuristic or default |
+
+All strategies operate on the `SpotlightAppCandidate` URL. A strategy may read `Info.plist` or
+resource values for that URL, but no strategy enumerates a directory to discover applications.
 
 Strategy roles:
 
