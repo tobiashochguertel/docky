@@ -96,6 +96,20 @@ Build and verify it with the `mise` tasks: `docky:build-mas`, `docky:build-mas-r
 `docky:build-mas-signed`, `docky:build-helper`, `docky:check-mas`, and `docky:verify-mas`.
 New MAS work should start from `main`; use `feat/mas-sandbox` only as a reference.
 
+## Versioning
+
+- Base: upstream `MARKETING_VERSION` (currently `0.9.8`).
+- Fork bump: Conventional Commits since the last sync — breaking → major,
+  `feat` → minor, `fix`/`perf` → patch. The 2026-12-06 sync adds 39 `feat`
+  commits and no breaking changes, so the fork version is `0.10.0`.
+- Developer ID builds use `<version>-fork.<n>` (currently `0.10.0-fork.1`);
+  the App Store target stays numeric (`0.10.0`).
+- `MARKETING_VERSION` lives in the Xcode project. Set it on the `Docky`,
+  `DockyDockWatchdog` and `Docky (App Store)` targets; `CFBundleVersion` is
+  auto-bumped to a `YYYYMMDDhhmm` timestamp by the Release build phase.
+- Local release: `mise run docky:redeploy-release`. Sparkle/appcast release:
+  `scripts/release_sparkle_update.sh` with `MARKETING_VERSION` set.
+
 ## Build & Test Notes (learned)
 
 - **Always run tests via `mise run docky:test`** — it re-signs the test bundle first. Running

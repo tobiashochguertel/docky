@@ -7,7 +7,31 @@ stays put between releases.
 
 ## [Unreleased]
 
+## [0.10.0-fork.1] - 2026-12-06
+
+Version base: upstream 0.9.8. Fork bump: minor (39 `feat` commits, no
+breaking changes) → 0.10.0, plus the `-fork.1` release marker for the
+Developer ID build. The App Store target stays numeric (`0.10.0`).
+
 ### Added
+
+- Upstream `josejuanqm/docky` main merged at `7de52a8` (0.9.8) with real
+  commit ancestry: magnification rewrite, asynchronous folder pipeline,
+  media/App Nap performance work, LaunchServices badges, opened-folder
+  icon sizing, widget text size, and the horizontal clipping fix.
+- PR #134: panels on all connected displays, quit apps after their last
+  window, per-app window cycling, tooltip anchoring, configurable divider
+  spacing, padded icon backgrounds, launchpad navigation/fixes, and
+  settings-window size preservation.
+- MAS / App Store infrastructure: `Docky (App Store)` and `Docky Helper`
+  targets, `APP_STORE_SANDBOX` gating for private APIs and subprocesses,
+  the XPC `HelperBridge`, security-scoped bookmarks for folders and Trash,
+  Spotlight-based `ApplicationBundleScanner`, and ZIPFoundation. No paid
+  `ProductService`/trial/licensing code (GPLv3).
+- Shared `Docky (App Store)` / `Docky Helper` schemes and `mise` tasks:
+  `docky:build-mas`, `docky:build-mas-release`, `docky:build-mas-signed`,
+  `docky:build-helper`, `docky:check-mas`, `docky:verify-mas`,
+  `docky:deploy-release`, and `docky:redeploy-release`.
 
 - Layout snapshot now exports a `metrics` block with the sizing
   constants the inspector documents (icon↔label gap, label side inset,

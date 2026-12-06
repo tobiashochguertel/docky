@@ -38,9 +38,17 @@ run = [
 description = "Install the local Debug build to /Applications and relaunch"
 run = "uv run --script scripts/docky.py deploy"
 
+[tasks."docky:deploy-release"]
+description = "Install the local Release build to /Applications and relaunch"
+run = "uv run --script scripts/docky.py deploy --config Release"
+
 [tasks."docky:redeploy"]
 description = "Build, sign, and deploy Docky in one step"
 run = "uv run --script scripts/docky.py redeploy"
+
+[tasks."docky:redeploy-release"]
+description = "Build, sign, and deploy the Release build in one step"
+run = "uv run --script scripts/docky.py redeploy --config Release"
 
 [tasks."docky:restart"]
 description = "Quit and relaunch the installed app (no rebuild)"
