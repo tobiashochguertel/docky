@@ -96,7 +96,11 @@ def team_identifier(app_path: Path) -> str | None:
     for line in (proc.stderr + proc.stdout).splitlines():
         if line.startswith("TeamIdentifier="):
             value = line.split("=", 1)[1].strip()
-            return None if value == "not signed" else value
+            # Ad-hoc signatures report "not set"; unsigned bundles report
+            # "not signed". Either way there is no team to preserve across
+            # deploys, and installing such a bundle would drop the
+            # Accessibility/Screen Recording grants.
+            return None if value in {"not signed", "not set"} else value
     return None
 
 
@@ -326,6 +330,17 @@ def deploy(
     new_team = team_identifier(app_path)
     if new_team is None:
         raise typer.Exit(f"{app_path} is not signed; run `build` first.")
+    # Verify the source bundle before touching the installed one: a partial
+    # or unsigned build must never replace working /Applications/Docky.app.
+    verified = subprocess.run(
+        ["codesign", "--verify", "--deep", "--strict", str(app_path)],
+        text=True, capture_output=True, check=False,
+    )
+    if verified.returncode != 0:
+        raise typer.Exit(
+            f"{app_path} fails signature verification; run `build` first.\n"
+            + (verified.stderr or verified.stdout).strip()
+        )
 
     quit_docky()
     kill_strays()
