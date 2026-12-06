@@ -50,9 +50,13 @@ final class DockyDebugService {
     }
 
     /// Ungated variant for `DockyLog`, which applies its own level check.
+    /// The file gets the line only when debug logging is enabled, so slow
+    /// entries that bypass the level gate cannot create a log file behind
+    /// the user's back; the unified log always receives it.
     func record(_ message: String, category: String, type: OSLogType = .debug) {
         let line = "\(Self.timestamp()) [\(category)] \(message)\n"
         Self.logger.log(level: type, "\(message, privacy: .public)")
+        guard DockyDebugLogging.isEnabled else { return }
         queue.async { [logFileURL] in
             Self.append(line: line, to: logFileURL)
         }

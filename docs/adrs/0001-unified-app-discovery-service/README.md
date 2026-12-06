@@ -802,7 +802,11 @@ Implemented on `feat/app-discovery-service`:
 - Tile Store, Launchpad and `AppDelegate` switched to the service; `ApplicationBundleScanner`
   removed.
 - DockyLog timing for Spotlight candidate collection, normalization, service snapshots and
-  Settings row-icon loads; `View.traceChanges()` on the App Icons pane and rows.
+  Settings row-icon loads; `View.traceChanges()` on the App Icons pane and rows. Measurements
+  over `slowThreshold` (50 ms) are emitted at info even when the level is `off` — the Release
+  build default — so stalls show up in the unified log (`log show --info --predicate 'subsystem
+  == "gt.quintero.Docky"'`) without writing a log file; the file is only written when debug
+  logging is enabled.
 - Bounded concurrent icon loads (four at a time) and in-flight snapshot coalescing, so the launch
   prefetch and the Settings pane cannot normalize the same catalog twice.
 - Settings UI e2e tests: `testAppIconsPaneOpensFiltersAndScrolls` and

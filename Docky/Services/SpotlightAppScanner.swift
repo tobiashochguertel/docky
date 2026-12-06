@@ -121,9 +121,7 @@ final class SpotlightAppScanner {
 
         candidates = next
         let elapsed = startedAt.duration(to: .now)
-        let message = "spotlight \(next.count) candidates "
-            + String(format: "%.2f ms", elapsed.milliseconds)
-        DockyLog.write(elapsed >= DockyLog.slowThreshold ? .info : .debug, "discovery", message)
+        DockyLog.timing("discovery", "spotlight \(next.count) candidates", elapsed)
     }
 
     private func resumeWaiters() {

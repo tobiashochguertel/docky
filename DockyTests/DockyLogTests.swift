@@ -87,6 +87,25 @@ struct DockyLogTests {
         #expect(env.captured.isEmpty)
     }
 
+    @Test("Slow sections reach the sink even at level off")
+    func timeSlowAtOff() {
+        let env = LogEnvironment(level: "off", threshold: .zero)
+        DockyLog.time("workspace", "refresh") {}
+        #expect(env.captured.count == 1)
+        #expect(env.captured[0].message.hasPrefix("SLOW refresh "))
+        #expect(env.captured[0].type == .info)
+    }
+
+    @Test("timing() reports slow measurements and gates fast ones")
+    func timingReportsSlowOnly() {
+        let env = LogEnvironment(level: "off", threshold: .milliseconds(50))
+        DockyLog.timing("icons", "row", .milliseconds(10))
+        DockyLog.timing("icons", "row", .milliseconds(120))
+        #expect(env.captured.count == 1)
+        #expect(env.captured[0].message.hasPrefix("SLOW row "))
+        #expect(env.captured[0].type == .info)
+    }
+
     @Test("Duration.milliseconds converts seconds and attoseconds")
     func millisecondsConversion() {
         #expect(Duration.seconds(2).milliseconds == 2000)

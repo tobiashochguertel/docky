@@ -195,9 +195,7 @@ final class IconCacheService {
         await iconLoadGate.signal()
 
         let elapsed = startedAt.duration(to: .now)
-        let message = "async icon \(bundleIdentifier) "
-            + String(format: "%.2f ms", elapsed.milliseconds)
-        DockyLog.write(elapsed >= DockyLog.slowThreshold ? .info : .trace, "icons", message)
+        DockyLog.timing("icons", "async icon \(bundleIdentifier)", elapsed, level: .trace)
 
         register(key, for: bundleIdentifier)
         return image

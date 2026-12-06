@@ -94,9 +94,7 @@ final class AppDiscoveryService: ObservableObject {
         cache[policy] = CachedSnapshot(snapshot: snapshot, date: Date())
 
         let elapsed = startedAt.duration(to: .now)
-        let message = "snapshot \(policy.scope) \(snapshot.apps.count) apps "
-            + String(format: "%.2f ms", elapsed.milliseconds)
-        DockyLog.write(elapsed >= DockyLog.slowThreshold ? .info : .debug, "discovery", message)
+        DockyLog.timing("discovery", "snapshot \(policy.scope) \(snapshot.apps.count) apps", elapsed)
         return snapshot
     }
 

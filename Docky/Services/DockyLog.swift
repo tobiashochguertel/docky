@@ -67,9 +67,26 @@ nonisolated enum DockyLog {
         writeSink(message(), category, messageLevel.osLogType)
     }
 
-    /// Times `body` and logs `name` with its duration at `level`. Sections
-    /// over `slowThreshold` are logged at info regardless of `level`, so
-    /// slow work stays visible at the default setting.
+    /// Reports one measurement. Entries at or above `slowThreshold` are
+    /// always emitted (as `SLOW`) regardless of the configured level, so a
+    /// Release build — whose build default is `off` — still surfaces stalls
+    /// in the unified log. Faster entries follow the normal level gate.
+    static func timing(
+        _ category: String,
+        _ name: @autoclosure () -> String,
+        _ duration: Duration,
+        level: DockyLogLevel = .debug
+    ) {
+        let ms = String(format: "%.2f ms", duration.milliseconds)
+        if duration >= slowThreshold {
+            writeSink("SLOW \(name()) \(ms)", category, .info)
+        } else if isEnabled(level) {
+            writeSink("\(name()) \(ms)", category, level.osLogType)
+        }
+    }
+
+    /// Times `body` and reports `name` with its duration. Slow sections are
+    /// reported even when the level is off; the rest follow `level`.
     @discardableResult
     static func time<T>(
         _ category: String,
@@ -77,15 +94,14 @@ nonisolated enum DockyLog {
         level: DockyLogLevel = .debug,
         _ body: () throws -> T
     ) rethrows -> T {
-        guard self.level != .off else { return try body() }
         let start = ContinuousClock.now
         defer {
             let elapsed = start.duration(to: .now)
             let ms = String(format: "%.2f ms", elapsed.milliseconds)
             if elapsed >= slowThreshold {
-                write(.info, category, "SLOW \(name()) \(ms)")
-            } else {
-                write(level, category, "\(name()) \(ms)")
+                writeSink("SLOW \(name()) \(ms)", category, .info)
+            } else if isEnabled(level) {
+                writeSink("\(name()) \(ms)", category, level.osLogType)
             }
         }
         return try body()

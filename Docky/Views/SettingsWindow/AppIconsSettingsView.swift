@@ -225,9 +225,11 @@ struct AppIconsSettingsView: View {
         otherAppsLoaded = true
 
         let elapsed = startedAt.duration(to: .now)
-        let message = "app icons snapshot \(snapshot.apps.count) apps, "
-            + "\(otherApps.count) others, \(String(format: "%.2f ms", elapsed.milliseconds))"
-        DockyLog.write(elapsed >= DockyLog.slowThreshold ? .info : .debug, "settings", message)
+        DockyLog.timing(
+            "settings",
+            "app icons snapshot \(snapshot.apps.count) apps, \(otherApps.count) others",
+            elapsed
+        )
     }
 
     private var filteredOtherApps: [AppIconSettingsEntry] {
@@ -409,9 +411,7 @@ private struct AppIconOverrideRow: View {
         }
 
         let elapsed = startedAt.duration(to: .now)
-        let message = "settings row \(entry.bundleIdentifier) "
-            + String(format: "%.2f ms", elapsed.milliseconds)
-        DockyLog.write(elapsed >= DockyLog.slowThreshold ? .info : .trace, "icons", message)
+        DockyLog.timing("icons", "settings row \(entry.bundleIdentifier)", elapsed, level: .trace)
         return image
     }
 

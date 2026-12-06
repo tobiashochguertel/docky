@@ -57,9 +57,7 @@ struct AppCandidateNormalizer: Sendable {
 
         let deduped = Self.deduplicate(apps)
         let elapsed = startedAt.duration(to: .now)
-        let message = "normalize \(candidates.count) -> \(deduped.count) apps "
-            + String(format: "%.2f ms", elapsed.milliseconds)
-        DockyLog.write(elapsed >= DockyLog.slowThreshold ? .info : .debug, "discovery", message)
+        DockyLog.timing("discovery", "normalize \(candidates.count) -> \(deduped.count) apps", elapsed)
         return AppCatalogSnapshot(apps: deduped, generatedAt: Date())
     }
 
