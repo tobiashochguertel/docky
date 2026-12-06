@@ -1,0 +1,25 @@
+@startuml
+!include <C4/C4_Deployment.puml>
+
+LAYOUT_TOP_DOWN()
+LAYOUT_WITH_LEGEND()
+
+title Deployment Diagram for Docky App Discovery
+
+Node(devid, "Developer ID build", "macOS 27") {
+    Container(devApp, "Docky.app", "Swift", "Developer ID app using Spotlight and directory sources")
+}
+
+Node(mas, "App Store build", "macOS 27") {
+    Container(masApp, "Docky-AppStore.app", "Swift", "Sandboxed app using Spotlight and bookmarked locations")
+}
+
+System_Ext(spotlight, "Spotlight index", "macOS metadata index for installed application bundles")
+System_Ext(appDirs, "Application directories", "Standard app roots and configured additional locations")
+
+Rel(devApp, spotlight, "Queries indexed apps", "NSMetadataQuery")
+Rel(devApp, appDirs, "Scans standard and configured roots", "FileManager")
+Rel(masApp, spotlight, "Queries indexed apps", "NSMetadataQuery")
+Rel(masApp, appDirs, "Reads bookmarked locations only", "security-scoped bookmarks")
+
+@enduml

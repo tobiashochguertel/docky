@@ -1,0 +1,41 @@
+@startuml
+!include <C4/C4_Component.puml>
+
+LAYOUT_LEFT_RIGHT()
+LAYOUT_WITH_LEGEND()
+
+title Component Diagram for App Discovery Service
+
+Container_Boundary(discovery, "App Discovery Service") {
+    Component(service, "AppDiscoveryService", "Swift actor", "Single entry point for catalog snapshots, update streams and invalidation")
+    Component(policy, "AppDiscoveryPolicy", "Swift", "Scope, maximum depth, helper filtering and excluded bundle identifiers")
+    Component(config, "AppDiscoveryConfiguration", "Codable", "Default roots plus user-configured additional locations")
+    Component(spotlightSource, "SpotlightAppSource", "Swift", "Indexed application candidates from NSMetadataQuery")
+    Component(directorySource, "DirectoryAppSource", "Swift", "Directory candidates for readable roots and fallback scanning")
+    Component(normalizer, "AppCandidateNormalizer", "Swift", "Bundle parsing, deduplication, date capture and user-facing filters")
+    Component(cache, "AppCatalogCache", "Swift", "Policy-keyed snapshots with TTL and change-driven invalidation")
+    Component(log, "DockyLog", "Swift", "Discovery timing and diagnostic categories")
+}
+
+Container(settings, "App Icons Settings", "SwiftUI", "Settings pane for app icon overrides")
+Container(tileStore, "Tile Store", "Swift", "Installed-app menus inside the dock")
+Container(launchpad, "Launchpad", "Swift", "Application grid and folder grouping")
+Container(iconCache, "Icon Cache Service", "Swift", "Icons for visible settings rows")
+Container(themeManager, "Theme Manager", "Swift", "Active theme and per-app icon URLs")
+
+Rel(settings, service, "Requests the standard-root catalog", "async API")
+Rel(tileStore, service, "Requests installed apps", "async API")
+Rel(launchpad, service, "Requests the catalog with dates", "async API")
+Rel(service, policy, "Applies the caller policy", "in-process")
+Rel(service, config, "Reads configured locations", "in-process")
+Rel(service, cache, "Reads and writes snapshots", "in-memory")
+Rel(service, spotlightSource, "Requests indexed candidates", "async")
+Rel(service, directorySource, "Requests readable-root candidates", "async")
+Rel(spotlightSource, normalizer, "Sends raw candidates", "in-process")
+Rel(directorySource, normalizer, "Sends raw candidates", "in-process")
+Rel(normalizer, cache, "Publishes the normalized snapshot", "in-process")
+Rel(service, log, "Records discovery timing", "in-process")
+Rel(settings, iconCache, "Loads visible row icons", "async API")
+Rel(settings, themeManager, "Resolves the theme icon map", "in-process")
+
+@enduml

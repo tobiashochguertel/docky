@@ -1,0 +1,37 @@
+@startuml
+title Sequence Diagram for Opening Settings App Icons
+
+autonumber
+
+actor "Docky user" as User
+participant "App Icons Settings" as Settings
+participant "AppDiscoveryService" as Service
+participant "AppCatalogCache" as Cache
+participant "SpotlightAppSource" as Spotlight
+participant "DirectoryAppSource" as Directory
+participant "AppCandidateNormalizer" as Normalizer
+participant "Icon Cache Service" as Icons
+
+User -> Settings : Selects Settings > App Icons
+Settings -> Service : snapshot(for: .standardRoots)
+
+Service -> Cache : lookup(policy)
+alt fresh cached snapshot
+    Cache --> Service : AppCatalogSnapshot
+else cache miss or expired
+    Service -> Spotlight : candidates(for: policy)
+    Service -> Directory : candidates(for: policy)
+    Spotlight --> Normalizer : raw candidates
+    Directory --> Normalizer : raw candidates
+    Normalizer -> Normalizer : parse bundles, dedupe, filter, read dates
+    Normalizer -> Cache : store(snapshot)
+    Cache --> Service : AppCatalogSnapshot
+end
+
+Service --> Settings : AppCatalogSnapshot
+Settings -> Settings : render first page of rows
+Settings -> Icons : icon(for: bundleIdentifier) for visible rows
+Icons --> Settings : icon or placeholder
+Settings --> User : responsive pane with results
+
+@enduml

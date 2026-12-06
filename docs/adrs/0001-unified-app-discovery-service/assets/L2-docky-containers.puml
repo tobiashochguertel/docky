@@ -1,0 +1,34 @@
+@startuml
+!include <C4/C4_Container.puml>
+
+LAYOUT_TOP_DOWN()
+LAYOUT_WITH_LEGEND()
+
+title Container Diagram for Docky
+
+Person(user, "Docky user", "Person using the macOS dock replacement")
+
+System_Boundary(docky, "Docky") {
+    Container(settings, "Settings UI", "SwiftUI", "Settings window including the App Icons pane")
+    Container(discovery, "App Discovery Service", "Swift", "Unified Spotlight and directory discovery, filtering and cache")
+    Container(tileStore, "Tile Store", "Swift", "Dock contents, pinned apps and installed-app menus")
+    Container(launchpad, "Launchpad", "Swift", "Application grid, folders and sort dates")
+    Container(iconCache, "Icon Cache Service", "Swift", "LaunchServices icons and user icon overrides")
+    Container(themeManager, "Theme Manager", "Swift", "Theme assets and per-app icon URLs")
+}
+
+System_Ext(spotlight, "Spotlight index", "macOS metadata index for installed application bundles")
+System_Ext(appDirs, "Application directories", "Standard app roots and configured additional locations")
+System_Ext(launchServices, "LaunchServices", "macOS bundle registration, display names and icons")
+
+Rel(user, settings, "Opens settings and selects App Icons", "UI")
+Rel(settings, discovery, "Requests the standard-root app catalog", "async API")
+Rel(tileStore, discovery, "Requests installed apps for menus", "async API")
+Rel(launchpad, discovery, "Requests the app catalog with dates", "async API")
+Rel(discovery, spotlight, "Queries indexed application bundles", "NSMetadataQuery")
+Rel(discovery, appDirs, "Scans readable and configured roots", "FileManager")
+Rel(discovery, launchServices, "Resolves bundle identifiers and names", "Bundle and NSWorkspace")
+Rel(settings, iconCache, "Loads icons for visible rows", "async API")
+Rel(settings, themeManager, "Resolves theme icon URLs", "in-process")
+
+@enduml
