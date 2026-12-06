@@ -186,12 +186,20 @@ def build(
     if clean and BUILD_DIR.exists():
         logger.info("Removing {}", BUILD_DIR)
         shutil.rmtree(BUILD_DIR)
+    # The Release build phase also bumps CFBundleVersion, but Xcode can run
+    # ProcessInfoPlistFile after that script and overwrite it with the project
+    # default. Pass the timestamp explicitly so the built bundle always gets a
+    # fresh, monotonically increasing build number.
+    build_settings: list[str] = []
+    if config.lower() == "release":
+        build_settings.append(f"CURRENT_PROJECT_VERSION={time.strftime('%Y%m%d%H%M')}")
     run([
         "xcodebuild", "build",
         "-project", str(PROJECT), "-scheme", SCHEME, "-configuration", config,
         "-destination", "platform=macOS",
         "-derivedDataPath", str(BUILD_DIR),
         "CODE_SIGN_IDENTITY=-", "CODE_SIGNING_REQUIRED=NO",
+        *build_settings,
     ])
     app_path = built_app(config)
     if not app_path.exists():

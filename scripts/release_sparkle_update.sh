@@ -60,7 +60,8 @@ xcodebuild archive \
     -project "$PROJECT_PATH" \
     -scheme "$SCHEME" \
     -configuration "$CONFIGURATION" \
-    -archivePath "$ARCHIVE_PATH"
+    -archivePath "$ARCHIVE_PATH" \
+    CURRENT_PROJECT_VERSION="$BUILD_VERSION"
 
 xcodebuild -exportArchive \
     -archivePath "$ARCHIVE_PATH" \
