@@ -90,6 +90,14 @@ run = "uv run --script scripts/docky.py debug --enable"
 description = "Disable debug file logging"
 run = "uv run --script scripts/docky.py debug --disable"
 
+[tasks."docky:perf-on"]
+description = "Log timings and events for performance work (file + unified log)"
+run = "uv run --script scripts/docky.py debug --enable --log-level debug"
+
+[tasks."docky:perf-off"]
+description = "Stop timing logs and restore the build default level"
+run = "uv run --script scripts/docky.py debug --disable --log-level off"
+
 [tasks."docky:overlay-on"]
 description = "Show the technical layout overlay (restarts the app)"
 run = "uv run --script scripts/docky.py overlay --enable"

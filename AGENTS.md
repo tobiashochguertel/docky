@@ -122,6 +122,11 @@ New MAS work should start from `main`; use `feat/mas-sandbox` only as a referenc
   automation; XCUITest drives the active GUI session and steals the pointer, keyboard and focus.
   Run it in a macOS VM (for example Tart) or on a dedicated Mac, or while away from the machine.
   `docky:test-all` runs both suites.
+- Performance work: `mise run docky:perf-on` enables the debug file and sets the log level to
+  `debug`; `mise run docky:perf-off` restores the build default. Measurements over 50 ms are
+  logged as `SLOW` at info even in a Release build with the level off, so
+  `log show --info --predicate 'subsystem == "gt.quintero.Docky"'` reports stalls without any
+  preference change.
 - **MAS / App Store targets**: use `mise run docky:build-mas` (Debug),
   `docky:build-mas-release`, and `docky:build-helper`; `mise run docky:verify-mas` runs
   `docky:check-mas` plus both builds. Shared schemes `Docky (App Store)` and `Docky Helper`
