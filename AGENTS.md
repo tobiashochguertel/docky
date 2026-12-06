@@ -72,8 +72,29 @@ git merge --no-ff upstream/main
 - Then fast-forward `main` to the verified branch tip and push.
 - Upstream history is the merge itself; the fork adaptation is the commit after it. The
   2026-12-05 per-lane history was folded into that adaptation commit and its temporary tags
-  and branches were deleted. The only branches kept are the unintegrated lines
-  `pr-134-head` and `feat/mas-sandbox`.
+  and branches were deleted. The only branch kept is `feat/mas-sandbox`; see the MAS section
+  below.
+
+## MAS / App Store Track
+
+`feat/mas-sandbox` is kept deliberately as a long-lived upstream reference branch, not as an
+active integration branch. It is part of the project's history and the basis for a possible
+future free Mac App Store release of Docky.
+
+The branch predates the GPLv3 transition (`f4101f2`) and its tip still contains the removed
+`ProductService`/trial/Gumroad licensing system. Do **not** merge it wholesale. Its MAS
+infrastructure was partially integrated into `main` without that licensing system:
+
+- `Docky (App Store)` and `Docky Helper` targets
+- `HelperBridge` XPC client and the Developer ID helper
+- `APP_STORE_SANDBOX` gating for private APIs, subprocesses, system-Dock writes and AX
+- security-scoped bookmarks for folders and Trash
+- Spotlight-based `ApplicationBundleScanner`
+- ZIPFoundation for archives in the sandbox
+
+Build and verify it with the `mise` tasks: `docky:build-mas`, `docky:build-mas-release`,
+`docky:build-mas-signed`, `docky:build-helper`, `docky:check-mas`, and `docky:verify-mas`.
+New MAS work should start from `main`; use `feat/mas-sandbox` only as a reference.
 
 ## Build & Test Notes (learned)
 
