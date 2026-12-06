@@ -69,7 +69,6 @@ final class AppDiscoveryService: ObservableObject {
             DockyLog.write(.debug, "discovery", "snapshot awaits in-flight \(policy.scope)")
             return await inFlight.value
         }
-
         let startedAt = ContinuousClock.now
         let task = Task { @MainActor [weak self] in
             guard let self else {
@@ -94,7 +93,11 @@ final class AppDiscoveryService: ObservableObject {
         cache[policy] = CachedSnapshot(snapshot: snapshot, date: Date())
 
         let elapsed = startedAt.duration(to: .now)
-        DockyLog.timing("discovery", "snapshot \(policy.scope) \(snapshot.apps.count) apps", elapsed)
+        DockyLog.timing(
+            "discovery",
+            "snapshot \(policy.scope) props=\(policy.requestedProperties.count) \(snapshot.apps.count) apps",
+            elapsed
+        )
         return snapshot
     }
 

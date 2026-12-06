@@ -43,6 +43,83 @@ enum AppPathCanonicalizer {
     }
 }
 
+/// Per-normalization memo for the expensive reads: an app bundle is opened
+/// once and its resource dates are fetched once, no matter how many
+/// properties the policy asks for. One instance is created per `normalize`
+/// run, so entries cannot go stale across a refresh.
+final class AppMetadataReadCache: @unchecked Sendable {
+    struct BundleInfo: Sendable {
+        let bundleIdentifier: String?
+        let displayName: String?
+        let isUserFacing: Bool?
+    }
+
+    struct ResourceDates: Sendable {
+        let createdAt: Date?
+        let modifiedAt: Date?
+    }
+
+    private let lock = NSLock()
+    private var bundleInfos: [String: BundleInfo] = [:]
+    private var resourceDates: [String: ResourceDates] = [:]
+
+    func bundleInfo(for url: URL) -> BundleInfo {
+        let key = url.path
+        lock.lock()
+        let cached = bundleInfos[key]
+        lock.unlock()
+        if let cached { return cached }
+
+        let loaded = Self.loadBundleInfo(url)
+        lock.lock()
+        bundleInfos[key] = loaded
+        lock.unlock()
+        return loaded
+    }
+
+    func dates(for url: URL) -> ResourceDates {
+        let key = url.path
+        lock.lock()
+        let cached = resourceDates[key]
+        lock.unlock()
+        if let cached { return cached }
+
+        let values = try? url.resourceValues(forKeys: [.creationDateKey, .contentModificationDateKey])
+        let loaded = ResourceDates(
+            createdAt: values?.creationDate,
+            modifiedAt: values?.contentModificationDate
+        )
+        lock.lock()
+        resourceDates[key] = loaded
+        lock.unlock()
+        return loaded
+    }
+
+    private static func loadBundleInfo(_ url: URL) -> BundleInfo {
+        guard let bundle = Bundle(url: url) else {
+            return BundleInfo(bundleIdentifier: nil, displayName: nil, isUserFacing: nil)
+        }
+        let info = bundle.infoDictionary
+        let localized = bundle.localizedInfoDictionary
+        let displayName = (localized?["CFBundleDisplayName"] as? String)
+            ?? (info?["CFBundleDisplayName"] as? String)
+            ?? (info?["CFBundleName"] as? String)
+        let uiElement = boolValue(info?["LSUIElement"]) ?? false
+        let backgroundOnly = boolValue(info?["LSBackgroundOnly"]) ?? false
+        return BundleInfo(
+            bundleIdentifier: bundle.bundleIdentifier,
+            displayName: displayName,
+            isUserFacing: !(uiElement || backgroundOnly)
+        )
+    }
+
+    private static func boolValue(_ value: Any?) -> Bool? {
+        if let value = value as? Bool { return value }
+        if let value = value as? NSNumber { return value.boolValue }
+        return nil
+    }
+}
+
 /// Reads a property from the Spotlight metadata item captured by the scanner.
 struct SpotlightMetadataStrategy: AppMetadataStrategy {
     let property: AppMetadataProperty
@@ -85,29 +162,18 @@ struct BundleMetadataStrategy: AppMetadataStrategy {
         context: AppMetadataContext
     ) async -> AppMetadataValue? {
         let url = AppPathCanonicalizer.canonicalURL(for: URL(fileURLWithPath: candidate.path))
-        guard let bundle = Bundle(url: url) else { return nil }
+        let info = context.reads.bundleInfo(for: url)
 
         switch property {
         case .bundleIdentifier:
-            return bundle.bundleIdentifier.map(AppMetadataValue.string)
+            return info.bundleIdentifier.map(AppMetadataValue.string)
         case .displayName:
-            let localized = bundle.localizedInfoDictionary?["CFBundleDisplayName"] as? String
-            let display = bundle.infoDictionary?["CFBundleDisplayName"] as? String
-            let name = bundle.infoDictionary?["CFBundleName"] as? String
-            return (localized ?? display ?? name).map(AppMetadataValue.string)
+            return info.displayName.map(AppMetadataValue.string)
         case .isUserFacing:
-            let uiElement = Self.boolValue(bundle.infoDictionary?["LSUIElement"]) ?? false
-            let backgroundOnly = Self.boolValue(bundle.infoDictionary?["LSBackgroundOnly"]) ?? false
-            return .bool(!(uiElement || backgroundOnly))
+            return info.isUserFacing.map(AppMetadataValue.bool)
         case .path, .containingDirectory, .createdAt, .modifiedAt, .lastUsedAt:
             return nil
         }
-    }
-
-    private static func boolValue(_ value: Any?) -> Bool? {
-        if let value = value as? Bool { return value }
-        if let value = value as? NSNumber { return value.boolValue }
-        return nil
     }
 }
 
@@ -121,14 +187,12 @@ struct ResourceMetadataStrategy: AppMetadataStrategy {
         context: AppMetadataContext
     ) async -> AppMetadataValue? {
         let url = AppPathCanonicalizer.canonicalURL(for: URL(fileURLWithPath: candidate.path))
-        guard let values = try? url.resourceValues(forKeys: [.creationDateKey, .contentModificationDateKey]) else {
-            return nil
-        }
+        let dates = context.reads.dates(for: url)
         switch property {
         case .createdAt:
-            return values.creationDate.map(AppMetadataValue.date)
+            return dates.createdAt.map(AppMetadataValue.date)
         case .modifiedAt:
-            return values.contentModificationDate.map(AppMetadataValue.date)
+            return dates.modifiedAt.map(AppMetadataValue.date)
         default:
             return nil
         }

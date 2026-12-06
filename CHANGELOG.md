@@ -16,6 +16,11 @@ Version base: upstream 0.9.8. Fork bump: minor (discovery observability).
 - Settings → App Icons scrolling is smoother: row icons load at most four at
   a time and the launch prefetch and the pane share one in-flight discovery
   snapshot, so the same catalog is not normalized twice.
+- App discovery no longer blocks the dock: Spotlight attribute reads moved off
+  the main actor (they blocked it for ~1.4 s per update) and an unchanged
+  result set no longer invalidates the cache. Bundle and resource metadata are
+  read once per app per run instead of once per property — normalization of
+  ~625 candidates drops from ~14 s to ~0.6 s.
 - The embedded Docky Dock Watchdog now always carries the app's release
   version, and `mise run docky:deploy-release` refuses an unsigned or ad-hoc
   build instead of replacing a working `/Applications/Docky.app`.

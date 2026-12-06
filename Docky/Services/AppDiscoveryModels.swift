@@ -146,6 +146,10 @@ struct AppMetadataContext: Sendable {
     let buildVariant: AppBuildVariant
     let policy: AppDiscoveryPolicy
     let configuration: AppDiscoveryConfiguration
+    /// Shared by every candidate in one normalization run, so an app's
+    /// Info.plist and resource values are read once rather than once per
+    /// requested property.
+    let reads: AppMetadataReadCache = AppMetadataReadCache()
 }
 
 /// One strategy that can resolve one property of a candidate.

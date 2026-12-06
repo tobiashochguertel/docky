@@ -9,6 +9,13 @@
 
 import Foundation
 
+/// NSMetadataItem is an immutable snapshot of one metadata record, so reading
+/// its attribute values is safe off the main actor. The box carries that
+/// guarantee across the detached-task boundary.
+private struct MetadataItemBox: @unchecked Sendable {
+    let item: NSMetadataItem
+}
+
 @MainActor
 final class SpotlightAppScanner {
     private var query: NSMetadataQuery?
@@ -78,50 +85,78 @@ final class SpotlightAppScanner {
     }
 
     private func finishGathering() {
-        collectResults()
-        hasFinishedGathering = true
-        resumeWaiters()
-        onCandidatesChanged?()
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            _ = await self.collectResults()
+            self.hasFinishedGathering = true
+            self.resumeWaiters()
+            self.onCandidatesChanged?()
+        }
     }
 
     private func receiveUpdate() {
-        collectResults()
-        if hasFinishedGathering {
-            onCandidatesChanged?()
-        } else {
-            hasFinishedGathering = true
-            resumeWaiters()
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let changed = await self.collectResults()
+            if self.hasFinishedGathering {
+                // A live update that leaves the result set identical must not
+                // invalidate the catalog: the cache would be dropped and the
+                // whole catalog re-normalized for nothing.
+                if changed { self.onCandidatesChanged?() }
+            } else {
+                self.hasFinishedGathering = true
+                self.resumeWaiters()
+            }
         }
     }
 
-    private func collectResults() {
-        guard let query else { return }
+    /// Reads the query's results twice: the item references are copied on the
+    /// main actor, and the metadata attribute reads — the expensive part, over
+    /// a second for ~600 apps — run off it so the dock never stalls.
+    @discardableResult
+    private func collectResults() async -> Bool {
+        guard let query else { return false }
         let startedAt = ContinuousClock.now
         query.disableUpdates()
-        defer { query.enableUpdates() }
+        let items = query.results
+            .compactMap { $0 as? NSMetadataItem }
+            .map(MetadataItemBox.init)
+        query.enableUpdates()
 
-        var next: [SpotlightAppCandidate] = []
-        next.reserveCapacity(query.resultCount)
+        let next = await Task.detached(priority: .utility) {
+            items.compactMap { Self.candidate(from: $0.item) }
+        }.value
 
-        for raw in query.results {
-            guard let item = raw as? NSMetadataItem,
-                  let path = item.value(forAttribute: NSMetadataItemPathKey) as? String else {
-                continue
-            }
-            next.append(SpotlightAppCandidate(
-                path: path,
-                displayName: item.value(forAttribute: NSMetadataItemDisplayNameKey) as? String,
-                bundleIdentifier: item.value(forAttribute: "kMDItemCFBundleIdentifier") as? String,
-                kind: item.value(forAttribute: "kMDItemKind") as? String,
-                createdAt: item.value(forAttribute: "kMDItemFSCreationDate") as? Date,
-                modifiedAt: item.value(forAttribute: "kMDItemContentModificationDate") as? Date,
-                lastUsedAt: item.value(forAttribute: "kMDItemLastUsedDate") as? Date
-            ))
-        }
+        // NSMetadataQuery does not guarantee a stable result order, so compare
+        // by path order. Without this an unchanged catalog looks changed on
+        // every batch and the cache is dropped for nothing.
+        let sorted = next.sorted { $0.path < $1.path }
+        let changed = sorted != candidates
+        candidates = sorted
 
-        candidates = next
         let elapsed = startedAt.duration(to: .now)
-        DockyLog.timing("discovery", "spotlight \(next.count) candidates", elapsed)
+        let suffix = changed ? "" : " (unchanged)"
+        DockyLog.timing(
+            "discovery",
+            "spotlight \(next.count) candidates\(suffix)",
+            elapsed
+        )
+        return changed
+    }
+
+    private nonisolated static func candidate(from item: NSMetadataItem) -> SpotlightAppCandidate? {
+        guard let path = item.value(forAttribute: NSMetadataItemPathKey) as? String else {
+            return nil
+        }
+        return SpotlightAppCandidate(
+            path: path,
+            displayName: item.value(forAttribute: NSMetadataItemDisplayNameKey) as? String,
+            bundleIdentifier: item.value(forAttribute: "kMDItemCFBundleIdentifier") as? String,
+            kind: item.value(forAttribute: "kMDItemKind") as? String,
+            createdAt: item.value(forAttribute: "kMDItemFSCreationDate") as? Date,
+            modifiedAt: item.value(forAttribute: "kMDItemContentModificationDate") as? Date,
+            lastUsedAt: item.value(forAttribute: "kMDItemLastUsedDate") as? Date
+        )
     }
 
     private func resumeWaiters() {

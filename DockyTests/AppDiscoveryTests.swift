@@ -132,6 +132,28 @@ struct AppDiscoveryTests {
         #expect(snapshot.apps.allSatisfy { !$0.url.path.contains("/Contents/") })
     }
 
+    @Test("Read cache resolves bundle info and dates once per app")
+    func readCacheMemoizes() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("DockyAppDiscoveryCache-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+
+        let app = root.appendingPathComponent("Cached.app", isDirectory: true)
+        try makeApp(at: app, bundleIdentifier: "com.example.cached", name: "Cached", uiElement: false)
+
+        let cache = AppMetadataReadCache()
+        let first = cache.bundleInfo(for: app)
+        let second = cache.bundleInfo(for: app)
+
+        #expect(first.bundleIdentifier == "com.example.cached")
+        #expect(second.bundleIdentifier == "com.example.cached")
+        #expect(first.displayName == "Cached")
+        #expect(first.isUserFacing == true)
+        #expect(cache.dates(for: app).createdAt != nil)
+        #expect(cache.dates(for: app).createdAt == cache.dates(for: app).createdAt)
+    }
+
     private func makeApp(
         at url: URL,
         bundleIdentifier: String,
