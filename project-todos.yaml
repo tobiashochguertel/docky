@@ -1505,3 +1505,19 @@ todos:
       date: '2026-12-06'
       time: 01:02:44
       timezone: +01:00
+  - id: integrate-mas-sandbox-infrastructure
+    title: Integrate MAS sandbox infrastructure
+    description: 'Port the App Store / sandboxed distribution work onto the GPLv3 main: Docky (App Store) and Docky Helper targets, HelperBridge XPC, APP_STORE_SANDBOX gating for private APIs and subprocesses, security-scoped bookmarks, Spotlight app discovery, and ZIPFoundation. The obsolete ProductService/trial/Gumroad licensing system is intentionally excluded. Developer ID build and unit tests pass; App Store and Helper targets compile; scripts/check-mas-clean.sh passes.'
+    status: done
+    priority: medium
+    tags:
+      - upstream-integration
+      - mas
+    created:
+      date: '2026-12-06'
+      time: 03:00:37
+      timezone: +01:00
+    updated:
+      date: '2026-12-06'
+      time: 03:00:38
+      timezone: +01:00

@@ -55,5 +55,6 @@ board:
         - fix-stacked-display-hidden-dock-park
         - integrate-widget-text-size-setting
         - evaluate-pr-134-separable-features
+        - integrate-mas-sandbox-infrastructure
       started: true
       finished: true

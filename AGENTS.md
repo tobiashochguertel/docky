@@ -80,6 +80,12 @@ git merge --no-ff upstream/main
 - **Always run tests via `mise run docky:test`** — it re-signs the test bundle first. Running
   `xcodebuild test-without-building` directly after `mise run docky:build` hangs the test runner
   because `docky:build` re-signs without `get-task-allow`.
+- **MAS / App Store targets have no shared schemes yet.** Build them by target:
+  `xcodebuild build -project Docky.xcodeproj -target "Docky (App Store)" -configuration Debug -destination 'platform=macOS'`
+  and the same for `Docky Helper`. The App Store target sets `APP_STORE_SANDBOX` via
+  `Docky/Docky.AppStore.xcconfig`; the Developer ID target never sets it. Run
+  `scripts/check-mas-clean.sh` before any submission. The `ProductService`/trial/licensing
+  system is intentionally absent — upstream removed it in `f4101f2` (GPLv3).
 - Debug launches write logs to `~/Library/Logs/Docky/docky-debug.log` (enable with
   `docky.py debug --enable --log-level trace`). A fresh signed build opened directly may show a
   "Move to Applications?" prompt — dismiss it or launch with the deferred-path defaults key.
