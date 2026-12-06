@@ -1,0 +1,31 @@
+@startuml
+!include <C4/C4_Component.puml>
+
+LAYOUT_LEFT_RIGHT()
+LAYOUT_WITH_LEGEND()
+
+title Component Diagram for App Metadata Strategies
+
+Container_Boundary(scanner, "Spotlight App Scanner") {
+    Component(scan, "SpotlightAppScanner", "Swift actor", "Runs NSMetadataQuery for the configured roots")
+    Component(resolver, "AppMetadataResolver", "Swift", "Resolves each requested property using ordered strategies")
+    Component(registry, "MetadataStrategyRegistry", "Swift", "Selects strategies per property and build variant")
+    Component(spotlight, "SpotlightMetadataStrategy", "Swift", "Reads bundle identifier, name, path and dates from Spotlight metadata")
+    Component(bundle, "BundleMetadataStrategy", "Swift", "Reads Info.plist fallbacks and user-facing flags")
+    Component(path, "PathDerivedStrategy", "Swift", "Derives containing directory and canonical paths")
+    Component(sandbox, "SandboxMetadataStrategy", "Swift", "MAS-safe fallback using the helper or conservative defaults")
+}
+
+Component(policy, "AppDiscoveryPolicy", "Swift", "Requested properties, filters and build variant")
+Component(normalizer, "AppCandidateNormalizer", "Swift", "Publishes normalized DiscoveredApp values")
+
+Rel(scan, resolver, "Resolves candidate properties", "in-process")
+Rel(resolver, registry, "Selects ordered strategies", "in-process")
+Rel(policy, registry, "Defines properties and build variant", "in-process")
+Rel(registry, spotlight, "Uses for indexed properties", "in-process")
+Rel(registry, bundle, "Uses for Info.plist properties", "in-process")
+Rel(registry, path, "Uses for derived properties", "in-process")
+Rel(registry, sandbox, "Uses for sandboxed builds", "in-process")
+Rel(resolver, normalizer, "Returns resolved candidates", "in-process")
+
+@enduml

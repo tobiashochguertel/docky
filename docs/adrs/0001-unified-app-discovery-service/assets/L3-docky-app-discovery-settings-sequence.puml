@@ -7,8 +7,9 @@ actor "Docky user" as User
 participant "App Icons Settings" as Settings
 participant "AppDiscoveryService" as Service
 participant "AppCatalogCache" as Cache
-participant "SpotlightAppSource" as Spotlight
-participant "DirectoryAppSource" as Directory
+participant "SpotlightAppScanner" as Spotlight
+participant "AppMetadataResolver" as Resolver
+participant "MetadataStrategyRegistry" as Registry
 participant "AppCandidateNormalizer" as Normalizer
 participant "Icon Cache Service" as Icons
 
@@ -20,10 +21,12 @@ alt fresh cached snapshot
     Cache --> Service : AppCatalogSnapshot
 else cache miss or expired
     Service -> Spotlight : candidates(for: policy)
-    Service -> Directory : candidates(for: policy)
-    Spotlight --> Normalizer : raw candidates
-    Directory --> Normalizer : raw candidates
-    Normalizer -> Normalizer : parse bundles, dedupe, filter, read dates
+    Spotlight --> Resolver : raw Spotlight candidates
+    Resolver -> Registry : strategies(for: property, build)
+    Registry --> Resolver : ordered strategies
+    note over Resolver, Registry : Developer ID and MAS select different strategy sets
+    Resolver -> Resolver : resolve each property with fallback
+    Resolver -> Normalizer : resolved candidates
     Normalizer -> Cache : store(snapshot)
     Cache --> Service : AppCatalogSnapshot
 end
