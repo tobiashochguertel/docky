@@ -3,7 +3,6 @@
 //  Docky
 //
 
-import Combine
 import SwiftUI
 import UniformTypeIdentifiers
 import OSLog
@@ -19,13 +18,9 @@ struct TileContainerView: View {
     @Bindable private var preferences = DockyPreferences.shared
     @ObservedObject private var editMode = DockEditModeService.shared
     @ObservedObject private var dockDrag = DockDragService.shared
-    private let magnification = DockMagnificationService.shared
+    private let magnificationState = TileMagnificationState.shared
 
     @State private var draggedTileID: String?
-    /// Bumped by geometry arrivals so the layout report re-fires with
-    /// measured sub-frames. Only moves while debug logging is on (the
-    /// service posts solely in that case).
-    @State private var geometryTick = 0
     @State private var draggedTileOffset: CGFloat = 0
     @State private var draggedTileInitialFrame: CGRect?
     @State private var draggedPinnedTileDestinationIndex: Int?
@@ -38,7 +33,7 @@ struct TileContainerView: View {
 
     var body: some View {
         #if DEBUG
-        let _ = Self.traceChanges()
+        let _ = Self._printChanges()
         #endif
 
         GeometryReader { proxy in
@@ -67,9 +62,6 @@ struct TileContainerView: View {
                 }
             }
             .animation(tileMutationAnimation, value: displayTiles)
-            .onReceive(NotificationCenter.default.publisher(for: .tileGeometryUpdated)) { _ in
-                geometryTick += 1
-            }
         }
     }
 
@@ -82,14 +74,15 @@ struct TileContainerView: View {
     private func tileCanvas(in proxy: GeometryProxy) -> some View {
         let scrollableSectionLayout = scrollableSectionLayout(in: proxy)
 
-        let anchorOffset = magnificationAnchorOffset
-        reportLayoutIfNeeded()
+        // Hand the pointer-independent layout inputs to the resolver. This
+        // closure must not read the pointer: if it did, every pointer move
+        // would rebuild every tile below.
+        magnificationState.setContext(magnificationContext(
+            centersContent: shouldCenterContent(in: proxy, scrollableSectionLayout: scrollableSectionLayout)
+        ))
         return ZStack(alignment: .topLeading) {
             contentStack(scrollableSectionLayout: scrollableSectionLayout)
-                .offset(
-                    x: position.isVertical ? 0 : anchorOffset,
-                    y: position.isVertical ? anchorOffset : 0
-                )
+                .modifier(MagnificationAnchorOffset(isVertical: position.isVertical, state: magnificationState))
                 .frame(
                     maxWidth: .infinity,
                     maxHeight: .infinity,
@@ -102,7 +95,9 @@ struct TileContainerView: View {
     }
 
     @ViewBuilder
-    private func contentStack(scrollableSectionLayout: ScrollableSectionLayout?) -> some View {
+    private func contentStack(
+        scrollableSectionLayout: ScrollableSectionLayout?
+    ) -> some View {
         if position.isVertical {
             VStack(alignment: stackHorizontalAlignment, spacing: effectiveTileSpacing) {
                 contentComponents(scrollableSectionLayout: scrollableSectionLayout)
@@ -142,7 +137,9 @@ struct TileContainerView: View {
     }
 
     @ViewBuilder
-    private func contentComponents(scrollableSectionLayout: ScrollableSectionLayout?) -> some View {
+    private func contentComponents(
+        scrollableSectionLayout: ScrollableSectionLayout?
+    ) -> some View {
         let count = Double(layoutComponents.count)
         ForEach(layoutComponents) { component in
             componentView(component, scrollableSectionLayout: scrollableSectionLayout)
@@ -151,14 +148,20 @@ struct TileContainerView: View {
     }
 
     @ViewBuilder
-    private func componentView(_ component: TileLayoutComponent, scrollableSectionLayout: ScrollableSectionLayout?) -> some View {
+    private func componentView(
+        _ component: TileLayoutComponent,
+        scrollableSectionLayout: ScrollableSectionLayout?
+    ) -> some View {
         switch component {
         case .divider(let tile):
             tileView(for: tile)
                 .zIndex(-1)
         case .section(let section):
             if let scrollableSectionLayout, scrollableSectionLayout.id == section.id {
-                scrollableSectionView(section, axisLength: scrollableSectionLayout.axisLength)
+                scrollableSectionView(
+                    section,
+                    axisLength: scrollableSectionLayout.axisLength
+                )
             } else {
                 sectionTilesView(section.tiles)
             }
@@ -166,7 +169,10 @@ struct TileContainerView: View {
     }
 
     @ViewBuilder
-    private func scrollableSectionView(_ section: TileLayoutSection, axisLength: CGFloat) -> some View {
+    private func scrollableSectionView(
+        _ section: TileLayoutSection,
+        axisLength: CGFloat
+    ) -> some View {
         let leadingScrollInset = scrollContentLeadingInset(for: section)
         let trailingScrollInset = scrollContentTrailingInset(for: section)
 
@@ -217,33 +223,16 @@ struct TileContainerView: View {
 
     @ViewBuilder
     private func tileView(for tile: Tile) -> some View {
-        let iconSize = magnifiedIconSize(for: tile)
-        let size = magnifiedTileFrame(for: tile, iconSize: iconSize)
-        // A flexible spacer's main-axis size is unbounded so the surrounding
-        // HStack/VStack distributes leftover chrome space to it. Its natural
-        // (`size`) extent acts as the minimum so the spacer is still visible
-        // when the dock is content-sized.
-        let isFlexible = tile.content == .flexibleSpacer
-        let isHorizontal = !position.isVertical
         let isTrashTile = tile.content == .trash
-        TileView(
+        MagnifiedTileSlot(
             tile: tile,
             isDocumentDropTarget: !isTrashTile && dockDrag.documentTargetTileID == tile.id,
             isAppFolderDropTarget: draggedAppFolderTargetTileID == tile.id,
             isTrashDropTarget: draggedTrashTargetTileID == tile.id
                 || (isTrashTile && dockDrag.documentTargetTileID == tile.id),
-            renderedTileSize: iconSize
+            sizing: tileSizing,
+            magnification: magnificationState.slot(for: tile.id)
         )
-            .frame(
-                minWidth: isFlexible && isHorizontal ? size.width : nil,
-                maxWidth: isFlexible && isHorizontal ? .infinity : nil,
-                minHeight: isFlexible && !isHorizontal ? size.height : nil,
-                maxHeight: isFlexible && !isHorizontal ? .infinity : nil
-            )
-            .frame(
-                width: isFlexible && isHorizontal ? nil : size.width,
-                height: isFlexible && !isHorizontal ? nil : size.height
-            )
             .opacity(isHiddenForActiveDrag(tileID: tile.id) ? 0 : 1)
             .background(alignment: .topLeading) {
                 GeometryReader { proxy in
@@ -676,6 +665,10 @@ struct TileContainerView: View {
     }
 
     private var layoutComponents: [TileLayoutComponent] {
+        Self.layoutComponents(for: displayTiles)
+    }
+
+    private static func layoutComponents(for tiles: [Tile]) -> [TileLayoutComponent] {
         var components: [TileLayoutComponent] = []
         var currentSectionID = "primary"
         var currentTiles: [Tile] = []
@@ -687,7 +680,7 @@ struct TileContainerView: View {
             currentTiles = []
         }
 
-        for tile in displayTiles {
+        for tile in tiles {
             if tile.id == "divider:running" || tile.id == "divider:trailing" {
                 appendCurrentSection()
                 components.append(.divider(tile))
@@ -893,65 +886,84 @@ struct TileContainerView: View {
         }
     }
 
-    /// Magnification is suppressed in conditions where it would conflict
-    /// with another interaction (edit mode, active drag) or when there's
-    /// no headroom to grow into. Overflow rescaling does NOT disable it —
-    /// when the dock is squished, magnification still pops icons up to
-    /// the full `largeSize`, which is how Apple's Dock behaves. Scroll
-    /// overflow IS disabled though: the section's scroll offset and
-    /// clipped viewport make cursor-to-tile mapping unreliable.
-    private var magnificationActive: Bool {
-        guard dockSettings.magnification else { return false }
-        guard !editMode.isActive else { return false }
-        guard draggedTileID == nil else { return false }
-        guard dockSettings.largeSize > dockSettings.tileSize else { return false }
-        if preferences.overflowBehavior == .scroll {
-            let canvasAxisLength = projected(size: layout.tileCanvasFrame.size)
-            if canvasAxisLength > 0,
-               totalAxisLength(for: layoutComponents) > canvasAxisLength {
-                return false
-            }
-        }
-        return true
-    }
-
-    /// Pointer position projected onto the dock's primary axis, expressed
-    /// in *HStack-leading-relative* coords so it can be compared directly
-    /// against the rest centers from `restAxisCenter(forTileID:)`. The
-    /// HStack/VStack centers itself within the canvas when content fits,
-    /// so we subtract that same leading gap from the cursor before doing
-    /// any distance math. Without this, hovering over the first icon
-    /// magnifies icons further inward by the centering offset.
-    private var cursorAxisLocation: CGFloat? {
-        guard magnificationActive,
-              let pointer = magnification.pointerLocation else {
+    /// Pointer-independent inputs for `TileMagnificationState`, which
+    /// resolves per-tile sizes on each pointer move. Built once per canvas
+    /// update; the tile list and every tile's resting extent are computed
+    /// here instead of on every pointer move.
+    ///
+    /// Returns nil (magnification suppressed) where it would conflict with
+    /// another interaction (edit mode, active drag) or when there's no
+    /// headroom to grow into. Overflow rescaling does NOT disable it: when
+    /// the dock is squished, magnification still pops icons up to the full
+    /// `largeSize`, which is how Apple's Dock behaves. Scroll overflow IS
+    /// disabled: the section's scroll offset and clipped viewport make
+    /// cursor-to-tile mapping unreliable.
+    private func magnificationContext(centersContent: Bool) -> TileMagnificationState.Context? {
+        guard dockSettings.magnification,
+              !editMode.isActive,
+              draggedTileID == nil,
+              dockSettings.largeSize > dockSettings.tileSize else {
             return nil
         }
-        let canvasOrigin = layout.tileCanvasFrame.origin
-        let local = CGPoint(x: pointer.x - canvasOrigin.x, y: pointer.y - canvasOrigin.y)
-        let cursorInCanvas = position.isVertical ? local.y : local.x
 
+        let tiles = displayTiles
         let canvasAxisLength = projected(size: layout.tileCanvasFrame.size)
-        let contentAxisLength = totalAxisLength(for: layoutComponents)
-        guard contentAxisLength <= canvasAxisLength + 0.5 else {
-            return cursorInCanvas
+        let contentAxisLength = totalAxisLength(for: Self.layoutComponents(for: tiles))
+        if preferences.overflowBehavior == .scroll,
+           canvasAxisLength > 0,
+           contentAxisLength > canvasAxisLength {
+            return nil
         }
-        let leadingOffset = max(0, (canvasAxisLength - contentAxisLength) / 2)
-        return cursorInCanvas - leadingOffset
-    }
 
-    private var magnificationModel: DockMagnificationModel {
-        // baseSize is the scaled (possibly shrunken) resting extent so the
-        // falloff lands cleanly at the rest size at the edge of the
-        // influence radius. maxSize is the UNscaled `largeSize` so a
-        // crowded, shrunken dock still pops icons up to their full
-        // magnified size on hover — matching Apple's behavior.
-        DockMagnificationModel(
-            baseSize: effectiveTileSize,
-            maxSize: dockSettings.largeSize,
-            influenceRadius: effectiveTileSize * 2.5,
-            strength: magnification.strength,
-            cursorAxisLocation: cursorAxisLocation
+        let restIconSize = effectiveTileSize
+        let restTileHeight = tileHeight
+        let spacing = effectiveTileSpacing
+        let position = self.position
+        let compactWidgets = layout.compactsWidgetsForOverflow
+        let projectedExtent: (CGSize) -> CGFloat = { size in
+            position.isVertical ? size.height : size.width
+        }
+
+        let items = tiles.map { tile in
+            DockMagnificationLayout.Item(
+                id: tile.id,
+                restExtent: projectedExtent(Self.size(
+                    for: tile,
+                    tileSize: restIconSize,
+                    tileHeight: restTileHeight,
+                    tileSpacing: spacing,
+                    position: position,
+                    compactWidgets: compactWidgets
+                )),
+                magnifies: shouldMagnify(tile)
+            )
+        }
+
+        // restIconSize is the scaled (possibly shrunken) resting extent so
+        // the falloff lands at the rest size at the edge of the influence
+        // radius. maxIconSize is the UNscaled `largeSize` so a crowded,
+        // shrunken dock still pops icons up to their full magnified size.
+        return TileMagnificationState.Context(
+            canvasOrigin: layout.tileCanvasFrame.origin,
+            canvasAxisLength: canvasAxisLength,
+            contentAxisLength: contentAxisLength,
+            centersContent: centersContent,
+            isVertical: position.isVertical,
+            items: items,
+            spacing: spacing,
+            edgePadding: effectiveEdgePadding,
+            restIconSize: restIconSize,
+            maxIconSize: dockSettings.largeSize,
+            magnifiedExtent: { index, iconSize in
+                projectedExtent(Self.size(
+                    for: tiles[index],
+                    tileSize: iconSize,
+                    tileHeight: iconSize + (restTileHeight - restIconSize),
+                    tileSpacing: spacing,
+                    position: position,
+                    compactWidgets: compactWidgets
+                ))
+            }
         )
     }
 
@@ -986,337 +998,11 @@ struct TileContainerView: View {
         )
     }
 
-    /// Rest-axis center for a tile, computed by walking the flat display
-    /// list with base sizes. Spacings are uniform across sections and
-    /// dividers, so a single cumulative pass matches the rendered layout.
-    private func restAxisCenter(forTileID id: String) -> CGFloat? {
-        let tiles = displayTiles
-        let spacing = effectiveTileSpacing
-        var runningOffset: CGFloat = effectiveEdgePadding
-        for (index, tile) in tiles.enumerated() {
-            let restSize = Self.size(
-                for: tile,
-                tileSize: effectiveTileSize,
-                tileHeight: tileHeight,
-                tileSpacing: spacing,
-                position: position,
-                compactWidgets: layout.compactsWidgetsForOverflow
-            )
-            let extent = projected(size: restSize)
-            if tile.id == id {
-                return runningOffset + extent / 2
-            }
-            runningOffset += extent
-            if index < tiles.count - 1 {
-                runningOffset += spacing
-            }
-        }
-        return nil
-    }
-
-    /// Icon-side extent for a tile after applying the magnification
-    /// falloff. Returns the rest size when magnification is suppressed or
-    /// the tile doesn't participate.
-    private func magnifiedIconSize(for tile: Tile) -> CGFloat {
-        guard magnificationActive,
-              shouldMagnify(tile),
-              let center = restAxisCenter(forTileID: tile.id) else {
-            return effectiveTileSize
-        }
-        return magnificationModel.magnifiedExtent(
-            restSize: effectiveTileSize,
-            restAxisCenter: center
-        )
-    }
-
-    private struct MagnificationWalk {
-        /// Sum of (magnified − rest) extent over every tile along the
-        /// dock axis. Strength is already baked in via the per-tile sizes.
-        let totalGrowth: CGFloat
-        /// Magnified axis position corresponding to the cursor's resting
-        /// position, used by the anchor offset to keep the under-cursor
-        /// icon pinned to the cursor.
-        let anchoredMag: CGFloat
-    }
-
-    /// Walks every tile once. Produces both the per-frame
-    /// `totalGrowth` (needed for chrome sizing) and the magnified cursor
-    /// position (needed for the anchor offset).
-    private func computeMagnificationWalk(cursor: CGFloat) -> MagnificationWalk {
-        let tiles = displayTiles
-        let spacing = effectiveTileSpacing
-        var restCursor: CGFloat = effectiveEdgePadding
-        var magCursor: CGFloat = effectiveEdgePadding
-        var totalGrowth: CGFloat = 0
-        var anchoredMag: CGFloat? = nil
-
-        if cursor < effectiveEdgePadding {
-            anchoredMag = cursor
-        }
-
-        for (index, tile) in tiles.enumerated() {
-            if index > 0 {
-                let restGapStart = restCursor
-                restCursor += spacing
-                magCursor += spacing
-                if anchoredMag == nil, cursor < restCursor {
-                    let denom = spacing > 0 ? spacing : 1
-                    let fraction = (cursor - restGapStart) / denom
-                    anchoredMag = magCursor - spacing + fraction * spacing
-                }
-            }
-
-            let restFrame = Self.size(
-                for: tile,
-                tileSize: effectiveTileSize,
-                tileHeight: tileHeight,
-                tileSpacing: spacing,
-                position: position,
-                compactWidgets: layout.compactsWidgetsForOverflow
-            )
-            let restSize = projected(size: restFrame)
-            let iconSize = magnifiedIconSize(for: tile)
-            let magSize: CGFloat
-            if iconSize > effectiveTileSize {
-                let magHeight = iconSize + (tileHeight - effectiveTileSize)
-                magSize = projected(size: Self.size(
-                    for: tile,
-                    tileSize: iconSize,
-                    tileHeight: magHeight,
-                    tileSpacing: spacing,
-                    position: position,
-                    compactWidgets: layout.compactsWidgetsForOverflow
-                ))
-            } else {
-                magSize = restSize
-            }
-
-            let restTileStart = restCursor
-            let magTileStart = magCursor
-            restCursor += restSize
-            magCursor += magSize
-
-            if anchoredMag == nil, cursor < restCursor {
-                let denom = restSize > 0 ? restSize : 1
-                let fraction = (cursor - restTileStart) / denom
-                anchoredMag = magTileStart + fraction * magSize
-            }
-
-            totalGrowth += magSize - restSize
-        }
-
-        return MagnificationWalk(
-            totalGrowth: totalGrowth,
-            anchoredMag: anchoredMag ?? (cursor + totalGrowth)
-        )
-    }
-
-    /// Shift to apply to the entire tile stack so the icon under the
-    /// cursor stays put as neighbors magnify. Also publishes the
-    /// per-frame total along-axis growth to `DockChromeMetricsService`
-    /// so the chrome can wrap tightly around whatever actually grew
-    /// (handling edges and non-1×1 widgets precisely, not via the 5-icon
-    /// constant approximation).
-    ///
-    /// Centered (small-layout) mode skips the anchor shift: SwiftUI's
-    /// own centering already splits growth across both sides, so adding
-    /// our own offset would double-correct. Total growth is still
-    /// published either way.
-    private var magnificationAnchorOffset: CGFloat {
-        guard magnificationActive,
-              let cursor = cursorAxisLocation else {
-            publishChromeGrowth(0)
-            return 0
-        }
-
-        let walk = computeMagnificationWalk(cursor: cursor)
-        publishChromeGrowth(walk.totalGrowth)
-
-        let canvasAxisLength = projected(size: layout.tileCanvasFrame.size)
-        let contentAxisLength = totalAxisLength(for: layoutComponents)
-        if contentAxisLength <= canvasAxisLength + 0.5 {
-            return 0
-        }
-        return cursor - walk.anchoredMag
-    }
-
-    /// Defers the publish to the next runloop tick so we don't mutate
-    /// shared state mid-render. The service isn't observed by this view,
-    /// so this never re-triggers `TileContainerView`.
-    private func publishChromeGrowth(_ value: CGFloat) {
-        DispatchQueue.main.async {
-            DockChromeMetricsService.shared.setAlongAxisGrowth(value)
-        }
-    }
-
-    /// Reports per-tile geometry to the debug log when debug logging is
-    /// on. Gated up front so the string work costs nothing otherwise;
-    /// the service itself dedupes unchanged layouts and throttles to
-    /// one report per second.
-    private func reportLayoutIfNeeded() {
-        guard DockyDebugLogging.isEnabled else { return }
-        let tiles = displayTiles
-        var lines: [String] = []
-        lines.append(
-            "pos=\(position) tile=\(Int(effectiveTileSize))x\(Int(tileHeight)) "
-                + "spacing=\(Int(effectiveTileSpacing)) scale=\(layout.contentScale) "
-                + "labels=\(preferences.showsDockTileLabels ? "dock" : "-")"
-                + "\(preferences.showsAppFolderLabels ? "+folder" : "") "
-                + "placement=\(preferences.tileLabelPlacement.rawValue) "
-                + "font=\(preferences.tileLabelFontSize) "
-                + "git=\(DockyVersion.gitSHA ?? "-")"
-        )
-        var signature = lines[0] + "|\(tiles.count)"
-        var snapshotTiles: [[String: Any]] = []
-        for tile in tiles {
-            let size = Self.size(
-                for: tile,
-                tileSize: effectiveTileSize,
-                tileHeight: tileHeight,
-                tileSpacing: effectiveTileSpacing,
-                position: position,
-                compactWidgets: layout.compactsWidgetsForOverflow
-            )
-            let kind: String = switch tile.content {
-            case .app: "app"
-            case .minimizedWindow: "min"
-            case .appFolder: "appFolder"
-            case .launchpad: "launchpad"
-            case .startMenu: "startMenu"
-            case .widget: "widget"
-            case .smartStack: "smartStack"
-            case .folder: "folder"
-            case .spacer: "spacer"
-            case .flexibleSpacer: "flexSpacer"
-            case .divider: "divider"
-            case .trash: "trash"
-            }
-            let label = TileLabelResolver.dockText(for: tile, preferences: preferences) ?? "-"
-            let center = restAxisCenter(forTileID: tile.id) ?? 0
-            signature += "|\(tile.id)=\(Int(size.width))x\(Int(size.height))"
-            // Measurement coverage invalidates the report: geometry
-            // callbacks arrive after first layout, so the report re-fires
-            // once real sub-frames are in.
-            if TileGeometryService.shared.frames(for: tile.id)?.local(
-                TileGeometryService.shared.frames(for: tile.id)?.icon) != nil {
-                signature += "*"
-            }
-            lines.append("  \(tile.id) \(kind) \(Int(size.width))x\(Int(size.height)) c=\(Int(center)) label=\(label)")
-            var entry: [String: Any] = [
-                "id": tile.id,
-                "kind": kind,
-                "w": Int(size.width),
-                "h": Int(size.height),
-                "c": Int(center),
-                "label": TileLabelResolver.dockText(for: tile, preferences: preferences) ?? "",
-            ]
-            // Measured icon/label sub-frames (present once rendered with
-            // debug logging on). Rounded to 1 decimal for stable JSON.
-            // Resolved frames, measured — not derived. `f` arrays are
-            // [x, y, w, h] in tile-local points, so the inspector can draw
-            // the real layout instead of re-deriving it. `bands` are the
-            // empty regions between those frames; they are whatever the
-            // layout actually produced, gaps included.
-            if let sub = TileGeometryService.shared.frames(for: tile.id) {
-                let r10: (CGFloat) -> Double = { (($0 * 10).rounded() / 10) }
-                let arr: (CGRect) -> [Double] = { f in
-                    [r10(f.minX), r10(f.minY), r10(f.width), r10(f.height)]
-                }
-                if let icon = sub.local(sub.icon) { entry["iconF"] = arr(icon) }
-                if let label = sub.local(sub.label) { entry["labelF"] = arr(label) }
-                if let painted = sub.local(sub.painted) { entry["paintF"] = arr(painted) }
-                if let icon = sub.local(sub.icon), let label = sub.local(sub.label) {
-                    var bands: [String: Double] = [
-                        "padTop": r10(icon.minY),
-                        "padGap": r10(label.minY - icon.maxY),
-                        "padBottom": r10(size.height - label.maxY),
-                        "insetL": r10(icon.minX),
-                        "insetR": r10(size.width - icon.maxX),
-                        "labelGap": r10(label.minY - icon.maxY),
-                    ]
-                    if let painted = sub.local(sub.painted) {
-                        bands["paintTop"] = r10(painted.minY - icon.minY)
-                        bands["paintL"] = r10(painted.minX - icon.minX)
-                    }
-                    entry["bands"] = bands
-                }
-            }
-            switch tile.content {
-            case .appFolder(let folder):
-                entry["apps"] = Array(folder.apps.prefix(4).map(\.bundleIdentifier))
-            case .minimizedWindow(let window):
-                entry["bundle"] = window.bundleIdentifier
-            default:
-                break
-            }
-            snapshotTiles.append(entry)
-        }
-        let snapshot: [String: Any] = [
-            "position": "\(position)",
-            "tile": [Int(effectiveTileSize), Int(tileHeight)],
-            "spacing": Int(effectiveTileSpacing),
-            "scale": layout.contentScale,
-            "placement": preferences.tileLabelPlacement.rawValue,
-            "fontSize": Double(String(format: "%.1f", preferences.tileLabelFontSize)) ?? 0,
-            "padding": [
-                "v": Double(layout.scaled(preferences.effectiveTileVerticalPadding)),
-                "icon": Double(layout.scaled(preferences.effectiveTileIconPadding)),
-            ],
-            // Sizing constants the inspector documents. Exported from the
-            // code that owns them so the doc cannot drift from reality.
-            // `fixed` are not user-configurable; the rest are preferences.
-            "metrics": [
-                "iconLabelGap": Double(TileLabelMetrics.spacing),
-                "sideInset": Double(TileLabelMetrics.labelSideInset),
-                "labelHeight": Double(TileLabelMetrics.labelHeight(fontSize: preferences.tileLabelFontSize)),
-                "labelRowHeight": Double(TileLabelMetrics.rowHeight(fontSize: preferences.tileLabelFontSize)),
-                "maxSidewaysLabelWidth": Double(TileLabelMetrics.maxSidewaysLabelWidth),
-                "folderChromeFraction": Double(TileLabelMetrics.folderChromeMarginFraction),
-                "chromeInsetFraction": Double(TileLayoutMetrics.chromeInsetFraction),
-                "chromeInset": Double(TileLayoutMetrics.chromeInset(tileSize: effectiveTileSize)),
-                "chromeInsetAppliesTo": "folder, trash, appFolder, widget, smartStack — app tiles get 0",
-                "mosaicScale": 0.36,
-                "cardHeightScale": 0.8,
-                "badgeScale": 0.8,
-                "indicatorThickness": 4,
-                "indicatorLength": 12,
-                "indicatorMinInset": 1,
-                "indicatorMinInward": 2,
-            ],
-            "tiles": snapshotTiles,
-        ]
-        let snapshotJSON: String = {
-            guard let data = try? JSONSerialization.data(withJSONObject: snapshot, options: [.sortedKeys]),
-                  let json = String(data: data, encoding: .utf8)
-            else { return "{}" }
-            return json
-        }()
-        TileGeometryService.shared.prune(keeping: Set(tiles.map(\.id)))
-        DockyDebugService.shared.logLayoutIfChanged(signature: signature, report: {
-            "dock layout (\(tiles.count) tiles):\n" + lines.joined(separator: "\n")
-        }, snapshotJSON: { snapshotJSON })
-    }
-
-    /// Frame to assign to the tile, computed from its magnified icon side.
-    /// Padding stays constant, matching Apple Dock's behavior where the
-    /// icon scales but the tile chrome around it remains thin.
-    private func magnifiedTileFrame(for tile: Tile, iconSize: CGFloat) -> CGSize {
-        guard iconSize > effectiveTileSize else {
-            return Self.size(
-                for: tile,
-                tileSize: effectiveTileSize,
-                tileHeight: tileHeight,
-                tileSpacing: effectiveTileSpacing,
-                position: position,
-                compactWidgets: layout.compactsWidgetsForOverflow
-            )
-        }
-        let magnifiedHeight = iconSize + (tileHeight - effectiveTileSize)
-        return Self.size(
-            for: tile,
-            tileSize: iconSize,
-            tileHeight: magnifiedHeight,
-            tileSpacing: effectiveTileSpacing,
+    private var tileSizing: TileSizing {
+        TileSizing(
+            restIconSize: effectiveTileSize,
+            restTileHeight: tileHeight,
+            spacing: effectiveTileSpacing,
             position: position,
             compactWidgets: layout.compactsWidgetsForOverflow
         )
@@ -2192,7 +1878,7 @@ struct TileContainerView: View {
     ) -> CGSize {
         let dividerExtent = tileSize * 0.5
 
-        let baseSize: CGSize = switch (position.isVertical, tile.content) {
+        return switch (position.isVertical, tile.content) {
         case (false, .divider):
             CGSize(width: dividerExtent, height: tileHeight)
         case (false, .app(let app)) where app.displayedWidget != nil:
@@ -2227,34 +1913,6 @@ struct TileContainerView: View {
             CGSize(width: tileHeight, height: spanExtent(for: effectiveWidgetSpan(stack.span, tileSize: tileSize, isVertical: true, compactWidgets: compactWidgets), baseTileSize: tileSize, tileSpacing: tileSpacing))
         case (true, _):
             CGSize(width: tileHeight, height: tileSize)
-        }
-        let growth = dockLabelGrowth(for: tile)
-        return CGSize(width: baseSize.width + growth.width, height: baseSize.height + growth.height)
-    }
-
-    /// Extra tile extent reserved for name labels. Above/below labels add
-    /// a uniform row to every tile (labeled or not) so icon, indicator,
-    /// and label rows stay aligned tile-to-tile. Sideways labels widen
-    /// only labeled tiles — heights stay uniform, so rows still align —
-    /// by exactly the slot `TileLabeledContent` renders into.
-    static func dockLabelGrowth(for tile: Tile) -> CGSize {
-        let preferences = DockyPreferences.shared
-        guard preferences.showsDockTileLabels else { return .zero }
-        switch preferences.tileLabelPlacement {
-        case .above, .below:
-            return CGSize(
-                width: 0,
-                height: TileLabelMetrics.rowHeight(fontSize: preferences.tileLabelFontSize)
-            )
-        case .leading, .trailing:
-            guard let text = TileLabelResolver.dockText(for: tile, preferences: preferences) else {
-                return .zero
-            }
-            return CGSize(
-                width: TileLabelMetrics.sidewaysSlot(text: text, fontSize: preferences.tileLabelFontSize)
-                    + TileLabelMetrics.spacing,
-                height: 0
-            )
         }
     }
 
@@ -2504,5 +2162,83 @@ private struct TileDragKeyMonitor: NSViewRepresentable {
         deinit {
             stop()
         }
+    }
+}
+
+/// Resting tile metrics, used to turn a magnified icon side into a frame.
+private struct TileSizing: Equatable {
+    let restIconSize: CGFloat
+    let restTileHeight: CGFloat
+    let spacing: CGFloat
+    let position: ResolvedDockWindowPosition
+    let compactWidgets: Bool
+
+    /// Padding stays constant while the icon grows, matching Apple's Dock
+    /// where the icon scales but the tile chrome around it stays thin.
+    func frame(for tile: Tile, iconSize: CGFloat) -> CGSize {
+        let isMagnified = iconSize > restIconSize
+        return TileContainerView.size(
+            for: tile,
+            tileSize: isMagnified ? iconSize : restIconSize,
+            tileHeight: isMagnified ? iconSize + (restTileHeight - restIconSize) : restTileHeight,
+            tileSpacing: spacing,
+            position: position,
+            compactWidgets: compactWidgets
+        )
+    }
+}
+
+/// One tile at its current magnified size. Reads only its own
+/// `TileMagnificationSlot`, so a pointer move re-renders just the tiles
+/// whose size changed instead of the whole dock.
+private struct MagnifiedTileSlot: View {
+    let tile: Tile
+    let isDocumentDropTarget: Bool
+    let isAppFolderDropTarget: Bool
+    let isTrashDropTarget: Bool
+    let sizing: TileSizing
+    let magnification: TileMagnificationSlot
+
+    var body: some View {
+        let iconSize = magnification.iconSize ?? sizing.restIconSize
+        let size = sizing.frame(for: tile, iconSize: iconSize)
+        // A flexible spacer's main-axis size is unbounded so the surrounding
+        // HStack/VStack distributes leftover chrome space to it. Its natural
+        // (`size`) extent acts as the minimum so the spacer is still visible
+        // when the dock is content-sized.
+        let isFlexible = tile.content == .flexibleSpacer
+        let isHorizontal = !sizing.position.isVertical
+        TileView(
+            tile: tile,
+            isDocumentDropTarget: isDocumentDropTarget,
+            isAppFolderDropTarget: isAppFolderDropTarget,
+            isTrashDropTarget: isTrashDropTarget,
+            renderedTileSize: iconSize
+        )
+            .frame(
+                minWidth: isFlexible && isHorizontal ? size.width : nil,
+                maxWidth: isFlexible && isHorizontal ? .infinity : nil,
+                minHeight: isFlexible && !isHorizontal ? size.height : nil,
+                maxHeight: isFlexible && !isHorizontal ? .infinity : nil
+            )
+            .frame(
+                width: isFlexible && isHorizontal ? nil : size.width,
+                height: isFlexible && !isHorizontal ? nil : size.height
+            )
+    }
+}
+
+/// Shifts the tile stack so the icon under the cursor stays put as its
+/// neighbors grow. Reading the offset here, not in the canvas, keeps a
+/// pointer move from rebuilding the tiles.
+private struct MagnificationAnchorOffset: ViewModifier {
+    let isVertical: Bool
+    let state: TileMagnificationState
+
+    func body(content: Content) -> some View {
+        content.offset(
+            x: isVertical ? 0 : state.anchorOffset,
+            y: isVertical ? state.anchorOffset : 0
+        )
     }
 }
