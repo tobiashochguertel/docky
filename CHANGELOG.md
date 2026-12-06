@@ -7,6 +7,24 @@ stays put between releases.
 
 ## [Unreleased]
 
+## [0.11.1-fork.1] - 2026-12-06
+
+Version base: upstream 0.9.8. Fork bump: patch (performance and observability).
+
+### Fixed
+
+- Settings → App Icons scrolling is smoother: row icons load at most four at
+  a time and the launch prefetch and the pane share one in-flight discovery
+  snapshot, so the same catalog is not normalized twice.
+
+### Changed
+
+- DockyLog timing for Spotlight candidate collection, normalization, service
+  snapshots and Settings row-icon loads, plus view-churn tracing on the pane.
+- Settings UI e2e tests cover open, search, scroll and a scrolling performance
+  baseline. UI automation is opt-in: `docky:test` runs unit + integration only;
+  `docky:test-ui` runs the GUI suite, which takes over pointer/focus.
+
 ## [0.11.0-fork.1] - 2026-12-06
 
 Version base: upstream 0.9.8. Fork bump: another `feat` (unified app
