@@ -10,7 +10,7 @@ docs/adrs/<index>-<title>/
 
 | ADR | Title | Status | Date |
 | --- | --- | --- | --- |
-| [0001](0001-unified-app-discovery-service/README.md) | Unified App Discovery Service | Proposed | 2026-12-06 |
+| [0001](0001-unified-app-discovery-service/README.md) | Unified App Discovery Service | Accepted | 2026-12-06 |
 
 ## Adding an ADR
 

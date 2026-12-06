@@ -1681,19 +1681,24 @@ final class TileStore: ObservableObject {
 
     @MainActor
     private static func installedApplications() -> [(bundleIdentifier: String, displayName: String)] {
-        // Spotlight scan, sandbox-safe; no read access required to
-        // `/Applications`, `/System/Applications`, or `~/Applications`.
+        // The discovery service prefetches the standard-root snapshot at
+        // launch. This synchronous accessor only reads the cache; it never
+        // starts a filesystem scan.
         let selfBundleID = Bundle.main.bundleIdentifier
-        return ApplicationBundleScanner.shared.installedApps
+        let apps = AppDiscoveryService.shared.cachedSnapshot(for: .standard)?.apps ?? []
+        if apps.isEmpty {
+            Task { _ = await AppDiscoveryService.shared.snapshot(for: .standard) }
+        }
+        return apps
             .filter { $0.bundleIdentifier != finderBundleID && $0.bundleIdentifier != selfBundleID }
             .map { (bundleIdentifier: $0.bundleIdentifier, displayName: $0.displayName) }
-        .sorted { lhs, rhs in
-            let comparison = lhs.displayName.localizedCaseInsensitiveCompare(rhs.displayName)
-            if comparison == .orderedSame {
-                return lhs.bundleIdentifier.localizedCaseInsensitiveCompare(rhs.bundleIdentifier) == .orderedAscending
+            .sorted { lhs, rhs in
+                let comparison = lhs.displayName.localizedCaseInsensitiveCompare(rhs.displayName)
+                if comparison == .orderedSame {
+                    return lhs.bundleIdentifier.localizedCaseInsensitiveCompare(rhs.bundleIdentifier) == .orderedAscending
+                }
+                return comparison == .orderedAscending
             }
-            return comparison == .orderedAscending
-        }
     }
 
     private static func installedApplicationBundleIdentifiers() -> [String] {

@@ -10,8 +10,12 @@ import UniformTypeIdentifiers
 struct AppIconsSettingsView: View {
     @Bindable private var preferences = DockyPreferences.shared
     @ObservedObject private var workspace = WorkspaceService.shared
+    @State private var appEntries: [AppIconSettingsEntry] = []
     @State private var otherApps: [AppIconSettingsEntry] = []
     @State private var otherAppsLoaded = false
+    @State private var themeIconURLs: [String: URL] = [:]
+    @State private var otherAppsSearch = ""
+    @State private var visibleOtherAppsCount = 50
 
     var body: some View {
         Form {
@@ -70,8 +74,11 @@ struct AppIconsSettingsView: View {
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(appEntries) { entry in
-                        AppIconOverrideRow(entry: entry)
-                            .padding(.vertical, 4)
+                        AppIconOverrideRow(
+                            entry: entry,
+                            themeIconURL: themeIconURLs[entry.bundleIdentifier]
+                        )
+                        .padding(.vertical, 4)
                     }
                 }
             }
@@ -89,57 +96,60 @@ struct AppIconsSettingsView: View {
                             .foregroundStyle(.secondary)
                     }
                 } else if otherApps.isEmpty {
-                    Text("No other apps found in /Applications, /System/Applications, or ~/Applications.")
+                    Text("No other apps found in the configured Spotlight roots.")
                         .foregroundStyle(.secondary)
                 } else {
-                    ForEach(otherApps) { entry in
-                        AppIconOverrideRow(entry: entry)
-                            .padding(.vertical, 4)
+                    TextField("Search apps", text: $otherAppsSearch)
+                        .textFieldStyle(.roundedBorder)
+                        .onChange(of: otherAppsSearch) { _, _ in
+                            visibleOtherAppsCount = 50
+                        }
+
+                    ForEach(visibleOtherApps) { entry in
+                        AppIconOverrideRow(
+                            entry: entry,
+                            themeIconURL: themeIconURLs[entry.bundleIdentifier]
+                        )
+                        .padding(.vertical, 4)
+                    }
+
+                    if filteredOtherApps.count > visibleOtherApps.count {
+                        Button("Show more (\(filteredOtherApps.count - visibleOtherApps.count) remaining)") {
+                            visibleOtherAppsCount += 50
+                        }
                     }
                 }
             }
         }
         .formStyle(.grouped)
         .task(id: dockBundleIDsSignature) {
+            appEntries = buildAppEntries()
+            themeIconURLs = buildThemeIconURLs()
             await refreshOtherApps()
         }
     }
 
     /// Stable string fingerprint of every bundle id already shown in
     /// the Overrides section. When the dock's app set changes (pin,
-    /// launch, drag) this re-fires `refreshOtherApps()` so a freshly
-    /// pinned app moves out of "Other Apps" without a restart.
+    /// launch, drag) this re-fires the catalog load so a freshly pinned
+    /// app moves out of "Other Apps" without a restart.
     private var dockBundleIDsSignature: String {
-        appEntries.map(\.bundleIdentifier).sorted().joined(separator: ",")
-    }
+        var bundleIdentifiers: Set<String> = ["com.apple.finder"]
+        bundleIdentifiers.formUnion(workspace.runningApps.map(\.bundleIdentifier))
+        bundleIdentifiers.formUnion(preferences.appIconOverrides.map(\.bundleIdentifier))
+        bundleIdentifiers.formUnion(preferences.widgetPlacements.map(\.ownerBundleIdentifier))
 
-    /// Walks `/Applications`, `/System/Applications`, `~/Applications`
-    /// (top level + one subfolder deep) off the main actor, then
-    /// rebuilds `otherApps` with everything that isn't already in
-    /// `appEntries`. Bundle ids are deduped; the first occurrence
-    /// across roots wins (matching `LaunchpadOverlayService`).
-    private func refreshOtherApps() async {
-        let excluded = Set(appEntries.map(\.bundleIdentifier))
-        // Spotlight scanner is `@MainActor`; the underlying query is
-        // already async on launchd's own queue so we don't need a
-        // `Task.detached` to keep the UI responsive.
-        let scanned: [AppIconSettingsEntry] = AppIconsInstalledAppScanner.scan()
-
-        let filtered = scanned
-            .filter { !excluded.contains($0.bundleIdentifier) }
-            .sorted { lhs, rhs in
-                let comparison = lhs.displayName.localizedCaseInsensitiveCompare(rhs.displayName)
-                if comparison == .orderedSame {
-                    return lhs.bundleIdentifier.localizedCaseInsensitiveCompare(rhs.bundleIdentifier) == .orderedAscending
-                }
-                return comparison == .orderedAscending
+        for item in preferences.pinnedItems {
+            if let bundleIdentifier = item.bundleIdentifier {
+                bundleIdentifiers.insert(bundleIdentifier)
             }
+            bundleIdentifiers.formUnion(item.folderBundleIdentifiers)
+        }
 
-        otherApps = filtered
-        otherAppsLoaded = true
+        return bundleIdentifiers.sorted().joined(separator: ",")
     }
 
-    private var appEntries: [AppIconSettingsEntry] {
+    private func buildAppEntries() -> [AppIconSettingsEntry] {
         var bundleIdentifiers: Set<String> = ["com.apple.finder"]
         bundleIdentifiers.formUnion(workspace.runningApps.map(\.bundleIdentifier))
         bundleIdentifiers.formUnion(preferences.appIconOverrides.map(\.bundleIdentifier))
@@ -175,6 +185,48 @@ struct AppIconsSettingsView: View {
         }
     }
 
+    /// Resolves the active theme's per-app icon URLs once instead of on
+    /// every row body evaluation.
+    private func buildThemeIconURLs() -> [String: URL] {
+        var result: [String: URL] = [:]
+        for bundleIdentifier in ThemeManager.shared.activeAppIconBundleIDs() {
+            if let url = ThemeManager.shared.activeAppIconURL(forBundleIdentifier: bundleIdentifier) {
+                result[bundleIdentifier] = url
+            }
+        }
+        return result
+    }
+
+    /// Asks the discovery service for the standard-root snapshot and keeps
+    /// everything that isn't already in the Overrides section.
+    private func refreshOtherApps() async {
+        let excluded = Set(appEntries.map(\.bundleIdentifier))
+        let snapshot = await AppDiscoveryService.shared.snapshot(for: .standard)
+        otherApps = snapshot.apps
+            .filter { !excluded.contains($0.bundleIdentifier) }
+            .map { app in
+                AppIconSettingsEntry(
+                    bundleIdentifier: app.bundleIdentifier,
+                    displayName: app.displayName,
+                    subtitle: app.bundleIdentifier
+                )
+            }
+        otherAppsLoaded = true
+    }
+
+    private var filteredOtherApps: [AppIconSettingsEntry] {
+        let query = otherAppsSearch.trimmingCharacters(in: .whitespacesAndNewlines).localizedLowercase
+        guard !query.isEmpty else { return otherApps }
+        return otherApps.filter {
+            $0.displayName.localizedLowercase.contains(query)
+                || $0.bundleIdentifier.localizedLowercase.contains(query)
+        }
+    }
+
+    private var visibleOtherApps: [AppIconSettingsEntry] {
+        Array(filteredOtherApps.prefix(visibleOtherAppsCount))
+    }
+
     private var folderEntries: [FolderIconSettingsEntry] {
         var seenPaths: Set<String> = []
         var entries: [FolderIconSettingsEntry] = []
@@ -205,13 +257,15 @@ struct AppIconsSettingsView: View {
 
 private struct AppIconOverrideRow: View {
     let entry: AppIconSettingsEntry
+    var themeIconURL: URL? = nil
 
     @Bindable private var preferences = DockyPreferences.shared
+    @State private var previewImage: NSImage?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center, spacing: 12) {
-                Image(nsImage: previewImage)
+                Image(nsImage: previewImage ?? placeholderIcon)
                     .resizable()
                     .aspectRatio(contentMode: .fit)
                     .frame(width: 36, height: 36)
@@ -261,13 +315,9 @@ private struct AppIconOverrideRow: View {
                 paddingSlider
             }
         }
-    }
-
-    /// Theme-supplied icon for this app, if the active theme ships
-    /// one. `nil` when no theme is active or the theme doesn't have
-    /// an `assets/<bundle-id>.<png|jpg|jpeg>` file.
-    private var themeIconURL: URL? {
-        ThemeManager.shared.activeAppIconURL(forBundleIdentifier: entry.bundleIdentifier)
+        .task(id: entry.bundleIdentifier) {
+            previewImage = await loadPreviewImage()
+        }
     }
 
     /// Per-icon padding slider, shown only when an override is set. The
@@ -315,21 +365,25 @@ private struct AppIconOverrideRow: View {
         return URL(fileURLWithPath: iconPath).lastPathComponent
     }
 
+    private var placeholderIcon: NSImage {
+        NSImage(systemSymbolName: "app.fill", accessibilityDescription: nil) ?? NSImage()
+    }
+
     /// Mirrors what the dock actually renders: user override → active
-    /// theme icon → system icon. Reading via
-    /// `effectiveAppIconOverrideURL` keeps this in lockstep with the
-    /// tile views so the settings preview never disagrees with the
-    /// running dock. System-icon fallback is fetched on demand from
-    /// the cache so the Others section doesn't pay for 200+ icon
-    /// loads up front.
-    private var previewImage: NSImage {
-        if let effectiveURL = preferences.effectiveAppIconOverrideURL(
+    /// theme icon → system icon. The system icon load is asynchronous so
+    /// opening the pane never blocks on LaunchServices for hundreds of rows.
+    private func loadPreviewImage() async -> NSImage {
+        if let overrideURL = preferences.appIconOverride(
             forBundleIdentifier: entry.bundleIdentifier
-        ), let image = IconCacheService.shared.image(forImageFileURL: effectiveURL) {
+        )?.effectiveIconURL,
+           let image = IconCacheService.shared.image(forImageFileURL: overrideURL) {
             return image
         }
-
-        return IconCacheService.shared.icon(forBundleIdentifier: entry.bundleIdentifier)
+        if let themeIconURL,
+           let image = IconCacheService.shared.image(forImageFileURL: themeIconURL) {
+            return image
+        }
+        return await IconCacheService.shared.loadIconAsync(forBundleIdentifier: entry.bundleIdentifier)
     }
 
     private func chooseOverrideImage() {
@@ -354,31 +408,6 @@ private struct AppIconSettingsEntry: Identifiable, Sendable {
     let subtitle: String
 
     var id: String { bundleIdentifier }
-}
-
-/// Off-main scanner that walks the standard application directories
-/// and returns one `AppIconSettingsEntry` per discovered `.app`.
-/// Bundle ids are deduped (first occurrence wins). Skips Docky
-/// itself so users can't accidentally override the running app's
-/// own icon. Icons are *not* loaded here — preview rows fetch them
-/// lazily from `IconCacheService` so a 200-app scan stays cheap.
-///
-/// Backed by `ApplicationBundleScanner` (Spotlight) so the scan is
-/// sandbox-safe and doesn't depend on read access to `/Applications`.
-@MainActor
-private enum AppIconsInstalledAppScanner {
-    static func scan() -> [AppIconSettingsEntry] {
-        let selfBundleIdentifier = Bundle.main.bundleIdentifier
-        return ApplicationBundleScanner.shared.installedApps
-            .filter { $0.bundleIdentifier != selfBundleIdentifier }
-            .map { app in
-                AppIconSettingsEntry(
-                    bundleIdentifier: app.bundleIdentifier,
-                    displayName: app.displayName,
-                    subtitle: app.bundleIdentifier
-                )
-            }
-    }
 }
 
 private struct TrashIconOverrideRow: View {

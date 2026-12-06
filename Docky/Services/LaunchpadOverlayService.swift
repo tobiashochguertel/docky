@@ -163,10 +163,12 @@ final class LaunchpadOverlayService: ObservableObject {
         }
 
         if entries.isEmpty {
-            // Run a synchronous scan so the overlay has something to
-            // render on first present; async rescans then keep it
-            // fresh as the user installs / uninstalls apps.
-            applyScan(Self.scanApplications())
+            // Kick off the async catalog load; rescans keep it fresh
+            // as the user installs / uninstalls apps.
+            Task { [weak self] in
+                let scan = await Self.scanApplications()
+                self?.applyScan(scan)
+            }
         }
         isPresented = true
     }
@@ -279,14 +281,16 @@ final class LaunchpadOverlayService: ObservableObject {
     }
 
     private func performRescan() {
-        let scan = Self.scanApplications()
-        // Warm icon cache off the main thread (the icon service is
-        // thread-safe; the actual NSImage materializes on first read).
-        for app in scan.appsByBundleID.values {
-            _ = IconCacheService.shared.icon(forBundleIdentifier: app.bundleIdentifier)
-        }
-        DispatchQueue.main.async { [weak self] in
-            self?.applyScan(scan)
+        Task { [weak self] in
+            let scan = await Self.scanApplications()
+            // Warm icon cache off the main thread (the icon service is
+            // thread-safe; the actual NSImage materializes on first read).
+            for app in scan.appsByBundleID.values {
+                _ = IconCacheService.shared.icon(forBundleIdentifier: app.bundleIdentifier)
+            }
+            await MainActor.run {
+                self?.applyScan(scan)
+            }
         }
     }
 
@@ -336,7 +340,7 @@ final class LaunchpadOverlayService: ObservableObject {
             _ = LaunchpadLayoutService.shared.layout
             _ = self
         } onChange: { [weak self] in
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
                 guard let self else { return }
                 self.recomputeEntries()
                 self.observeLayoutChanges()
@@ -391,156 +395,62 @@ final class LaunchpadOverlayService: ObservableObject {
     /// seed for virtual folders. Duplicates across roots are
     /// deduped by bundle id.
     ///
-    /// Backed by Spotlight (`ApplicationBundleScanner`) so the scan
-    /// works inside the App Store sandbox without read access to
-    /// `/Applications` etc. Groups are derived from each app's
-    /// containing directory: apps in a canonical root (`/Applications`,
-    /// `/System/Applications`, `~/Applications`) are top-level;
-    /// anything one level deeper (like `/Applications/Utilities`)
-    /// gets grouped under its enclosing folder's name.
+    /// Backed by `AppDiscoveryService`, which uses Spotlight as the only
+    /// candidate source. Groups are derived from each app's containing
+    /// directory: apps in a canonical root (`/Applications`,
+    /// `/System/Applications`, `~/Applications`) are top-level; anything
+    /// one level deeper (like `/Applications/Utilities`) gets grouped
+    /// under its enclosing folder's name.
     @MainActor
-    private static func scanApplications() -> LaunchpadScan {
-        let canonicalRoots: Set<String> = Set(applicationDirectories.map { $0.standardizedFileURL.path })
+    private static func scanApplications() async -> LaunchpadScan {
+        let configuration = AppDiscoveryService.shared.currentConfiguration
+        let canonicalRoots = Set(configuration.standardRoots.map { $0.standardizedFileURL.path })
 
-        var seenBundleIDs = Set<String>()
+        var policy = AppDiscoveryPolicy.standard
+        policy.requestedProperties = AppMetadataProperty.standardSet.union([.createdAt, .modifiedAt, .lastUsedAt])
+        if let selfBundleID = Bundle.main.bundleIdentifier {
+            policy.excludedBundleIdentifiers.insert(selfBundleID)
+        }
+
+        let snapshot = await AppDiscoveryService.shared.snapshot(for: policy)
         var appsByBundleID: [String: AppTile] = [:]
         var datesByBundleID: [String: LaunchpadAppDates] = [:]
         var topLevelApps: [AppTile] = []
-        var manualGroups: [LaunchpadScan.SeedGroup] = []
         var groupedBundleIDsByDirectory: [URL: [String]] = [:]
         var groupOrder: [URL] = []
 
-        #if APP_STORE_SANDBOX
-        for discovered in ApplicationBundleScanner.shared.installedApps {
-            guard let appTile = makeAppTile(from: discovered.url),
-                  seenBundleIDs.insert(appTile.bundleIdentifier).inserted else { continue }
-            // Self-skip is handled by the scanner / makeAppTile.
-            appsByBundleID[appTile.bundleIdentifier] = appTile
-            datesByBundleID[appTile.bundleIdentifier] = appDates(for: discovered.url)
+        for app in snapshot.apps {
+            let appTile = AppTile(bundleIdentifier: app.bundleIdentifier, displayName: app.displayName)
+            appsByBundleID[app.bundleIdentifier] = appTile
+            datesByBundleID[app.bundleIdentifier] = LaunchpadAppDates(
+                created: app.createdAt ?? .distantPast,
+                modified: app.modifiedAt ?? .distantPast
+            )
 
-            let containing = discovered.containingDirectory?.standardizedFileURL
+            let containing = app.containingDirectory?.standardizedFileURL
             if let containing, !canonicalRoots.contains(containing.path) {
                 if groupedBundleIDsByDirectory[containing] == nil {
                     groupOrder.append(containing)
                     groupedBundleIDsByDirectory[containing] = []
                 }
-                groupedBundleIDsByDirectory[containing]?.append(appTile.bundleIdentifier)
+                groupedBundleIDsByDirectory[containing]?.append(app.bundleIdentifier)
             } else {
                 topLevelApps.append(appTile)
             }
         }
 
-        let resolvedGroups: [LaunchpadScan.SeedGroup] = groupOrder.map { url in
+        let groups = groupOrder.map { url in
             LaunchpadScan.SeedGroup(
                 name: FileManager.default.displayName(atPath: url.path),
                 bundleIDs: groupedBundleIDsByDirectory[url] ?? []
             )
         }
-        #else
-        for directory in applicationDirectories {
-            // Don't pass `.skipsHiddenFiles`: macOS flags Cryptex app
-            // symlinks (e.g. /Applications/Safari.app -> the Cryptexes
-            // volume) as hidden, which would silently drop them. We skip
-            // true dot-prefixed entries by name instead.
-            guard let topLevel = try? FileManager.default.contentsOfDirectory(
-                at: directory,
-                includingPropertiesForKeys: [.isDirectoryKey],
-                options: []
-            ) else { continue }
-
-            for url in topLevel {
-                if url.lastPathComponent.hasPrefix(".") { continue }
-
-                if url.pathExtension == "app" {
-                    if let appTile = makeAppTile(from: url),
-                       seenBundleIDs.insert(appTile.bundleIdentifier).inserted {
-                        appsByBundleID[appTile.bundleIdentifier] = appTile
-                        datesByBundleID[appTile.bundleIdentifier] = appDates(for: url)
-                        topLevelApps.append(appTile)
-                    }
-                    continue
-                }
-
-                let isDirectory = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
-                guard isDirectory else { continue }
-
-                let nestedApps = scanSubfolderApps(
-                    in: url,
-                    seenBundleIDs: &seenBundleIDs,
-                    datesByBundleID: &datesByBundleID
-                )
-                guard !nestedApps.isEmpty else { continue }
-
-                for app in nestedApps {
-                    appsByBundleID[app.bundleIdentifier] = app
-                }
-
-                manualGroups.append(LaunchpadScan.SeedGroup(
-                    name: FileManager.default.displayName(atPath: url.path),
-                    bundleIDs: nestedApps.map(\.bundleIdentifier)
-                ))
-            }
-        }
-
-        let resolvedGroups = manualGroups
-        #endif
 
         return LaunchpadScan(
             appsByBundleID: appsByBundleID,
             datesByBundleID: datesByBundleID,
             topLevelApps: topLevelApps,
-            fsGroups: resolvedGroups
-        )
-    }
-
-    private static func scanSubfolderApps(
-        in folderURL: URL,
-        seenBundleIDs: inout Set<String>,
-        datesByBundleID: inout [String: LaunchpadAppDates]
-    ) -> [AppTile] {
-        // See `scanApplications`: omit `.skipsHiddenFiles` so hidden
-        // Cryptex app symlinks survive; dot-prefixed entries are
-        // filtered by name below.
-        guard let enumerator = FileManager.default.enumerator(
-            at: folderURL,
-            includingPropertiesForKeys: nil,
-            options: [.skipsPackageDescendants]
-        ) else {
-            return []
-        }
-
-        var apps: [AppTile] = []
-        for case let url as URL in enumerator {
-            guard !url.lastPathComponent.hasPrefix("."),
-                  url.pathExtension == "app",
-                  let app = makeAppTile(from: url),
-                  seenBundleIDs.insert(app.bundleIdentifier).inserted else { continue }
-            datesByBundleID[app.bundleIdentifier] = appDates(for: url)
-            apps.append(app)
-        }
-        apps.sort { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending }
-        return apps
-    }
-
-    private static func makeAppTile(from url: URL) -> AppTile? {
-        guard let bundleIdentifier = Bundle(url: url)?.bundleIdentifier,
-              !bundleIdentifier.isEmpty,
-              bundleIdentifier != Bundle.main.bundleIdentifier else {
-            return nil
-        }
-        let displayName = FileManager.default.displayName(atPath: url.path)
-        return AppTile(bundleIdentifier: bundleIdentifier, displayName: displayName)
-    }
-
-    /// Reads the bundle's creation and content-modification dates. Both
-    /// fall back to `.distantPast` when unavailable so date-sorts keep a
-    /// stable, deterministic position for apps the filesystem won't
-    /// report on.
-    private static func appDates(for url: URL) -> LaunchpadAppDates {
-        let values = try? url.resourceValues(forKeys: [.creationDateKey, .contentModificationDateKey])
-        return LaunchpadAppDates(
-            created: values?.creationDate ?? .distantPast,
-            modified: values?.contentModificationDate ?? .distantPast
+            fsGroups: groups
         )
     }
 

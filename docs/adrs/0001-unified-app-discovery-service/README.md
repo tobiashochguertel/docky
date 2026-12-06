@@ -2,8 +2,9 @@
 
 | Field | Value |
 | ----- | ----- |
-| Status | **Proposed — review before implementation** |
+| Status | **Accepted** |
 | Date | 2026-12-06 |
+| Implementation | `feat/app-discovery-service` |
 | Decision owner | Tobias Hochgürtel |
 | Scope | Settings → App Icons, Tile Store, Launchpad, app discovery configuration |
 | Supersedes | none |
@@ -779,3 +780,21 @@ plantuml-render render assets/*.puml -t svg
 The C4 linter’s parser does not support `Container` inside `Node`; the deployment diagram renders
 correctly but is not linted by the C4 linter. The sequence diagram is plain PlantUML (not a C4
 diagram) and is not linted by the C4 rules.
+
+## 13. Implementation notes
+
+Implemented on `feat/app-discovery-service`:
+
+- `SpotlightAppScanner` — the only candidate source; `NSMetadataQuery` over configured roots.
+- `AppDiscoveryService` — policy cache, configuration, update stream and prefetch.
+- `AppMetadataResolver` + `MetadataStrategyRegistry` + `SpotlightMetadataStrategy`,
+  `BundleMetadataStrategy`, `ResourceMetadataStrategy`, `PathDerivedStrategy`,
+  `SandboxMetadataStrategy`.
+- `AppCandidateNormalizer` — canonical paths, depth/root filters, dedupe, user-facing filter.
+- Settings → App Icons — asynchronous row icons, 50-row pagination with search, cached
+  `appEntries`, precomputed theme-icon map.
+- Tile Store, Launchpad and `AppDelegate` switched to the service; `ApplicationBundleScanner`
+  removed.
+
+Validation at the time of writing: 73 tests passed (including a live Spotlight discovery test),
+Developer ID and MAS builds passed, and `scripts/check-mas-clean.sh` passed.

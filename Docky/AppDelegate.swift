@@ -80,7 +80,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         #endif
         // Kick off Spotlight-backed app discovery so subsequent
         // settings panes / Launchpad reads have data immediately.
-        ApplicationBundleScanner.shared.startIfNeeded()
+        AppDiscoveryService.shared.start()
         AppUpdateService.shared.checkForUpdatesInBackground()
         WindowReservationService.shared.start()
         AutoQuitService.shared.start()
