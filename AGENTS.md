@@ -101,9 +101,11 @@ New MAS work should start from `main`; use `feat/mas-sandbox` only as a referenc
 - Base: upstream `MARKETING_VERSION` (currently `0.9.8`).
 - Fork bump: Conventional Commits since the last sync — breaking → major,
   `feat` → minor, `fix`/`perf` → patch. The 2026-12-06 sync adds 39 `feat`
-  commits and no breaking changes, so the fork version is `0.10.0`.
-- Developer ID builds use `<version>-fork.<n>` (currently `0.10.0-fork.1`);
-  the App Store target stays numeric (`0.10.0`).
+  commits and no breaking changes, so the fork version was `0.10.0`. The
+  app discovery service adds another `feat`, so the current version is
+  `0.11.0`.
+- Developer ID builds use `<version>-fork.<n>` (currently `0.11.0-fork.1`);
+  the App Store target stays numeric (`0.11.0`).
 - `MARKETING_VERSION` lives in the Xcode project. Set it on the `Docky`,
   `DockyDockWatchdog` and `Docky (App Store)` targets; `CFBundleVersion` is
   auto-bumped to a `YYYYMMDDhhmm` timestamp by the Release build phase.

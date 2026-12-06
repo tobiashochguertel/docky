@@ -7,6 +7,26 @@ stays put between releases.
 
 ## [Unreleased]
 
+## [0.11.0-fork.1] - 2026-12-06
+
+Version base: upstream 0.9.8. Fork bump: another `feat` (unified app
+discovery) → 0.11.0, plus the `-fork.1` release marker for the Developer ID
+build. The App Store target stays numeric (`0.11.0`).
+
+### Fixed
+
+- Settings → App Icons no longer blocks when opened: row icons load
+  asynchronously, the “Other Apps” list shows 50 rows with search and
+  “Show more”, app entries are cached, and theme icon URLs are resolved once.
+
+### Changed
+
+- Installed-app discovery now uses one Spotlight-backed `AppDiscoveryService`
+  with per-property metadata strategies (`Spotlight`, `Bundle`, `Resource`,
+  `Path`, `Sandbox`). The manual directory scanners and the Launchpad
+  `#if APP_STORE_SANDBOX` split are removed. Configuration narrows the
+  Spotlight query roots; unindexed paths are not discovered.
+
 ## [0.10.0-fork.1] - 2026-12-06
 
 Version base: upstream 0.9.8. Fork bump: minor (39 `feat` commits, no
