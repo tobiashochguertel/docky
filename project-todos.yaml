@@ -1495,7 +1495,7 @@ todos:
   - id: verify-upstream-merge-full-suite
     title: Verify full Docky test suite after the real upstream merge
     description: Run `mise run docky:test` on main after the pending system authentication prompt is cleared. The 2026-12-06 merge passed the unit suite (57 tests) and a signed build, but the real-system integration suite and the UI suite could not launch their helper/app while a SecurityAgent authentication dialog was pending. Confirm both suites pass, or diagnose any real regression.
-    status: todo
+    status: done
     priority: medium
     tags:
       - upstream
@@ -1504,6 +1504,10 @@ todos:
     created:
       date: '2026-12-06'
       time: 01:02:44
+      timezone: +01:00
+    updated:
+      date: '2026-12-06'
+      time: 12:32:16
       timezone: +01:00
   - id: integrate-mas-sandbox-infrastructure
     title: Integrate MAS sandbox infrastructure

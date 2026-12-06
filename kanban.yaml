@@ -12,7 +12,6 @@ board:
         - evaluate-all-displays-dock-mode
         - verify-widget-text-size-visual-matrix
         - audit-external-widgets-in-text-size-preview
-        - verify-upstream-merge-full-suite
     - name: next
       todos: []
       wip_limit: 4
@@ -56,5 +55,6 @@ board:
         - integrate-widget-text-size-setting
         - evaluate-pr-134-separable-features
         - integrate-mas-sandbox-infrastructure
+        - verify-upstream-merge-full-suite
       started: true
       finished: true
