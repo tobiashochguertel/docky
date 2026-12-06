@@ -10,6 +10,7 @@
 
 import CryptoKit
 import Foundation
+import ZIPFoundation
 
 struct MarketplaceWidget: Decodable, Identifiable, Equatable {
     let identifier: String
@@ -114,14 +115,25 @@ final class MarketplaceClient {
     }
 
     private static func clearExtendedAttributes(at url: URL) {
+        #if !APP_STORE_SANDBOX
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/xattr")
         process.arguments = ["-cr", url.path]
         try? process.run()
         process.waitUntilExit()
+        #endif
     }
 
     private func unzip(_ archive: URL, into directory: URL) throws {
+        #if APP_STORE_SANDBOX
+        // ditto is not available in the sandbox; ZIPFoundation extracts
+        // the same archives without a subprocess.
+        do {
+            try FileManager.default.unzipItem(at: archive, to: directory)
+        } catch {
+            throw MarketplaceError.unzipFailed(-1)
+        }
+        #else
         // Use ditto rather than /usr/bin/unzip: ditto handles macOS
         // resource forks / extended attributes correctly and doesn't
         // propagate the download's quarantine attribute onto every
@@ -134,6 +146,7 @@ final class MarketplaceClient {
         if process.terminationStatus != 0 {
             throw MarketplaceError.unzipFailed(Int(process.terminationStatus))
         }
+        #endif
     }
 
     private static func findBundle(in directory: URL) throws -> URL? {

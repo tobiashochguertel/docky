@@ -111,11 +111,13 @@ final class ExternalWidgetLoader {
     }
 
     private static func clearExtendedAttributes(at url: URL) {
+        #if !APP_STORE_SANDBOX
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/xattr")
         process.arguments = ["-cr", url.path]
         try? process.run()
         process.waitUntilExit()
+        #endif
     }
 
     /// Removes a `*.dockywidget` bundle from disk. The in-memory plugin
