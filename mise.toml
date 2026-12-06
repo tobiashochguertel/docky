@@ -6,6 +6,34 @@ run = "uv run --script scripts/docky.py build"
 description = "Build Docky (Release) and re-sign with the stable Developer ID"
 run = "uv run --script scripts/docky.py build --config Release"
 
+[tasks."docky:build-mas"]
+description = "Build the App Store (sandboxed) variant (Debug)"
+run = "xcodebuild build -project Docky.xcodeproj -scheme 'Docky (App Store)' -configuration Debug -destination 'platform=macOS' -derivedDataPath build/dd-mas CODE_SIGNING_ALLOWED=${MAS_CODE_SIGNING_ALLOWED:-NO}"
+
+[tasks."docky:build-mas-release"]
+description = "Build the App Store (sandboxed) variant (Release)"
+run = "xcodebuild build -project Docky.xcodeproj -scheme 'Docky (App Store)' -configuration Release -destination 'platform=macOS' -derivedDataPath build/dd-mas-release CODE_SIGNING_ALLOWED=${MAS_CODE_SIGNING_ALLOWED:-NO}"
+
+[tasks."docky:build-mas-signed"]
+description = "Build the signed App Store variant (set MAS_CODE_SIGN_IDENTITY and MAS_PROVISIONING_PROFILE_SPECIFIER)"
+run = "xcodebuild build -project Docky.xcodeproj -scheme 'Docky (App Store)' -configuration Release -destination 'platform=macOS' -derivedDataPath build/dd-mas-signed CODE_SIGN_IDENTITY=\"$MAS_CODE_SIGN_IDENTITY\" PROVISIONING_PROFILE_SPECIFIER=\"$MAS_PROVISIONING_PROFILE_SPECIFIER\""
+
+[tasks."docky:build-helper"]
+description = "Build the Developer ID helper (Debug)"
+run = "xcodebuild build -project Docky.xcodeproj -scheme 'Docky Helper' -configuration Debug -destination 'platform=macOS' -derivedDataPath build/dd-helper CODE_SIGNING_ALLOWED=${HELPER_CODE_SIGNING_ALLOWED:-NO}"
+
+[tasks."docky:check-mas"]
+description = "Check the sandboxed build path for ungated private APIs"
+run = "./scripts/check-mas-clean.sh"
+
+[tasks."docky:verify-mas"]
+description = "Check the sandbox surface and build the App Store + Helper targets"
+run = [
+  "mise run docky:check-mas",
+  "mise run docky:build-mas",
+  "mise run docky:build-helper",
+]
+
 [tasks."docky:deploy"]
 description = "Install the local Debug build to /Applications and relaunch"
 run = "uv run --script scripts/docky.py deploy"
