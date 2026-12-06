@@ -12,6 +12,13 @@ board:
         - evaluate-all-displays-dock-mode
         - verify-widget-text-size-visual-matrix
         - audit-external-widgets-in-text-size-preview
+        - discovery-merge-changed-metadata-items
+        - discovery-coalesce-query-notifications
+        - discovery-stop-reading-unused-kind-attribute
+        - discovery-share-catalog-between-policies
+        - discovery-show-cached-catalog-before-first-result
+        - ui-tests-run-in-isolated-vm
+        - investigate-ax-window-enumeration-stall
     - name: next
       todos: []
       wip_limit: 4

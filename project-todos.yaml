@@ -1525,3 +1525,240 @@ todos:
       date: '2026-12-06'
       time: 03:00:38
       timezone: +01:00
+  - id: discovery-merge-changed-metadata-items
+    title: Rescan only the apps that changed in a Spotlight update
+    description:
+      short: |
+        Every Spotlight query notification re-reads metadata for all ~626 app
+        bundles instead of only the items the notification reports as added,
+        changed or removed.
+      long: |
+        `SpotlightAppScanner.collectResults()` currently maps `query.results`
+        in full. Measured on the Release build, one pass costs 1.3-2 s for 626
+        apps and reached 13 s while the system was loaded, even when the pass
+        that followed it reported the same result set.
+
+        NSMetadataQuery delivers the changed item references in the update
+        notification's userInfo. The expected outcome is that an update costs
+        time proportional to the number of added, changed and removed apps,
+        not to the size of the whole catalog, and that the published candidate
+        list remains identical to what a full re-read would produce.
+      bullets:
+        - "Cost: 1.3-2 s per notification, 13 s under load"
+        - "Want: only changed items are re-read"
+        - "Want: unchanged apps keep their already-read metadata"
+        - "Want: same candidate list as a full re-read"
+    status: todo
+    priority: high
+    tags: [performance, discovery, spotlight, settings]
+    created:
+      date: "2026-12-06"
+      time: "22:04:35"
+      timezone: "+01:00"
+    related_files:
+      - Docky/Services/SpotlightAppScanner.swift
+    comments:
+      - date:
+          date: "2026-12-06"
+          time: "22:04:35"
+          timezone: "+01:00"
+        text: |
+          Measured while investigating the Settings → App Icons slowness. The
+          main-thread stall was fixed separately; this is the remaining CPU cost.
+  - id: discovery-coalesce-query-notifications
+    title: Coalesce back-to-back Spotlight query notifications
+    description:
+      short: |
+        At launch the scanner performs two full collections within milliseconds
+        of each other because the initial gather and the first update both
+        trigger a pass.
+      long: |
+        Observed in the Release log: the first collection completed at
+        20:58:10.303 and a second at 20:58:10.314, each reading all 626 items.
+        The second pass correctly reports "(unchanged)" but still pays the full
+        attribute-read cost.
+
+        The expected outcome is one collection per burst of notifications: a
+        notification that arrives while a pass is running, or immediately after
+        it, is folded into that pass (or dropped when it carries no new items)
+        instead of starting another full read.
+      bullets:
+        - "Cost: two full scans at every launch, ~2-4 s of background CPU"
+        - "Want: one scan per notification burst"
+        - "Want: a trailing notification is not silently lost"
+    status: todo
+    priority: high
+    tags: [performance, discovery, spotlight]
+    created:
+      date: "2026-12-06"
+      time: "22:04:35"
+      timezone: "+01:00"
+    related_files:
+      - Docky/Services/SpotlightAppScanner.swift
+  - id: discovery-stop-reading-unused-kind-attribute
+    title: Stop reading the unused kMDItemKind attribute per app
+    description:
+      short: |
+        `SpotlightAppScanner` reads `kMDItemKind` for every candidate and stores
+        it as `SpotlightAppCandidate.kind`, but no normalizer, strategy or view
+        consumes it.
+      long: |
+        Each candidate costs seven metadata lookups. `kind` is one of them, so
+        removing it reduces the per-app cost of every collection pass by roughly
+        one seventh for no behavioural loss.
+
+        The expected outcome is either that the field and its read are deleted,
+        or that a consumer is named and the read is kept deliberately.
+      bullets:
+        - "Cost: one of seven metadata lookups per app"
+        - "Want: no metadata read without a consumer"
+    status: todo
+    priority: medium
+    tags: [performance, discovery, spotlight, cleanup]
+    created:
+      date: "2026-12-06"
+      time: "22:04:35"
+      timezone: "+01:00"
+    related_files:
+      - Docky/Services/SpotlightAppScanner.swift
+      - Docky/Services/AppDiscoveryModels.swift
+  - id: discovery-share-catalog-between-policies
+    title: Avoid normalizing the same catalog twice for different policies
+    description:
+      short: |
+        At launch two policies normalize all 626 candidates independently: the
+        dock and Settings policy (5 requested properties) and the Launchpad
+        policy (8 properties plus Docky's own bundle id excluded).
+      long: |
+        The Release log shows two `normalize` passes and two `snapshot
+        standardRoots` entries finishing 25 ms apart, at ~0.6 s each
+        (`props=5` and `props=8`, 488 vs 487 apps). The two policies differ only
+        by three date properties and the self-bundle exclusion, but each pays
+        the full read-and-dedupe cost and both are triggered at launch.
+
+        The expected outcome is a shared base catalog that is normalized once,
+        with the extra properties and exclusions applied on top, or a
+        documented reason why the two passes must stay independent.
+      bullets:
+        - "Cost: ~0.6 s extra at launch, duplicated bundle and resource reads"
+        - "Want: one normalization per launch for the same roots"
+        - "Want: Launchpad still gets its dates and self-exclusion"
+    status: todo
+    priority: medium
+    tags: [performance, discovery, settings, launchpad]
+    created:
+      date: "2026-12-06"
+      time: "22:04:35"
+      timezone: "+01:00"
+    related_files:
+      - Docky/Services/AppDiscoveryService.swift
+      - Docky/Services/LaunchpadOverlayService.swift
+  - id: discovery-show-cached-catalog-before-first-result
+    title: Show the last known app catalog before the first Spotlight result
+    description:
+      short: |
+        When the Spotlight index is cold the first gathering can take tens of
+        seconds, and Settings → App Icons ("Other apps") and the Launchpad wait
+        for it with nothing usable to show.
+      long: |
+        Measured end-to-end snapshot times on the same machine: 74 s on a cold
+        index, 19.5 s on the next launch, 5 s and 3.7 s once Spotlight was warm,
+        and 69 s again in a later cold run. The catalog is only published after
+        the first gathering completes, so the user waits for the whole index.
+
+        The expected outcome is that the last known catalog is persisted and
+        rendered immediately, then replaced when discovery completes, with a
+        visible note that the list is being refreshed. A stale catalog must not
+        be presented as current indefinitely.
+      bullets:
+        - "Cost: 5-74 s before any app list on a cold index"
+        - "Want: last known catalog rendered immediately"
+        - "Want: refresh state visible and eventually consistent"
+    status: todo
+    priority: high
+    tags: [performance, discovery, settings, launchpad, ux]
+    created:
+      date: "2026-12-06"
+      time: "22:04:35"
+      timezone: "+01:00"
+    related_files:
+      - Docky/Services/AppDiscoveryService.swift
+      - Docky/Views/SettingsWindow/AppIconsSettingsView.swift
+      - Docky/Services/LaunchpadOverlayService.swift
+    comments:
+      - date:
+          date: "2026-12-06"
+          time: "22:04:35"
+          timezone: "+01:00"
+        text: |
+          The 74 s figure was measured before the Spotlight attribute reads were
+          moved off the main actor; part of that total was blocked main-thread
+          work. The remaining variable part is the system's own gathering time.
+  - id: ui-tests-run-in-isolated-vm
+    title: Run the Settings UI suite in an isolated macOS VM
+    description:
+      short: |
+        The Settings UI automation exists but is excluded from the default test
+        task because XCUITest drives the active GUI session and takes over the
+        pointer, keyboard and focus.
+      long: |
+        `testAppIconsPaneOpensFiltersAndScrolls` and
+        `testAppIconsScrollingPerformance` run only via `mise run docky:test-ui`.
+        There is no disposable macOS guest on this workstation (`tart` is
+        installed but has no image), so the suite cannot run unattended or
+        regularly.
+
+        The expected outcome is a reproducible VM runner (for example a Tart
+        image) with a documented provisioning step and a task that boots it,
+        runs the UI suite and reports results, so UI regressions are caught
+        without disturbing the workstation.
+      bullets:
+        - "Cost: UI suite is manual/opt-in, so regressions go unnoticed"
+        - "Want: one command that runs the UI suite in a guest"
+        - "Want: the workstation's input and focus untouched"
+    status: todo
+    priority: medium
+    tags: [testing, ui-tests, automation, tooling]
+    created:
+      date: "2026-12-06"
+      time: "22:04:35"
+      timezone: "+01:00"
+    related_files:
+      - DockyUITests/DockyUITests.swift
+      - mise.toml
+      - AGENTS.md
+  - id: investigate-ax-window-enumeration-stall
+    title: Investigate 1 s AX window enumeration stalls
+    description:
+      short: |
+        Performance logs show every window-registry sync waiting about 1000 ms
+        on `kAXWindowsAttribute` for one app, roughly every 13 s.
+      long: |
+        Observed repeatedly in the Release log while investigating discovery:
+
+            21:36:25.703 [ax] SLOW copy kAXWindowsAttribute com.crocopliers.mdviewer 1002.12 ms
+            21:36:25.704 [registry] SLOW enumerateWindows com.crocopliers.mdviewer 1002.89 ms
+            21:36:25.704 [registry] SLOW syncWindows pid=46368 com.crocopliers.mdviewer 1003.45 ms
+
+        The same app produced 1 s timeouts at 21:35:59, 21:36:12 and 21:36:25.
+        Each timeout is a full second in which the window registry cannot make
+        progress, and the pattern repeats for the lifetime of that process.
+
+        The expected outcome is a diagnosis: a hung or slow app, a client-side
+        timeout choice that is too generous, or a retry loop that re-queries the
+        same stalled app. The follow-up is a bounded, documented policy for
+        unresponsive AX clients (for example a shorter timeout and a retry
+        back-off) so one app cannot cost 1 s per polling cycle.
+      bullets:
+        - "Cost: ~1 s blocked per cycle, every ~13 s, per stalled app"
+        - "Want: named cause (app-side or client-side)"
+        - "Want: bounded cost and back-off for unresponsive apps"
+    status: todo
+    priority: medium
+    tags: [performance, accessibility, window-registry]
+    created:
+      date: "2026-12-06"
+      time: "22:04:35"
+      timezone: "+01:00"
+    related_files:
+      - Docky/Services/WindowRegistry.swift
