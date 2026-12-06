@@ -39,6 +39,39 @@ The board columns are `backlog`, `next`, `in-progress`, `review`, and `done`.
 4. Keep todo statuses synchronized with column placement; use `project-todos-cli kanban sync` if they drift.
 5. Run `project-todos-cli kanban validate` before committing tracker or board changes.
 
+## Upstream Sync Policy
+
+Upstream (`josejuanqm/docky`) is integrated into `main` **only with a real git merge**:
+
+```bash
+git switch -c integrate/upstream-YYYY-MM-DD main
+git merge --no-ff upstream/main
+```
+
+- **Never** use `git merge -s ours` to "record" upstream commits. That makes upstream
+  an ancestor while discarding its content, so `git log main..upstream/main` looks clean
+  but no real upstream change exists in the fork.
+- **Never** replace a merge with cherry-picks onto a synthetic branch. The resulting commits
+  have new hashes, so the project cannot be audited commit by commit against upstream.
+- Resolve conflicts by adopting the upstream behavior and keeping the fork APIs: `DockyLog`
+  instrumentation, tile labels and label-aware sizing, layout snapshots and geometry capture,
+  context-action `isEnabled`, profile copy semantics, and the XCTest-host early return.
+- Verify before merging into `main`:
+
+  ```bash
+  git merge-base --is-ancestor upstream/main HEAD && echo "upstream is an ancestor"
+  git log --oneline HEAD..upstream/main   # must be empty
+  mise run docky:test
+  mise run docky:build
+  ```
+
+- Then fast-forward `main` to the verified merge commit and push.
+- The 2026-12-05 cherry-pick integration is preserved as tags, not branches:
+  `archive/lane/*` (one tag per lane), `archive/2026-12-05-main-before-cleanup`, and
+  `archive/2026-12-05-cherrypick-merge`. The temporary lane branches were removed after
+  the merge was verified. The only branches kept are the unintegrated lines
+  `pr-134-head` and `feat/mas-sandbox`.
+
 ## Build & Test Notes (learned)
 
 - **Always run tests via `mise run docky:test`** — it re-signs the test bundle first. Running

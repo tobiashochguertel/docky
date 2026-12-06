@@ -1488,3 +1488,16 @@ todos:
         kind: todo
         relation: relates-to
         title: "Visual matrix provides the observation step"
+  - id: verify-upstream-merge-full-suite
+    title: Verify full Docky test suite after the real upstream merge
+    description: Run `mise run docky:test` on main after the pending system authentication prompt is cleared. The 2026-12-06 merge passed the unit suite (57 tests) and a signed build, but the real-system integration suite and the UI suite could not launch their helper/app while a SecurityAgent authentication dialog was pending. Confirm both suites pass, or diagnose any real regression.
+    status: todo
+    priority: medium
+    tags:
+      - upstream
+      - verification
+      - tests
+    created:
+      date: '2026-12-06'
+      time: 01:02:44
+      timezone: +01:00

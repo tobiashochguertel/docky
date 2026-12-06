@@ -13,6 +13,7 @@ board:
         - evaluate-pr-134-separable-features
         - verify-widget-text-size-visual-matrix
         - audit-external-widgets-in-text-size-preview
+        - verify-upstream-merge-full-suite
     - name: next
       todos: []
       wip_limit: 4
