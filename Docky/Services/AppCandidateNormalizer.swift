@@ -10,7 +10,7 @@
 import Foundation
 
 struct AppCandidateNormalizer: Sendable {
-    private static let chunkSize = 16
+    private static let chunkSize = 8
 
     func normalize(
         candidates: [SpotlightAppCandidate],
@@ -19,6 +19,7 @@ struct AppCandidateNormalizer: Sendable {
         variant: AppBuildVariant,
         resolver: AppMetadataResolver = AppMetadataResolver()
     ) async -> AppCatalogSnapshot {
+        let startedAt = ContinuousClock.now
         let context = AppMetadataContext(
             buildVariant: variant,
             policy: policy,
@@ -55,6 +56,10 @@ struct AppCandidateNormalizer: Sendable {
         }
 
         let deduped = Self.deduplicate(apps)
+        let elapsed = startedAt.duration(to: .now)
+        let message = "normalize \(candidates.count) -> \(deduped.count) apps "
+            + String(format: "%.2f ms", elapsed.milliseconds)
+        DockyLog.write(elapsed >= DockyLog.slowThreshold ? .info : .debug, "discovery", message)
         return AppCatalogSnapshot(apps: deduped, generatedAt: Date())
     }
 

@@ -96,6 +96,7 @@ final class SpotlightAppScanner {
 
     private func collectResults() {
         guard let query else { return }
+        let startedAt = ContinuousClock.now
         query.disableUpdates()
         defer { query.enableUpdates() }
 
@@ -119,6 +120,10 @@ final class SpotlightAppScanner {
         }
 
         candidates = next
+        let elapsed = startedAt.duration(to: .now)
+        let message = "spotlight \(next.count) candidates "
+            + String(format: "%.2f ms", elapsed.milliseconds)
+        DockyLog.write(elapsed >= DockyLog.slowThreshold ? .info : .debug, "discovery", message)
     }
 
     private func resumeWaiters() {

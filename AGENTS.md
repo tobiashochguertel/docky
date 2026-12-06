@@ -117,6 +117,10 @@ New MAS work should start from `main`; use `feat/mas-sandbox` only as a referenc
 - **Always run tests via `mise run docky:test`** — it re-signs the test bundle first. Running
   `xcodebuild test-without-building` directly after `mise run docky:build` hangs the test runner
   because `docky:build` re-signs without `get-task-allow`.
+- `docky:test` runs unit and integration tests only. `docky:test-ui` runs the Settings UI
+  automation; XCUITest drives the active GUI session and steals the pointer, keyboard and focus.
+  Run it in a macOS VM (for example Tart) or on a dedicated Mac, or while away from the machine.
+  `docky:test-all` runs both suites.
 - **MAS / App Store targets**: use `mise run docky:build-mas` (Debug),
   `docky:build-mas-release`, and `docky:build-helper`; `mise run docky:verify-mas` runs
   `docky:check-mas` plus both builds. Shared schemes `Docky (App Store)` and `Docky Helper`

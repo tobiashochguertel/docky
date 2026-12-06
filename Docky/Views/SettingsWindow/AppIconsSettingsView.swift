@@ -18,6 +18,10 @@ struct AppIconsSettingsView: View {
     @State private var visibleOtherAppsCount = 50
 
     var body: some View {
+        #if DEBUG
+        let _ = Self.traceChanges()
+        #endif
+
         Form {
             Section("Trash") {
                 Text("Pick custom images for the Trash tile's empty and full states. Both default to the system Trash icons.")
@@ -101,6 +105,7 @@ struct AppIconsSettingsView: View {
                 } else {
                     TextField("Search apps", text: $otherAppsSearch)
                         .textFieldStyle(.roundedBorder)
+                        .accessibilityIdentifier("appIcons.search")
                         .onChange(of: otherAppsSearch) { _, _ in
                             visibleOtherAppsCount = 50
                         }
@@ -110,6 +115,7 @@ struct AppIconsSettingsView: View {
                             entry: entry,
                             themeIconURL: themeIconURLs[entry.bundleIdentifier]
                         )
+                        .accessibilityIdentifier("appIcons.row.\(entry.bundleIdentifier)")
                         .padding(.vertical, 4)
                     }
 
@@ -123,8 +129,12 @@ struct AppIconsSettingsView: View {
         }
         .formStyle(.grouped)
         .task(id: dockBundleIDsSignature) {
-            appEntries = buildAppEntries()
-            themeIconURLs = buildThemeIconURLs()
+            appEntries = DockyLog.time("settings", "app icons build entries") {
+                buildAppEntries()
+            }
+            themeIconURLs = DockyLog.time("settings", "app icons theme map") {
+                buildThemeIconURLs()
+            }
             await refreshOtherApps()
         }
     }
@@ -200,6 +210,7 @@ struct AppIconsSettingsView: View {
     /// Asks the discovery service for the standard-root snapshot and keeps
     /// everything that isn't already in the Overrides section.
     private func refreshOtherApps() async {
+        let startedAt = ContinuousClock.now
         let excluded = Set(appEntries.map(\.bundleIdentifier))
         let snapshot = await AppDiscoveryService.shared.snapshot(for: .standard)
         otherApps = snapshot.apps
@@ -212,6 +223,11 @@ struct AppIconsSettingsView: View {
                 )
             }
         otherAppsLoaded = true
+
+        let elapsed = startedAt.duration(to: .now)
+        let message = "app icons snapshot \(snapshot.apps.count) apps, "
+            + "\(otherApps.count) others, \(String(format: "%.2f ms", elapsed.milliseconds))"
+        DockyLog.write(elapsed >= DockyLog.slowThreshold ? .info : .debug, "settings", message)
     }
 
     private var filteredOtherApps: [AppIconSettingsEntry] {
@@ -263,6 +279,10 @@ private struct AppIconOverrideRow: View {
     @State private var previewImage: NSImage?
 
     var body: some View {
+        #if DEBUG
+        let _ = Self.traceChanges()
+        #endif
+
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center, spacing: 12) {
                 Image(nsImage: previewImage ?? placeholderIcon)
@@ -373,17 +393,26 @@ private struct AppIconOverrideRow: View {
     /// theme icon → system icon. The system icon load is asynchronous so
     /// opening the pane never blocks on LaunchServices for hundreds of rows.
     private func loadPreviewImage() async -> NSImage {
+        let startedAt = ContinuousClock.now
+        let image: NSImage
+
         if let overrideURL = preferences.appIconOverride(
             forBundleIdentifier: entry.bundleIdentifier
         )?.effectiveIconURL,
-           let image = IconCacheService.shared.image(forImageFileURL: overrideURL) {
-            return image
+           let overrideImage = IconCacheService.shared.image(forImageFileURL: overrideURL) {
+            image = overrideImage
+        } else if let themeIconURL,
+                  let themeImage = IconCacheService.shared.image(forImageFileURL: themeIconURL) {
+            image = themeImage
+        } else {
+            image = await IconCacheService.shared.loadIconAsync(forBundleIdentifier: entry.bundleIdentifier)
         }
-        if let themeIconURL,
-           let image = IconCacheService.shared.image(forImageFileURL: themeIconURL) {
-            return image
-        }
-        return await IconCacheService.shared.loadIconAsync(forBundleIdentifier: entry.bundleIdentifier)
+
+        let elapsed = startedAt.duration(to: .now)
+        let message = "settings row \(entry.bundleIdentifier) "
+            + String(format: "%.2f ms", elapsed.milliseconds)
+        DockyLog.write(elapsed >= DockyLog.slowThreshold ? .info : .trace, "icons", message)
+        return image
     }
 
     private func chooseOverrideImage() {

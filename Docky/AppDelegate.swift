@@ -81,6 +81,17 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         // Kick off Spotlight-backed app discovery so subsequent
         // settings panes / Launchpad reads have data immediately.
         AppDiscoveryService.shared.start()
+
+        #if DEBUG
+        if let pane = ProcessInfo.processInfo.environment["DOCKY_UI_TEST_SETTINGS_PANE"],
+           !pane.isEmpty {
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(300))
+                SettingsNavigator.shared.requestPane(id: pane)
+            }
+        }
+        #endif
+
         AppUpdateService.shared.checkForUpdatesInBackground()
         WindowReservationService.shared.start()
         AutoQuitService.shared.start()

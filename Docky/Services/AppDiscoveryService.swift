@@ -32,6 +32,7 @@ final class AppDiscoveryService: ObservableObject {
     private let defaults = UserDefaults.standard
     private var configuration: AppDiscoveryConfiguration
     private var cache: [AppDiscoveryPolicy: CachedSnapshot] = [:]
+    private var inFlight: [AppDiscoveryPolicy: Task<AppCatalogSnapshot, Never>] = [:]
     private var subscribers: [UUID: Subscriber] = [:]
 
     private init() {
@@ -48,30 +49,54 @@ final class AppDiscoveryService: ObservableObject {
 
     /// Starts the Spotlight query and warms the standard-root snapshot.
     func start() {
+        DockyLog.write(.debug, "discovery", "start standard-root discovery")
         scanner.start(searchScopes: scopes(for: .standard))
         Task { _ = await snapshot(for: .standard) }
     }
 
     /// Returns a cached or freshly normalized catalog for the policy.
+    ///
+    /// Concurrent callers for the same policy share one in-flight task, so
+    /// the launch prefetch and the Settings pane cannot normalize the same
+    /// candidate set twice.
     func snapshot(for policy: AppDiscoveryPolicy) async -> AppCatalogSnapshot {
         if let cached = cachedSnapshot(for: policy) {
+            DockyLog.write(.debug, "discovery", "snapshot cache hit \(policy.scope) \(cached.apps.count) apps")
             return cached
         }
 
-        let candidates = await scanner.currentCandidates(searchScopes: scopes(for: policy))
-        let configuration = self.configuration
-        let normalizer = self.normalizer
-        let variant = AppBuildVariant.current
-        let snapshot = await Task.detached(priority: .userInitiated) {
-            await normalizer.normalize(
-                candidates: candidates,
-                policy: policy,
-                configuration: configuration,
-                variant: variant
-            )
-        }.value
+        if let inFlight = inFlight[policy] {
+            DockyLog.write(.debug, "discovery", "snapshot awaits in-flight \(policy.scope)")
+            return await inFlight.value
+        }
 
+        let startedAt = ContinuousClock.now
+        let task = Task { @MainActor [weak self] in
+            guard let self else {
+                return AppCatalogSnapshot(apps: [], generatedAt: Date())
+            }
+            let candidates = await self.scanner.currentCandidates(searchScopes: self.scopes(for: policy))
+            let configuration = self.configuration
+            let normalizer = self.normalizer
+            let variant = AppBuildVariant.current
+            return await Task.detached(priority: .utility) {
+                await normalizer.normalize(
+                    candidates: candidates,
+                    policy: policy,
+                    configuration: configuration,
+                    variant: variant
+                )
+            }.value
+        }
+        inFlight[policy] = task
+        let snapshot = await task.value
+        inFlight.removeValue(forKey: policy)
         cache[policy] = CachedSnapshot(snapshot: snapshot, date: Date())
+
+        let elapsed = startedAt.duration(to: .now)
+        let message = "snapshot \(policy.scope) \(snapshot.apps.count) apps "
+            + String(format: "%.2f ms", elapsed.milliseconds)
+        DockyLog.write(elapsed >= DockyLog.slowThreshold ? .info : .debug, "discovery", message)
         return snapshot
     }
 
@@ -105,6 +130,7 @@ final class AppDiscoveryService: ObservableObject {
     /// Clears all cached snapshots and notifies live subscribers.
     func invalidate() {
         cache.removeAll()
+        DockyLog.write(.debug, "discovery", "cache invalidated")
         notifySubscribers()
     }
 
@@ -136,6 +162,7 @@ final class AppDiscoveryService: ObservableObject {
 
     private func scannerDidChange() {
         cache.removeAll()
+        DockyLog.write(.debug, "discovery", "scanner candidates changed")
         notifySubscribers()
     }
 

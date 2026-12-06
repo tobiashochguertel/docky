@@ -63,8 +63,16 @@ run = [
 ]
 
 [tasks."docky:test"]
-description = "Build Docky and run the DockyTests suite"
+description = "Build Docky and run unit + integration tests (no UI automation)"
 run = "uv run --script scripts/docky.py test"
+
+[tasks."docky:test-ui"]
+description = "Run Settings UI automation (takes over mouse/keyboard/focus; use a VM or idle session)"
+run = "uv run --script scripts/docky.py test --only-ui"
+
+[tasks."docky:test-all"]
+description = "Build Docky and run unit, integration and UI tests"
+run = "uv run --script scripts/docky.py test --ui"
 
 [tasks."docky:logs"]
 description = "Show the last 50 lines of the debug log"

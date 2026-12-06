@@ -12,6 +12,36 @@ import AppKit
 import Observation
 import UniformTypeIdentifiers
 
+/// Limits concurrent LaunchServices icon loads. The Settings pane asks for
+/// every visible row at once; without a bound, dozens of NSWorkspace/image
+/// decodes compete with the dock on the main thread's run loop.
+private actor IconLoadGate {
+    private var available: Int
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    init(limit: Int) {
+        available = limit
+    }
+
+    func wait() async {
+        if available > 0 {
+            available -= 1
+            return
+        }
+        await withCheckedContinuation { continuation in
+            waiters.append(continuation)
+        }
+    }
+
+    func signal() {
+        if waiters.isEmpty {
+            available += 1
+        } else {
+            waiters.removeFirst().resume()
+        }
+    }
+}
+
 /// `@Observable` so dropping a cached icon actually republishes it: SwiftUI
 /// bodies that read an icon through this service read `revision` as part of
 /// the call, and re-evaluate when an invalidation bumps it. Without that the
@@ -25,6 +55,9 @@ final class IconCacheService {
         cache.countLimit = 256
         return cache
     }()
+
+    /// Bounds concurrent background icon loads (Settings rows, popovers).
+    private let iconLoadGate = IconLoadGate(limit: 4)
 
     /// Bumped whenever cached icons are dropped. Read by every icon accessor
     /// so observation tracks it from whatever body is drawing the icon.
@@ -146,7 +179,10 @@ final class IconCacheService {
         _ = revision
         let key = "bundle:\(bundleIdentifier)" as NSString
         if let cached = cache.object(forKey: key) { return cached }
-        let image = await Task.detached(priority: .userInitiated) { [cache] in
+
+        await iconLoadGate.wait()
+        let startedAt = ContinuousClock.now
+        let image = await Task.detached(priority: .utility) { [cache] in
             let image: NSImage
             if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier) {
                 image = Self.workspaceIcon(forFile: url.path)
@@ -156,6 +192,13 @@ final class IconCacheService {
             cache.setObject(image, forKey: key)
             return image
         }.value
+        await iconLoadGate.signal()
+
+        let elapsed = startedAt.duration(to: .now)
+        let message = "async icon \(bundleIdentifier) "
+            + String(format: "%.2f ms", elapsed.milliseconds)
+        DockyLog.write(elapsed >= DockyLog.slowThreshold ? .info : .trace, "icons", message)
+
         register(key, for: bundleIdentifier)
         return image
     }

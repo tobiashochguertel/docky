@@ -618,6 +618,12 @@ UI tests:
 - Search and “Show more” behavior.
 - Choose image, clear override, theme icon.
 - Repeated opens use the cache.
+- Scroll the Other Apps list up and down; record the `XCTClockMetric` performance baseline.
+
+UI automation requires an active GUI session and drives the real pointer, keyboard and focus.
+Do not run it on a workstation in active use; use a macOS VM (Tart/UTM) or a dedicated runner.
+`mise run docky:test` excludes the UI suite; `docky:test-ui` runs it explicitly and
+`docky:test-all` runs both.
 
 Performance tests:
 
@@ -795,6 +801,15 @@ Implemented on `feat/app-discovery-service`:
   `appEntries`, precomputed theme-icon map.
 - Tile Store, Launchpad and `AppDelegate` switched to the service; `ApplicationBundleScanner`
   removed.
+- DockyLog timing for Spotlight candidate collection, normalization, service snapshots and
+  Settings row-icon loads; `View.traceChanges()` on the App Icons pane and rows.
+- Bounded concurrent icon loads (four at a time) and in-flight snapshot coalescing, so the launch
+  prefetch and the Settings pane cannot normalize the same catalog twice.
+- Settings UI e2e tests: `testAppIconsPaneOpensFiltersAndScrolls` and
+  `testAppIconsScrollingPerformance` (the latter records an `XCTClockMetric` baseline).
+- `mise run docky:test` excludes UI automation; `docky:test-ui` runs it explicitly and
+  `docky:test-all` runs both.
 
-Validation at the time of writing: 73 tests passed (including a live Spotlight discovery test),
-Developer ID and MAS builds passed, and `scripts/check-mas-clean.sh` passed.
+Validation at the time of writing: 75 tests passed (including the two Settings UI tests and a live
+Spotlight discovery test), Developer ID and MAS builds passed, and
+`scripts/check-mas-clean.sh` passed.

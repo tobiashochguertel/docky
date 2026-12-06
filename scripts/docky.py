@@ -213,13 +213,29 @@ def build(
 def test(
     config: str = typer.Option("Debug", help="Xcode build configuration."),
     identity: str = typer.Option(DEFAULT_IDENTITY, help="Codesigning identity for the test host."),
+    ui: bool = typer.Option(
+        False,
+        "--ui",
+        help="Include the UI automation suite (takes over mouse, keyboard and focus).",
+    ),
+    only_ui: bool = typer.Option(
+        False,
+        "--only-ui",
+        help="Run only the UI automation suite.",
+    ),
 ) -> None:
-    """Build Docky and run the DockyTests suite in the app host.
+    """Build Docky and run the test suites in the app host.
+
+    Unit and integration tests run by default. The UI suite is opt-in
+    because XCUITest drives the active GUI session and steals the pointer,
+    keyboard and focus; run it in a macOS VM or while away from the Mac.
 
     The host app is re-signed with the stable identity between build and
     test, so Accessibility/Screen Recording permissions granted to the
     installed app carry over — the integration tests make real AX calls.
     """
+    if ui and only_ui:
+        raise typer.BadParameter("Use either --ui or --only-ui, not both.")
     run([
         "xcodebuild", "build-for-testing",
         "-project", str(PROJECT), "-scheme", SCHEME, "-configuration", config,
@@ -238,12 +254,17 @@ def test(
         "defaults", "write", BUNDLE_ID, "docky.applicationInstallPromptDeferredPath",
         str(app_path),
     ])
-    run([
+    test_args = [
         "xcodebuild", "test-without-building",
         "-project", str(PROJECT), "-scheme", SCHEME, "-configuration", config,
         "-destination", "platform=macOS",
         "-derivedDataPath", str(BUILD_DIR),
-    ])
+    ]
+    if only_ui:
+        test_args.append("-only-testing:DockyUITests")
+    elif not ui:
+        test_args.append("-skip-testing:DockyUITests")
+    run(test_args)
     logger.info("Tests passed")
 
 
