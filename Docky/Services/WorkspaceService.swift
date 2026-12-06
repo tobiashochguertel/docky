@@ -171,6 +171,11 @@ final class WorkspaceService: ObservableObject {
     /// Whether the window server knows a live, ordinary window for `pid` that
     /// isn't on the active Space (ordered-in filters stale closed-window entries).
     private func hasWindowOnAnotherSpace(pid: pid_t) -> Bool {
+        #if APP_STORE_SANDBOX
+        // SkyLight's ordered-in query is private and unavailable in the
+        // sandboxed build; fall back to the conservative answer.
+        return false
+        #else
         guard let entries = CGWindowListCopyWindowInfo([], kCGNullWindowID) as? [[String: Any]] else {
             return false
         }
@@ -185,6 +190,7 @@ final class WorkspaceService: ObservableObject {
             }
             return SLSWindowIsOrderedIn(connection, windowID)
         }
+        #endif
     }
 
     private func applyFrontmostAppTileClickBehavior(
@@ -266,6 +272,7 @@ final class WorkspaceService: ObservableObject {
             return appWindowPreviews[window.windowIdentifier]
         }
 
+        #if !APP_STORE_SANDBOX
         if let cgWindowID = window.cgWindowID,
            let cgImage = CGWindowListCreateImagePrivate(
                .null,
@@ -275,7 +282,10 @@ final class WorkspaceService: ObservableObject {
            ) {
             return makeFullSizeImage(from: cgImage)
         }
-
+        #endif
+        // MAS path: skip the private-API fast path, fall through to
+        // the public ScreenCaptureKit route below (slower, requires
+        // Screen Recording permission, but legal).
         return await captureFullSizeAppWindowImage(for: window) ?? appWindowPreviews[window.windowIdentifier]
     }
 
@@ -589,10 +599,13 @@ final class WorkspaceService: ObservableObject {
         runningApp.activateTransferringFrontmost()
         // The Dock targets App Exposé at whatever app is frontmost when the
         // call arrives. The small delay lets activation land first so Exposé
-        // surfaces the correct app's windows.
+        // surfaces the correct app's windows. CoreDock is private and
+        // unavailable in the sandboxed build.
+        #if !APP_STORE_SANDBOX
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
             CoreDockSendNotification("com.apple.expose.front.awake")
         }
+        #endif
     }
 
     @discardableResult
@@ -620,11 +633,20 @@ final class WorkspaceService: ObservableObject {
 
         quitLatency.recordRequest(bundleIdentifier)
         DockyLog.write(.debug, "quit", "requested \(bundleIdentifier) force=\(force)")
+        #if APP_STORE_SANDBOX
+        // `terminate` / `forceTerminate` on other apps return false
+        // from the sandbox. We could attempt anyway, but routing
+        // through the helper is the only path that actually works,
+        // and that's added once the helper bridge has a quit method.
+        _ = runningApp
+        _ = force
+        #else
         if force {
             runningApp.forceTerminate()
         } else {
             runningApp.terminate()
         }
+        #endif
     }
 
     func refresh() {
@@ -989,6 +1011,7 @@ final class WorkspaceService: ObservableObject {
             return nil
         }
 
+        #if !APP_STORE_SANDBOX
         if let cgWindowID = window.cgWindowID,
            let cgImage = CGWindowListCreateImagePrivate(
                .null,
@@ -999,6 +1022,7 @@ final class WorkspaceService: ObservableObject {
            isCaptureShapeReasonable(cgImage, expectedFrame: window.frame) {
             return makeThumbnail(from: cgImage, maxSize: CGSize(width: 480, height: 300))
         }
+        #endif
 
         do {
             let shareableContent: SCShareableContent
@@ -1021,6 +1045,7 @@ final class WorkspaceService: ObservableObject {
                 return nil
             }
 
+            #if !APP_STORE_SANDBOX
             if let cgImage = CGWindowListCreateImagePrivate(
                 .null,
                 [.optionIncludingWindow],
@@ -1030,6 +1055,7 @@ final class WorkspaceService: ObservableObject {
                isCaptureShapeReasonable(cgImage, expectedFrame: window.frame) {
                 return makeThumbnail(from: cgImage, maxSize: CGSize(width: 480, height: 300))
             }
+            #endif
 
             let configuration = SCStreamConfiguration()
             let captureSize = constrainedCaptureSize(for: shareableWindow.frame.size)
@@ -1100,6 +1126,7 @@ final class WorkspaceService: ObservableObject {
                 return nil
             }
 
+            #if !APP_STORE_SANDBOX
             if let cgImage = CGWindowListCreateImagePrivate(
                 .null,
                 [.optionIncludingWindow],
@@ -1109,6 +1136,7 @@ final class WorkspaceService: ObservableObject {
                isCaptureShapeReasonable(cgImage, expectedFrame: window.frame) {
                 return makeThumbnail(from: cgImage, maxSize: CGSize(width: 320, height: 200))
             }
+            #endif
 
             let configuration = SCStreamConfiguration()
             let captureSize = constrainedCaptureSize(for: shareableWindow.frame.size)

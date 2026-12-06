@@ -28,6 +28,7 @@
 
 import Foundation
 import Observation
+import ZIPFoundation
 
 @MainActor
 @Observable final class ThemeManager {
@@ -276,20 +277,13 @@ import Observation
     }
 
     private static func extractZip(at zipURL: URL, into destination: URL) throws {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
-        process.arguments = ["-xk", zipURL.path, destination.path]
-        let errorPipe = Pipe()
-        process.standardError = errorPipe
-        try process.run()
-        process.waitUntilExit()
-
-        guard process.terminationStatus == 0 else {
-            let stderr = String(
-                data: errorPipe.fileHandleForReading.readDataToEndOfFile(),
-                encoding: .utf8
-            ) ?? ""
-            throw ThemeImportError.extractionFailed(status: process.terminationStatus, stderr: stderr)
+        // ZIPFoundation handles macOS-flavored zips (including the
+        // sequestered resource forks that `ditto` produces). Works
+        // in the sandbox.
+        do {
+            try FileManager.default.unzipItem(at: zipURL, to: destination)
+        } catch {
+            throw ThemeImportError.extractionFailed(status: -1, stderr: error.localizedDescription)
         }
     }
 
@@ -510,24 +504,15 @@ import Observation
     }
 
     private static func createZip(of sourceDirectory: URL, at destination: URL) throws {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
-        process.arguments = [
-            "-c", "-k", "--keepParent",
-            sourceDirectory.path,
-            destination.path
-        ]
-        let errorPipe = Pipe()
-        process.standardError = errorPipe
-        try process.run()
-        process.waitUntilExit()
-
-        guard process.terminationStatus == 0 else {
-            let stderr = String(
-                data: errorPipe.fileHandleForReading.readDataToEndOfFile(),
-                encoding: .utf8
-            ) ?? ""
-            throw ThemeExportError.archiveFailed(status: process.terminationStatus, stderr: stderr)
+        do {
+            try FileManager.default.zipItem(
+                at: sourceDirectory,
+                to: destination,
+                shouldKeepParent: true,
+                compressionMethod: .deflate
+            )
+        } catch {
+            throw ThemeExportError.archiveFailed(status: -1, stderr: error.localizedDescription)
         }
     }
 

@@ -7,9 +7,19 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		11051E012F929079005CE09D /* Frameworks/MediaRemoteAdapter.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 11051E002F929079005CE09D /* Frameworks/MediaRemoteAdapter.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		08A10036B78860BD3E2A5249 /* DockyHelperProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F61D1443A1DCB3CA6521238 /* DockyHelperProtocol.swift */; };
+		11051E012F929079005CE09D /* MediaRemoteAdapter.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 11051E002F929079005CE09D /* MediaRemoteAdapter.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		113717682FA17B980012480C /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 113717672FA17B980012480C /* Sparkle */; };
+		4676A7F6A07DDA5ED8AB25A0 /* gt.quintero.Docky.Helper.plist in Resources */ = {isa = PBXBuildFile; fileRef = EF6642C89E7406EEB8B1B34E /* gt.quintero.Docky.Helper.plist */; };
+		5C9AC666E45862A377CFC0AF /* HelperService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF0E015205F25629709D2A93 /* HelperService.swift */; };
+		61206A4524DCDB5766737E93 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C461BC05604A13218E5A2157 /* Cocoa.framework */; };
+		7A0CB51B2FA52685722FB82D /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = 02DFDA28BA64C30217704034 /* ZIPFoundation */; };
+		7FF068A9DE52FA86E9FB6AC4 /* HelperListener.swift in Sources */ = {isa = PBXBuildFile; fileRef = 965D4C962969BAF013145875 /* HelperListener.swift */; };
+		A34FF2D093FDFDB6EC66CCF7 /* DockyHelperApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03EBB0D9F237A566A11B8CE7 /* DockyHelperApp.swift */; };
+		CB6FE8F70A8831A31F2C4743 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 113717672FA17B980012480C /* Sparkle */; };
 		D0C1000C2FA400000000000C /* DockyDockWatchdog.app in Embed Watchdog */ = {isa = PBXBuildFile; fileRef = D0C100012FA4000000000001 /* DockyDockWatchdog.app */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		E2A617DFF397BE635CD76F02 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C461BC05604A13218E5A2157 /* Cocoa.framework */; };
+		EDC4803E85A61438AEB3BF50 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = 60C77C84C6B57919ED18C9FD /* ZIPFoundation */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -50,7 +60,7 @@
 			dstPath = "";
 			dstSubfolderSpec = 10;
 			files = (
-				11051E012F929079005CE09D /* Frameworks/MediaRemoteAdapter.framework in Embed Frameworks */,
+				11051E012F929079005CE09D /* MediaRemoteAdapter.framework in Embed Frameworks */,
 			);
 			name = "Embed Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -69,37 +79,57 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		03EBB0D9F237A566A11B8CE7 /* DockyHelperApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DockyHelperApp.swift; sourceTree = "<group>"; };
 		11051DE72F929079005CE09D /* Docky.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Docky.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		11051E002F929079005CE09D /* Frameworks/MediaRemoteAdapter.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = Frameworks/MediaRemoteAdapter.framework; sourceTree = "<group>"; };
+		11051E002F929079005CE09D /* MediaRemoteAdapter.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = Frameworks/MediaRemoteAdapter.framework; sourceTree = "<group>"; };
+		8F61D1443A1DCB3CA6521238 /* DockyHelperProtocol.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DockyHelperProtocol.swift; sourceTree = "<group>"; };
+		965D4C962969BAF013145875 /* HelperListener.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HelperListener.swift; sourceTree = "<group>"; };
+		B32A653441392B1E26B53593 /* Docky.AppStore.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = Docky.AppStore.xcconfig; path = Docky/Docky.AppStore.xcconfig; sourceTree = "<group>"; };
+		BC02E7BEBCF54B2980F925FD /* Docky (App Store).app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Docky (App Store).app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		BF0E015205F25629709D2A93 /* HelperService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HelperService.swift; sourceTree = "<group>"; };
+		C461BC05604A13218E5A2157 /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.0.sdk/System/Library/Frameworks/Cocoa.framework; sourceTree = DEVELOPER_DIR; };
 		D0C100012FA4000000000001 /* DockyDockWatchdog.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DockyDockWatchdog.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D0C1100200000000000000A2 /* DockyTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DockyTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D0C1110200000000000000A2 /* DockyTestHelper.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DockyTestHelper.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D0C1120200000000000000A2 /* DockyUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DockyUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		D79AA6A1A83649EBBA6E0BC6 /* Docky.AppStore.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; name = Docky.AppStore.entitlements; path = Docky/Docky.AppStore.entitlements; sourceTree = "<group>"; };
+		EF6642C89E7406EEB8B1B34E /* gt.quintero.Docky.Helper.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = gt.quintero.Docky.Helper.plist; sourceTree = "<group>"; };
+		F361C5B35781040D74C35A87 /* Docky Helper.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Docky Helper.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		11051DE92F929079005CE09D /* Docky */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
 			path = Docky;
 			sourceTree = "<group>";
 		};
 		D0C100022FA4000000000002 /* DockyDockWatchdog */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
 			path = DockyDockWatchdog;
 			sourceTree = "<group>";
 		};
 		D0C1100100000000000000A1 /* DockyTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
 			path = DockyTests;
 			sourceTree = "<group>";
 		};
 		D0C1110100000000000000A1 /* DockyTestHelper */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
 			path = DockyTestHelper;
 			sourceTree = "<group>";
 		};
 		D0C1120100000000000000A1 /* DockyUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
 			path = DockyUITests;
 			sourceTree = "<group>";
 		};
@@ -111,6 +141,25 @@
 			buildActionMask = 2147483647;
 			files = (
 				113717682FA17B980012480C /* Sparkle in Frameworks */,
+				EDC4803E85A61438AEB3BF50 /* ZIPFoundation in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		43FD76FF02D5B6F360D5CB97 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E2A617DFF397BE635CD76F02 /* Cocoa.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		956CC75E1CF1960BAB6C45B0 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				61206A4524DCDB5766737E93 /* Cocoa.framework in Frameworks */,
+				CB6FE8F70A8831A31F2C4743 /* Sparkle in Frameworks */,
+				7A0CB51B2FA52685722FB82D /* ZIPFoundation in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -155,6 +204,9 @@
 				D0C1120100000000000000A1 /* DockyUITests */,
 				11051E032F929079005CE09D /* Frameworks */,
 				11051DE82F929079005CE09D /* Products */,
+				B32A653441392B1E26B53593 /* Docky.AppStore.xcconfig */,
+				D79AA6A1A83649EBBA6E0BC6 /* Docky.AppStore.entitlements */,
+				C62239A79BD254DCD03E746C /* DockyHelper */,
 			);
 			sourceTree = "<group>";
 		};
@@ -166,6 +218,8 @@
 				D0C1100200000000000000A2 /* DockyTests.xctest */,
 				D0C1110200000000000000A2 /* DockyTestHelper.app */,
 				D0C1120200000000000000A2 /* DockyUITests.xctest */,
+				BC02E7BEBCF54B2980F925FD /* Docky (App Store).app */,
+				F361C5B35781040D74C35A87 /* Docky Helper.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -173,9 +227,49 @@
 		11051E032F929079005CE09D /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
-				11051E002F929079005CE09D /* Frameworks/MediaRemoteAdapter.framework */,
+				11051E002F929079005CE09D /* MediaRemoteAdapter.framework */,
+				37B58E8086C865841E002704 /* OS X */,
 			);
 			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		1F317A5181153CD7736C7B64 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				03EBB0D9F237A566A11B8CE7 /* DockyHelperApp.swift */,
+				8F61D1443A1DCB3CA6521238 /* DockyHelperProtocol.swift */,
+				965D4C962969BAF013145875 /* HelperListener.swift */,
+				BF0E015205F25629709D2A93 /* HelperService.swift */,
+				5F94D59687ED143D6F16C884 /* Resources */,
+			);
+			name = Sources;
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		37B58E8086C865841E002704 /* OS X */ = {
+			isa = PBXGroup;
+			children = (
+				C461BC05604A13218E5A2157 /* Cocoa.framework */,
+			);
+			name = "OS X";
+			sourceTree = "<group>";
+		};
+		5F94D59687ED143D6F16C884 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				EF6642C89E7406EEB8B1B34E /* gt.quintero.Docky.Helper.plist */,
+			);
+			name = Resources;
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		C62239A79BD254DCD03E746C /* DockyHelper */ = {
+			isa = PBXGroup;
+			children = (
+				1F317A5181153CD7736C7B64 /* Sources */,
+			);
+			name = DockyHelper;
+			path = DockyHelper;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -204,9 +298,36 @@
 			name = Docky;
 			packageProductDependencies = (
 				113717672FA17B980012480C /* Sparkle */,
+				60C77C84C6B57919ED18C9FD /* ZIPFoundation */,
 			);
 			productName = Docky;
 			productReference = 11051DE72F929079005CE09D /* Docky.app */;
+			productType = "com.apple.product-type.application";
+		};
+		150181D7BA5E7BB743CACB5D /* Docky (App Store) */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 64E01DC43D0532EA5BEA18DF /* Build configuration list for PBXNativeTarget "Docky (App Store)" */;
+			buildPhases = (
+				D9A9EA4A5D0E0299D5794A3D /* Sources */,
+				956CC75E1CF1960BAB6C45B0 /* Frameworks */,
+				275FF81115F57218B6F0AF75 /* Resources */,
+				C3657DF792D61F2AFB0D100C /* Bump CFBundleVersion (Release Only) */,
+				F1A16A7640A3DA47093B561D /* Copy Bundled Themes */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				11051DE92F929079005CE09D /* Docky */,
+			);
+			name = "Docky (App Store)";
+			packageProductDependencies = (
+				113717672FA17B980012480C /* Sparkle */,
+				02DFDA28BA64C30217704034 /* ZIPFoundation */,
+			);
+			productName = "Docky (App Store)";
+			productReference = BC02E7BEBCF54B2980F925FD /* Docky (App Store).app */;
 			productType = "com.apple.product-type.application";
 		};
 		D0C100062FA4000000000006 /* DockyDockWatchdog */ = {
@@ -225,8 +346,6 @@
 				D0C100022FA4000000000002 /* DockyDockWatchdog */,
 			);
 			name = DockyDockWatchdog;
-			packageProductDependencies = (
-			);
 			productName = DockyDockWatchdog;
 			productReference = D0C100012FA4000000000001 /* DockyDockWatchdog.app */;
 			productType = "com.apple.product-type.application";
@@ -249,8 +368,6 @@
 				D0C1100100000000000000A1 /* DockyTests */,
 			);
 			name = DockyTests;
-			packageProductDependencies = (
-			);
 			productName = DockyTests;
 			productReference = D0C1100200000000000000A2 /* DockyTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
@@ -271,8 +388,6 @@
 				D0C1110100000000000000A1 /* DockyTestHelper */,
 			);
 			name = DockyTestHelper;
-			packageProductDependencies = (
-			);
 			productName = DockyTestHelper;
 			productReference = D0C1110200000000000000A2 /* DockyTestHelper.app */;
 			productType = "com.apple.product-type.application";
@@ -294,11 +409,26 @@
 				D0C1120100000000000000A1 /* DockyUITests */,
 			);
 			name = DockyUITests;
-			packageProductDependencies = (
-			);
 			productName = DockyUITests;
 			productReference = D0C1120200000000000000A2 /* DockyUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		E54DA1FBF388DACE6BEF3624 /* Docky Helper */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0A898AD3FB4C3E0307B97509 /* Build configuration list for PBXNativeTarget "Docky Helper" */;
+			buildPhases = (
+				C9BDACCF1013EFC06453E379 /* Sources */,
+				43FD76FF02D5B6F360D5CB97 /* Frameworks */,
+				835C50CAEB40DB120E92ABFF /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "Docky Helper";
+			productName = "Docky Helper";
+			productReference = F361C5B35781040D74C35A87 /* Docky Helper.app */;
+			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
 
@@ -339,6 +469,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				113717662FA17B980012480C /* XCRemoteSwiftPackageReference "Sparkle" */,
+				AE7204322BD0690CC62D5518 /* XCRemoteSwiftPackageReference "ZIPFoundation" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 11051DE82F929079005CE09D /* Products */;
@@ -350,6 +481,8 @@
 				D0C1100300000000000000A3 /* DockyTests */,
 				D0C1110300000000000000A3 /* DockyTestHelper */,
 				D0C1120300000000000000A3 /* DockyUITests */,
+				150181D7BA5E7BB743CACB5D /* Docky (App Store) */,
+				E54DA1FBF388DACE6BEF3624 /* Docky Helper */,
 			);
 		};
 /* End PBXProject section */
@@ -359,6 +492,21 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		275FF81115F57218B6F0AF75 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		835C50CAEB40DB120E92ABFF /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4676A7F6A07DDA5ED8AB25A0 /* gt.quintero.Docky.Helper.plist in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -393,6 +541,24 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		C3657DF792D61F2AFB0D100C /* Bump CFBundleVersion (Release Only) */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Bump CFBundleVersion (Release Only)";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Auto-bump CFBundleVersion on Release builds only.\n# Sparkle compares this numerically; using a fixed-width 12-digit\n# YYYYMMDDhhmm timestamp guarantees each release is greater than the last\n# without tracking state. Earlier ad-hoc YYYYMMDD[N] schemes broke when a\n# shorter same-day value (e.g. 20260507) ended up numerically less than a\n# prior 9-digit value (e.g. 202605012).\n#\n# The embedded DockyDockWatchdog gets the same CFBundleVersion (and the\n# main app's CFBundleShortVersionString) so the helper stays in lockstep —\n# version-mismatched login items can trip up macOS launch services and\n# update flows. Outer CodeSign re-signs the modified watchdog bundle.\nif [ \"$CONFIGURATION\" != \"Release\" ]; then\n    exit 0\nfi\n\nINFOPLIST=\"${TARGET_BUILD_DIR}/${INFOPLIST_PATH}\"\nWATCHDOG_INFOPLIST=\"${TARGET_BUILD_DIR}/${CONTENTS_FOLDER_PATH}/Library/LoginItems/DockyDockWatchdog.app/Contents/Info.plist\"\n\nBUILD_NUMBER=$(date +%Y%m%d%H%M)\n/usr/libexec/PlistBuddy -c \"Set :CFBundleVersion $BUILD_NUMBER\" \"$INFOPLIST\"\necho \"note: bumped Docky CFBundleVersion to $BUILD_NUMBER\"\n\nif [ -f \"$WATCHDOG_INFOPLIST\" ]; then\n    /usr/libexec/PlistBuddy -c \"Set :CFBundleVersion $BUILD_NUMBER\" \"$WATCHDOG_INFOPLIST\"\n    SHORT_VERSION=$(/usr/libexec/PlistBuddy -c \"Print :CFBundleShortVersionString\" \"$INFOPLIST\" 2>/dev/null)\n    if [ -n \"$SHORT_VERSION\" ]; then\n        /usr/libexec/PlistBuddy -c \"Set :CFBundleShortVersionString $SHORT_VERSION\" \"$WATCHDOG_INFOPLIST\"\n    fi\n    echo \"note: synced DockyDockWatchdog to CFBundleVersion $BUILD_NUMBER (short $SHORT_VERSION)\"\nfi\n";
+		};
 		D0C1000F2FA400000000000F /* Bump CFBundleVersion (Release Only) */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
@@ -423,6 +589,24 @@
 			shellPath = /bin/sh;
 			shellScript = "# Mirror BundledThemes/ into the app's Resources/Themes/.\n# Folder-of-folders layout (not declared as folder references in\n# pbxproj) means we copy at build time so the nested\n# <theme-id>/theme.json + assets/*.png hierarchy survives.\n#\n# `--norsrc --noextattr --noacl` keeps codesign happy when the\n# source files came from a download that carried Finder metadata\n# (com.apple.quarantine, resource forks). Without these flags the\n# eventual CodeSign step would error with \"resource fork, Finder\n# information, or similar detritus not allowed\".\nset -e\nSRC=\"${SRCROOT}/BundledThemes\"\nDEST=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/Themes\"\n\nif [ ! -d \"$SRC\" ]; then\n  echo \"note: no BundledThemes directory at $SRC; skipping\"\n  exit 0\nfi\n\nrm -rf \"$DEST\"\nmkdir -p \"$DEST\"\nditto --norsrc --noextattr --noacl \"$SRC/\" \"$DEST/\"\nxattr -cr \"$DEST\"\necho \"note: copied bundled themes to $DEST\"\n";
 		};
+		F1A16A7640A3DA47093B561D /* Copy Bundled Themes */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Copy Bundled Themes";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Mirror BundledThemes/ into the app's Resources/Themes/.\n# Folder-of-folders layout (not declared as folder references in\n# pbxproj) means we copy at build time so the nested\n# <theme-id>/theme.json + assets/*.png hierarchy survives.\n#\n# `--norsrc --noextattr --noacl` keeps codesign happy when the\n# source files came from a download that carried Finder metadata\n# (com.apple.quarantine, resource forks). Without these flags the\n# eventual CodeSign step would error with \"resource fork, Finder\n# information, or similar detritus not allowed\".\nset -e\nSRC=\"${SRCROOT}/BundledThemes\"\nDEST=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/Themes\"\n\nif [ ! -d \"$SRC\" ]; then\n  echo \"note: no BundledThemes directory at $SRC; skipping\"\n  exit 0\nfi\n\nrm -rf \"$DEST\"\nmkdir -p \"$DEST\"\nditto --norsrc --noextattr --noacl \"$SRC/\" \"$DEST/\"\nxattr -cr \"$DEST\"\necho \"note: copied bundled themes to $DEST\"\n";
+		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -430,6 +614,17 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C9BDACCF1013EFC06453E379 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A34FF2D093FDFDB6EC66CCF7 /* DockyHelperApp.swift in Sources */,
+				08A10036B78860BD3E2A5249 /* DockyHelperProtocol.swift in Sources */,
+				7FF068A9DE52FA86E9FB6AC4 /* HelperListener.swift in Sources */,
+				5C9AC666E45862A377CFC0AF /* HelperService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -455,6 +650,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		D0C1120700000000000000A7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D9A9EA4A5D0E0299D5794A3D /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -745,6 +947,166 @@
 			};
 			name = Release;
 		};
+		1A2F8A39294A9A34E13A0CAC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "Developer ID Application";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 2KC3797KP9;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Docky Helper";
+				INFOPLIST_KEY_LSUIElement = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = gt.quintero.Docky.Helper;
+				PRODUCT_NAME = "Docky Helper";
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		7145A1DA03717A5884C6533B /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = B32A653441392B1E26B53593 /* Docky.AppStore.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = Ducky;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Docky/Docky.AppStore.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 202607010;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 2KC3797KP9;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/Docky/Frameworks",
+				);
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Config/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Docky;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Docky needs automation access to control Finder, System Events, and supported apps for file, menu, and window actions.";
+				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Docky uses calendar access to show your next upcoming event in the calendar widget.";
+				INFOPLIST_KEY_NSCalendarsUsageDescription = "Docky uses calendar access to show your next upcoming event in the calendar widget.";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Docky uses your location to show local weather in the weather widget.";
+				INFOPLIST_KEY_NSMainNibFile = MainMenu;
+				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
+				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "Docky uses reminders access to show your open tasks in the reminders widget.";
+				INFOPLIST_KEY_NSRemindersUsageDescription = "Docky uses reminders access to show your open tasks in the reminders widget.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.8.0;
+				PRODUCT_BUNDLE_IDENTIFIER = gt.quintero.Docky.appstore;
+				PRODUCT_NAME = "Docky-AppStore";
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = macosx;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) APP_STORE_SANDBOX";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		858E16526B055368A2AB1977 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "Developer ID Application";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 2KC3797KP9;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Docky Helper";
+				INFOPLIST_KEY_LSUIElement = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = gt.quintero.Docky.Helper;
+				PRODUCT_NAME = "Docky Helper";
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		BAE5FD4BCD7E4228DA22E7E9 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = B32A653441392B1E26B53593 /* Docky.AppStore.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = Ducky;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Docky/Docky.AppStore.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 202607010;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 2KC3797KP9;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/Docky/Frameworks",
+				);
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Config/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Docky;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Docky needs automation access to control Finder, System Events, and supported apps for file, menu, and window actions.";
+				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Docky uses calendar access to show your next upcoming event in the calendar widget.";
+				INFOPLIST_KEY_NSCalendarsUsageDescription = "Docky uses calendar access to show your next upcoming event in the calendar widget.";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Docky uses your location to show local weather in the weather widget.";
+				INFOPLIST_KEY_NSMainNibFile = MainMenu;
+				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
+				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "Docky uses reminders access to show your open tasks in the reminders widget.";
+				INFOPLIST_KEY_NSRemindersUsageDescription = "Docky uses reminders access to show your open tasks in the reminders widget.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.8.0;
+				PRODUCT_BUNDLE_IDENTIFIER = gt.quintero.Docky.appstore;
+				PRODUCT_NAME = "Docky-AppStore";
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = macosx;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) APP_STORE_SANDBOX";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
 		D0C100082FA4000000000008 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -946,6 +1308,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		0A898AD3FB4C3E0307B97509 /* Build configuration list for PBXNativeTarget "Docky Helper" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1A2F8A39294A9A34E13A0CAC /* Release */,
+				858E16526B055368A2AB1977 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		11051DE22F929079005CE09D /* Build configuration list for PBXProject "Docky" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -960,6 +1331,15 @@
 			buildConfigurations = (
 				11051DF42F92907A005CE09D /* Debug */,
 				11051DF52F92907A005CE09D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		64E01DC43D0532EA5BEA18DF /* Build configuration list for PBXNativeTarget "Docky (App Store)" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7145A1DA03717A5884C6533B /* Release */,
+				BAE5FD4BCD7E4228DA22E7E9 /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -1011,13 +1391,31 @@
 				minimumVersion = 2.9.1;
 			};
 		};
+		AE7204322BD0690CC62D5518 /* XCRemoteSwiftPackageReference "ZIPFoundation" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/weichsel/ZIPFoundation";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.9.19;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		02DFDA28BA64C30217704034 /* ZIPFoundation */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AE7204322BD0690CC62D5518 /* XCRemoteSwiftPackageReference "ZIPFoundation" */;
+			productName = ZIPFoundation;
+		};
 		113717672FA17B980012480C /* Sparkle */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 113717662FA17B980012480C /* XCRemoteSwiftPackageReference "Sparkle" */;
 			productName = Sparkle;
+		};
+		60C77C84C6B57919ED18C9FD /* ZIPFoundation */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AE7204322BD0690CC62D5518 /* XCRemoteSwiftPackageReference "ZIPFoundation" */;
+			productName = ZIPFoundation;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

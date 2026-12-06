@@ -70,6 +70,7 @@ struct ThemesSettingsView: View {
 
             Section {
                 Grid(horizontalSpacing: 12, verticalSpacing: 12) {
+                    // ZIPFoundation handles zip in both builds.
                     GridRow {
                         themesActionButton(
                             "Import Theme…",

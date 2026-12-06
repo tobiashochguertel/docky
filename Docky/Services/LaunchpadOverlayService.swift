@@ -389,15 +389,54 @@ final class LaunchpadOverlayService: ObservableObject {
     /// becomes a top-level app; any subdirectory containing apps
     /// becomes a named group that the layout service consumes as a
     /// seed for virtual folders. Duplicates across roots are
-    /// deduped by bundle id (first occurrence wins; `/Applications`
-    /// takes precedence over `/System/Applications`).
+    /// deduped by bundle id.
+    ///
+    /// Backed by Spotlight (`ApplicationBundleScanner`) so the scan
+    /// works inside the App Store sandbox without read access to
+    /// `/Applications` etc. Groups are derived from each app's
+    /// containing directory: apps in a canonical root (`/Applications`,
+    /// `/System/Applications`, `~/Applications`) are top-level;
+    /// anything one level deeper (like `/Applications/Utilities`)
+    /// gets grouped under its enclosing folder's name.
+    @MainActor
     private static func scanApplications() -> LaunchpadScan {
+        let canonicalRoots: Set<String> = Set(applicationDirectories.map { $0.standardizedFileURL.path })
+
         var seenBundleIDs = Set<String>()
         var appsByBundleID: [String: AppTile] = [:]
         var datesByBundleID: [String: LaunchpadAppDates] = [:]
         var topLevelApps: [AppTile] = []
-        var fsGroups: [LaunchpadScan.SeedGroup] = []
+        var manualGroups: [LaunchpadScan.SeedGroup] = []
+        var groupedBundleIDsByDirectory: [URL: [String]] = [:]
+        var groupOrder: [URL] = []
 
+        #if APP_STORE_SANDBOX
+        for discovered in ApplicationBundleScanner.shared.installedApps {
+            guard let appTile = makeAppTile(from: discovered.url),
+                  seenBundleIDs.insert(appTile.bundleIdentifier).inserted else { continue }
+            // Self-skip is handled by the scanner / makeAppTile.
+            appsByBundleID[appTile.bundleIdentifier] = appTile
+            datesByBundleID[appTile.bundleIdentifier] = appDates(for: discovered.url)
+
+            let containing = discovered.containingDirectory?.standardizedFileURL
+            if let containing, !canonicalRoots.contains(containing.path) {
+                if groupedBundleIDsByDirectory[containing] == nil {
+                    groupOrder.append(containing)
+                    groupedBundleIDsByDirectory[containing] = []
+                }
+                groupedBundleIDsByDirectory[containing]?.append(appTile.bundleIdentifier)
+            } else {
+                topLevelApps.append(appTile)
+            }
+        }
+
+        let resolvedGroups: [LaunchpadScan.SeedGroup] = groupOrder.map { url in
+            LaunchpadScan.SeedGroup(
+                name: FileManager.default.displayName(atPath: url.path),
+                bundleIDs: groupedBundleIDsByDirectory[url] ?? []
+            )
+        }
+        #else
         for directory in applicationDirectories {
             // Don't pass `.skipsHiddenFiles`: macOS flags Cryptex app
             // symlinks (e.g. /Applications/Safari.app -> the Cryptexes
@@ -436,18 +475,21 @@ final class LaunchpadOverlayService: ObservableObject {
                     appsByBundleID[app.bundleIdentifier] = app
                 }
 
-                fsGroups.append(LaunchpadScan.SeedGroup(
+                manualGroups.append(LaunchpadScan.SeedGroup(
                     name: FileManager.default.displayName(atPath: url.path),
                     bundleIDs: nestedApps.map(\.bundleIdentifier)
                 ))
             }
         }
 
+        let resolvedGroups = manualGroups
+        #endif
+
         return LaunchpadScan(
             appsByBundleID: appsByBundleID,
             datesByBundleID: datesByBundleID,
             topLevelApps: topLevelApps,
-            fsGroups: fsGroups
+            fsGroups: resolvedGroups
         )
     }
 

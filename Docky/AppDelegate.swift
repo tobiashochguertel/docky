@@ -72,6 +72,15 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         _ = LaunchpadPinchGestureService.shared
         _ = DebugHotKeyService.shared
         _ = LaunchpadOverlayService.shared
+        // The sandboxed build reaches private-API features through the
+        // optional side-loaded helper; the Developer ID build calls the
+        // private APIs directly and never asks the bridge.
+        #if APP_STORE_SANDBOX
+        HelperBridge.shared.startIfNeeded()
+        #endif
+        // Kick off Spotlight-backed app discovery so subsequent
+        // settings panes / Launchpad reads have data immediately.
+        ApplicationBundleScanner.shared.startIfNeeded()
         AppUpdateService.shared.checkForUpdatesInBackground()
         WindowReservationService.shared.start()
         AutoQuitService.shared.start()
@@ -572,7 +581,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     @objc private func showDebugOnboarding(_ sender: Any?) {
         PermissionsService.shared.refresh()
         showPermissionsWindow(
-            steps: Permission.allCases,
+            steps: Permission.applicableCases,
             marksInitialOnboardingCompleted: false,
             showsMainWindowOnCompletion: false
         )
@@ -834,6 +843,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     private func relaunchApp() {
+        #if APP_STORE_SANDBOX
+        // Sandbox blocks `Process` launches of /usr/bin/* binaries.
+        // The MAS build's "switch debug OS version" affordance just
+        // terminates and lets the user re-open Docky themselves.
+        NSApp.terminate(nil)
+        #else
         let bundlePath = Bundle.main.bundlePath
         let task = Process()
         task.launchPath = "/usr/bin/open"
@@ -845,6 +860,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             return
         }
         NSApp.terminate(nil)
+        #endif
     }
 
     private static func formatOSVersion(_ version: OperatingSystemVersion) -> String {

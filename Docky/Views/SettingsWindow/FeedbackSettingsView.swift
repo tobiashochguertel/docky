@@ -17,6 +17,7 @@
 import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
+import ZIPFoundation
 
 private let feedbackDestinationEmail = "hello@quintero.gt"
 
@@ -254,16 +255,16 @@ private enum FeedbackBundle {
     /// zip (preserves resource forks / extended attrs, deterministic,
     /// no third-party deps).
     private static func ditto(source: URL, destination: URL) throws {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
-        process.arguments = ["-c", "-k", "--sequesterRsrc", "--keepParent", source.path, destination.path]
-        try process.run()
-        process.waitUntilExit()
-        guard process.terminationStatus == 0 else {
-            throw NSError(domain: "FeedbackBundle", code: Int(process.terminationStatus), userInfo: [
-                NSLocalizedDescriptionKey: "ditto exited with status \(process.terminationStatus)"
-            ])
-        }
+        // ZIPFoundation: pure Swift, sandbox-safe. Replaces the
+        // `/usr/bin/ditto` subprocess that's blocked in MAS.
+        let fileManager = FileManager.default
+        try fileManager.removeItemIfExists(at: destination)
+        try fileManager.zipItem(
+            at: source,
+            to: destination,
+            shouldKeepParent: true,
+            compressionMethod: .deflate
+        )
     }
 }
 

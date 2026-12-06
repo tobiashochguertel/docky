@@ -22,6 +22,11 @@ struct WidgetRegistration: Equatable, Identifiable {
     let defaultSpan: TileSpan
     let includesInPalette: Bool
     let includesInSmartStack: Bool
+    /// When `true` the widget depends on Docky Helper (private APIs).
+    /// Hidden from the palette + smart stack on builds where the
+    /// helper isn't available (currently the MAS / sandboxed build
+    /// before the side-loaded helper arrives).
+    var requiresHelper: Bool = false
 
     var id: String {
         "\(ownerBundleIdentifier):\(kind.rawValue)"
@@ -92,7 +97,10 @@ enum WidgetCatalog {
         ownerBundleIdentifier: WidgetOwnerBundleIdentifiers.genericNowPlaying,
         defaultSpan: .three,
         includesInPalette: true,
-        includesInSmartStack: false
+        includesInSmartStack: false,
+        // Needs MediaRemote (private). Hidden in sandbox builds
+        // until the helper bridge can vend its snapshots.
+        requiresHelper: true
     )
 
     static let search = WidgetRegistration(
@@ -134,12 +142,31 @@ enum WidgetCatalog {
         builtInRegistrations + externalRegistrations()
     }
 
+    /// Widgets the dock editor palette surfaces. In the sandboxed build
+    /// helper-required widgets stay hidden until `HelperBridge` is
+    /// reachable; the Developer ID build always shows everything.
+    @MainActor
     static var paletteRegistrations: [WidgetRegistration] {
-        staticRegistrations.filter(\.includesInPalette)
+        #if APP_STORE_SANDBOX
+        let helperAvailable = HelperBridge.shared.isAvailable
+        return staticRegistrations.filter {
+            $0.includesInPalette && (!$0.requiresHelper || helperAvailable)
+        }
+        #else
+        return staticRegistrations.filter(\.includesInPalette)
+        #endif
     }
 
+    @MainActor
     static var smartStackRegistrations: [WidgetRegistration] {
-        staticRegistrations.filter(\.includesInSmartStack)
+        #if APP_STORE_SANDBOX
+        let helperAvailable = HelperBridge.shared.isAvailable
+        return staticRegistrations.filter {
+            $0.includesInSmartStack && (!$0.requiresHelper || helperAvailable)
+        }
+        #else
+        return staticRegistrations.filter(\.includesInSmartStack)
+        #endif
     }
 
     private static func externalRegistrations() -> [WidgetRegistration] {
@@ -170,8 +197,15 @@ enum WidgetCatalog {
     /// `defaultVisibleSmartStackOwnerBundleIdentifiers` — formatted as
     /// the `hiddenWidgetOwnerBundleIdentifiers` argument the
     /// persistence layer expects when creating a new smart stack item.
+    /// Reads `staticRegistrations` directly (rather than
+    /// `smartStackRegistrations`, which is `@MainActor` because it
+    /// gates on `HelperBridge`) so this static let can initialize in
+    /// any context. The helper-required filter doesn't matter here
+    /// because the goal is the hidden-by-default set, and a Now-Playing
+    /// widget that's helper-gated stays hidden regardless.
     static let defaultHiddenSmartStackOwnerBundleIdentifiers: [String] =
-        smartStackRegistrations
+        staticRegistrations
+            .filter(\.includesInSmartStack)
             .map(\.ownerBundleIdentifier)
             .filter { !defaultVisibleSmartStackOwnerBundleIdentifiers.contains($0) }
 }

@@ -15,14 +15,32 @@ struct TrashTileView: View {
     var body: some View {
         GeometryReader { proxy in
             debugPaint(
-                Image(nsImage: icon)
-                    .resizable()
-                    .interpolation(.high)
-                    .aspectRatio(contentMode: .fit)
-                    .padding(overridePadding(in: proxy.size))
-                    .brightness(isDropTarget ? -0.35 : 0)
-                    .scaleEffect(isDropTarget ? 1.1 : 1)
-                    .animation(.spring(response: 0.25, dampingFraction: 0.7), value: isDropTarget)
+                ZStack(alignment: .topTrailing) {
+                    Image(nsImage: icon)
+                        .resizable()
+                        .interpolation(.high)
+                        .aspectRatio(contentMode: .fit)
+                        .padding(overridePadding(in: proxy.size))
+                        .opacity(trash.hasAccess ? 1 : 0.45)
+
+                    if !trash.hasAccess {
+                        // Sandboxed-build affordance: a small key badge
+                        // signals that the tile needs a one-time grant.
+                        // Tapping the tile triggers `TrashService.requestAccess()`
+                        // via `TileView.handleTap`, opening the NSOpenPanel
+                        // pre-filled to `~/.Trash`.
+                        Image(systemName: "key.horizontal.fill")
+                            .resizable()
+                            .aspectRatio(contentMode: .fit)
+                            .frame(width: proxy.size.width * 0.32,
+                                   height: proxy.size.width * 0.32)
+                            .foregroundStyle(.white, Color.accentColor)
+                            .padding(2)
+                    }
+                }
+                .brightness(isDropTarget ? -0.35 : 0)
+                .scaleEffect(isDropTarget ? 1.1 : 1)
+                .animation(.spring(response: 0.25, dampingFraction: 0.7), value: isDropTarget)
             )
         }
     }

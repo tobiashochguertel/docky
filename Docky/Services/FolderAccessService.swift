@@ -7,6 +7,7 @@
 //  granted.
 //
 
+import AppKit
 import Combine
 import Dispatch
 import Foundation
@@ -378,9 +379,6 @@ final class FolderAccessService: ObservableObject {
     /// Lists the folder newest-modified first along with each item's sort
     /// metadata. Returns nil when the folder cannot be read.
     nonisolated private static func readEntries(ofFolder normalizedFolderURL: URL) -> [FolderSortEntry]? {
-        guard FileManager.default.isReadableFile(atPath: normalizedFolderURL.path) else {
-            return nil
-        }
 
         let keys: [URLResourceKey] = [
             .addedToDirectoryDateKey,
@@ -392,6 +390,30 @@ final class FolderAccessService: ObservableObject {
             .localizedTypeDescriptionKey,
             .totalFileAllocatedSizeKey
         ]
+        // Try the bookmark-resolved path first. In the sandboxed
+        // (MAS) build this is the only path that works for any folder
+        // outside our container; in the Dev ID build it succeeds the
+        // first time the user added a folder and falls through to the
+        // direct read on subsequent launches if the bookmark was
+        // never persisted.
+        let scope = BookmarkScope.folderPath(normalizedFolderURL.path)
+        if BookmarkedURLStore.shared.hasBookmark(for: scope),
+           let listed = try? BookmarkedURLStore.shared.withResolvedURL(for: scope, body: { resolved in
+               try FileManager.default.contentsOfDirectory(
+                   at: resolved,
+                   includingPropertiesForKeys: keys,
+                   options: [.skipsHiddenFiles]
+               )
+           }) {
+            return listed
+                .map { FolderSortEntry(url: $0) }
+                .sorted(by: { $0.modificationDate > $1.modificationDate })
+        }
+
+        guard FileManager.default.isReadableFile(atPath: normalizedFolderURL.path) else {
+            return nil
+        }
+
         guard let listed = try? FileManager.default.contentsOfDirectory(
             at: normalizedFolderURL,
             includingPropertiesForKeys: keys,
@@ -423,6 +445,43 @@ final class FolderAccessService: ObservableObject {
         contentsCache.removeAll()
         sortCache.removeAll()
         sortEntries.removeAll()
+    }
+
+    /// Open an NSOpenPanel pre-selected to `folderURL` and, if the
+    /// user confirms, persist a security-scoped bookmark under
+    /// `.folderPath(path:)`. Returns `true` when a new bookmark was
+    /// stored so callers can refresh their UI.
+    ///
+    /// Used by the folder popover's "needs access" affordance in the
+    /// MAS build: the original tile URL points to something outside
+    /// the sandbox container, and the only way to read it is for the
+    /// user to re-confirm the same path through an Open panel.
+    @MainActor
+    @discardableResult
+    func requestAccess(to folderURL: URL) -> Bool {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.directoryURL = folderURL
+        panel.prompt = String(localized: "Grant Access")
+        panel.message = String(
+            localized: "Docky needs your permission to read this folder."
+        )
+
+        guard panel.runModal() == .OK, let picked = panel.url else {
+            return false
+        }
+
+        let scope = BookmarkScope.folderPath(folderURL.standardizedFileURL.path)
+        do {
+            try BookmarkedURLStore.shared.store(url: picked, for: scope)
+            invalidateCache(for: folderURL)
+            changeToken &+= 1
+            return true
+        } catch {
+            return false
+        }
     }
 
     private func invalidateCache(for folderURL: URL) {

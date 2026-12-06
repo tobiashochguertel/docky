@@ -143,9 +143,21 @@ private struct DockEditorGalleryItem: Equatable, Identifiable {
         return searchIndex.contains(normalizedSearchText)
     }
 
-    nonisolated static let allItems: [DockEditorGalleryItem] = WidgetCatalog.paletteRegistrations.map(Self.makeWidgetItem)
-        + [makeSmartStackItem()]
-        + [makeUtilityItem(.launchpad), makeUtilityItem(.startMenu), makeUtilityItem(.spacer), makeUtilityItem(.flexibleSpacer), makeUtilityItem(.divider)]
+    /// Dynamic so the palette reflects live `HelperBridge` availability
+    /// (the Now Playing widget appears only when the side-loaded
+    /// helper is reachable; same gating shape we'll apply to other
+    /// helper-required widgets as they're added).
+    @MainActor
+    static var allItems: [DockEditorGalleryItem] {
+        var items = WidgetCatalog.paletteRegistrations.map(Self.makeWidgetItem)
+            + [makeSmartStackItem()]
+            + [makeUtilityItem(.launchpad)]
+        #if !APP_STORE_SANDBOX
+        items.append(makeUtilityItem(.startMenu))
+        #endif
+        items += [makeUtilityItem(.spacer), makeUtilityItem(.flexibleSpacer), makeUtilityItem(.divider)]
+        return items
+    }
 
     nonisolated private static func makeWidgetItem(registration: WidgetRegistration) -> Self {
         let paletteItem = DockEditPaletteItem.widget(
