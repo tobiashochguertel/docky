@@ -1433,7 +1433,7 @@ todos:
   - id: evaluate-pr-134-separable-features
     title: Evaluate PR #134 separable features (per-window dots, Launchpad nav, padding sliders)
     description: "The multi-display assessment noted PR #134's other features are separable ideas that don't need the monolith: per-window running dots, Launchpad navigation fixes, dock padding sliders. Evaluate each independently for fit with the fork — possibly small standalone integrations."
-    status: todo
+    status: done
     priority: low
     tags:
       - upstream-integration
@@ -1448,6 +1448,10 @@ todos:
         kind: file
         relation: relates-to
         title: "Multi-display direction assessment (item 4)"
+    updated:
+      date: '2026-12-06'
+      time: 02:38:55
+      timezone: +01:00
   - id: verify-widget-text-size-visual-matrix
     title: Pointer-verify widget text-size matrix (80/100/125/150%)
     description: "Manual checklist from changes/widget-text-size-validation.md (013 lane): Settings -> Appearance -> Widgets slider live preview at 80/100/125/150% incl. smart-stack paging; dock at 150% on all four placements with tile labels on/off — Calendar 1x (weekday drops, numeral stays), Calendar/Reminders 1x cascade, Weather 1x (symbol drops, temp stays), Batteries/SystemStatus ring-only readability, NowPlaying truncation; hover-expansion clipping on Weather 3x3 and NowPlaying 5x2 (the two listed risks); magnification across widgets at 150%; folder popover unaffected; Reset Appearance leaves scale alone; debug layout report shows widgetText= and metrics.widgetTextScale. Needs CGEvent pointer."

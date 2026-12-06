@@ -10,7 +10,6 @@ board:
         - evaluate-hidden-dock-reveal-animation
         - verify-reveal-trigger-zone-target-screen
         - evaluate-all-displays-dock-mode
-        - evaluate-pr-134-separable-features
         - verify-widget-text-size-visual-matrix
         - audit-external-widgets-in-text-size-preview
         - verify-upstream-merge-full-suite
@@ -55,5 +54,6 @@ board:
         - integrate-opened-folder-icon-size-setting
         - fix-stacked-display-hidden-dock-park
         - integrate-widget-text-size-setting
+        - evaluate-pr-134-separable-features
       started: true
       finished: true
