@@ -16,6 +16,9 @@ Version base: upstream 0.9.8. Fork bump: patch (performance and observability).
 - Settings → App Icons scrolling is smoother: row icons load at most four at
   a time and the launch prefetch and the pane share one in-flight discovery
   snapshot, so the same catalog is not normalized twice.
+- The embedded Docky Dock Watchdog now always carries the app's release
+  version, and `mise run docky:deploy-release` refuses an unsigned or ad-hoc
+  build instead of replacing a working `/Applications/Docky.app`.
 
 ### Changed
 
