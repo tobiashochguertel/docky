@@ -310,6 +310,13 @@ def deploy(
     kill_strays()
     run(["defaults", "write", BUNDLE_ID, "SUEnableAutomaticChecks", "-bool", "NO"])
     logger.info("Disabled Sparkle automatic checks (re-enable with `updates --enable`).")
+    # `ditto` merges into an existing bundle, so files from an older build
+    # (for example Xcode's Debug `*.debug.dylib` / `__preview.dylib`) survive
+    # and make `codesign --verify --strict` fail with "file added". Replace
+    # the bundle instead of merging.
+    if INSTALLED_APP.exists():
+        logger.info("Removing existing {}", INSTALLED_APP)
+        shutil.rmtree(INSTALLED_APP)
     run(["ditto", str(app_path), str(INSTALLED_APP)])
 
     installed_binary = INSTALLED_APP / "Contents/MacOS/Docky"
