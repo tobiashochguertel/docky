@@ -7,9 +7,9 @@ stays put between releases.
 
 ## [Unreleased]
 
-## [0.11.1-fork.1] - 2026-12-06
+## [0.12.0-fork.1] - 2026-12-06
 
-Version base: upstream 0.9.8. Fork bump: patch (performance and observability).
+Version base: upstream 0.9.8. Fork bump: minor (discovery observability).
 
 ### Fixed
 
