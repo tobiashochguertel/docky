@@ -53,9 +53,13 @@ git merge --no-ff upstream/main
   but no real upstream change exists in the fork.
 - **Never** replace a merge with cherry-picks onto a synthetic branch. The resulting commits
   have new hashes, so the project cannot be audited commit by commit against upstream.
-- Resolve conflicts by adopting the upstream behavior and keeping the fork APIs: `DockyLog`
-  instrumentation, tile labels and label-aware sizing, layout snapshots and geometry capture,
-  context-action `isEnabled`, profile copy semantics, and the XCTest-host early return.
+- Record the integration in two commits: first commit the merge with upstream's version in
+  conflicting files (a pure upstream baseline), then add one explicit
+  `feat: integrate upstream changes into the fork APIs` commit that re-applies the fork
+  behavior: `DockyLog` instrumentation, tile labels and label-aware sizing, layout snapshots
+  and geometry capture, context-action `isEnabled`, profile copy semantics, the XCTest-host
+  early return, and the matching tests. The final tree must equal the validated integration
+  tree.
 - Verify before merging into `main`:
 
   ```bash
@@ -65,11 +69,10 @@ git merge --no-ff upstream/main
   mise run docky:build
   ```
 
-- Then fast-forward `main` to the verified merge commit and push.
-- The 2026-12-05 cherry-pick integration is preserved as tags, not branches:
-  `archive/lane/*` (one tag per lane), `archive/2026-12-05-main-before-cleanup`, and
-  `archive/2026-12-05-cherrypick-merge`. The temporary lane branches were removed after
-  the merge was verified. The only branches kept are the unintegrated lines
+- Then fast-forward `main` to the verified branch tip and push.
+- Upstream history is the merge itself; the fork adaptation is the commit after it. The
+  2026-12-05 per-lane history was folded into that adaptation commit and its temporary tags
+  and branches were deleted. The only branches kept are the unintegrated lines
   `pr-134-head` and `feat/mas-sandbox`.
 
 ## Build & Test Notes (learned)
