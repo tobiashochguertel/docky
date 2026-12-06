@@ -13,7 +13,7 @@ import Foundation
 import OSLog
 import SwiftUI
 
-enum DockyLogLevel: String, CaseIterable, Comparable {
+nonisolated enum DockyLogLevel: String, CaseIterable, Comparable {
     case off, error, info, debug, trace
 
     static func < (lhs: DockyLogLevel, rhs: DockyLogLevel) -> Bool {
@@ -29,7 +29,10 @@ enum DockyLogLevel: String, CaseIterable, Comparable {
     }
 }
 
-enum DockyLog {
+// Nonisolated: the logging API is called from AX, folder, and badge reads
+// that run on detached tasks, so it must not inherit the module's default
+// MainActor isolation.
+nonisolated enum DockyLog {
     static let levelKey = "docky.logLevel"
 
     #if DEBUG

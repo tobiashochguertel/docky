@@ -3,6 +3,7 @@
 //  Docky
 //
 
+import Combine
 import SwiftUI
 import UniformTypeIdentifiers
 import OSLog
@@ -21,6 +22,10 @@ struct TileContainerView: View {
     private let magnificationState = TileMagnificationState.shared
 
     @State private var draggedTileID: String?
+    /// Bumped by geometry arrivals so the layout report re-fires with
+    /// measured sub-frames. Only moves while debug logging is on (the
+    /// service posts solely in that case).
+    @State private var geometryTick = 0
     @State private var draggedTileOffset: CGFloat = 0
     @State private var draggedTileInitialFrame: CGRect?
     @State private var draggedPinnedTileDestinationIndex: Int?
@@ -33,7 +38,7 @@ struct TileContainerView: View {
 
     var body: some View {
         #if DEBUG
-        let _ = Self._printChanges()
+        let _ = Self.traceChanges()
         #endif
 
         GeometryReader { proxy in
@@ -62,6 +67,9 @@ struct TileContainerView: View {
                 }
             }
             .animation(tileMutationAnimation, value: displayTiles)
+            .onReceive(NotificationCenter.default.publisher(for: .tileGeometryUpdated)) { _ in
+                geometryTick += 1
+            }
         }
     }
 
@@ -80,6 +88,7 @@ struct TileContainerView: View {
         magnificationState.setContext(magnificationContext(
             centersContent: shouldCenterContent(in: proxy, scrollableSectionLayout: scrollableSectionLayout)
         ))
+        reportLayoutIfNeeded()
         return ZStack(alignment: .topLeading) {
             contentStack(scrollableSectionLayout: scrollableSectionLayout)
                 .modifier(MagnificationAnchorOffset(isVertical: position.isVertical, state: magnificationState))
@@ -998,6 +1007,196 @@ struct TileContainerView: View {
         )
     }
 
+    /// Rest-axis center for a tile, kept for the layout snapshot's `c`
+    /// field. Magnification resolution uses the single walk above instead
+    /// of calling this per tile.
+    private func restAxisCenter(forTileID id: String) -> CGFloat? {
+        let tiles = displayTiles
+        let spacing = effectiveTileSpacing
+        var runningOffset: CGFloat = effectiveEdgePadding
+        for (index, tile) in tiles.enumerated() {
+            let extent = projected(size: Self.size(
+                for: tile,
+                tileSize: effectiveTileSize,
+                tileHeight: tileHeight,
+                tileSpacing: spacing,
+                position: position,
+                compactWidgets: layout.compactsWidgetsForOverflow
+            ))
+            if tile.id == id {
+                return runningOffset + extent / 2
+            }
+            runningOffset += extent
+            if index < tiles.count - 1 {
+                runningOffset += spacing
+            }
+        }
+        return nil
+    }
+
+    /// Reports per-tile geometry to the debug log when debug logging is
+    /// on. Gated up front so the string work costs nothing otherwise;
+    /// the service itself dedupes unchanged layouts and throttles to
+    /// one report per second.
+    private func reportLayoutIfNeeded() {
+        guard DockyDebugLogging.isEnabled else { return }
+        let tiles = displayTiles
+        var lines: [String] = []
+        lines.append(
+            "pos=\(position) tile=\(Int(effectiveTileSize))x\(Int(tileHeight)) "
+                + "spacing=\(Int(effectiveTileSpacing)) scale=\(layout.contentScale) "
+                + "labels=\(preferences.showsDockTileLabels ? "dock" : "-")"
+                + "\(preferences.showsAppFolderLabels ? "+folder" : "") "
+                + "placement=\(preferences.tileLabelPlacement.rawValue) "
+                + "font=\(preferences.tileLabelFontSize) "
+                + "widgetText=\(preferences.widgetTextScale) "
+                + "git=\(DockyVersion.gitSHA ?? "-")"
+        )
+        var signature = lines[0] + "|\(tiles.count)|ts=\(preferences.widgetTextScale)"
+        var snapshotTiles: [[String: Any]] = []
+        for tile in tiles {
+            let size = Self.size(
+                for: tile,
+                tileSize: effectiveTileSize,
+                tileHeight: tileHeight,
+                tileSpacing: effectiveTileSpacing,
+                position: position,
+                compactWidgets: layout.compactsWidgetsForOverflow
+            )
+            let kind: String = switch tile.content {
+            case .app: "app"
+            case .minimizedWindow: "min"
+            case .appFolder: "appFolder"
+            case .launchpad: "launchpad"
+            case .startMenu: "startMenu"
+            case .widget: "widget"
+            case .smartStack: "smartStack"
+            case .folder: "folder"
+            case .spacer: "spacer"
+            case .flexibleSpacer: "flexSpacer"
+            case .divider: "divider"
+            case .trash: "trash"
+            }
+            let label = TileLabelResolver.dockText(for: tile, preferences: preferences) ?? "-"
+            let center = restAxisCenter(forTileID: tile.id) ?? 0
+            signature += "|\(tile.id)=\(Int(size.width))x\(Int(size.height))"
+            // Measurement coverage invalidates the report: geometry
+            // callbacks arrive after first layout, so the report re-fires
+            // once real sub-frames are in.
+            if TileGeometryService.shared.frames(for: tile.id)?.local(
+                TileGeometryService.shared.frames(for: tile.id)?.icon) != nil {
+                signature += "*"
+            }
+            lines.append("  \(tile.id) \(kind) \(Int(size.width))x\(Int(size.height)) c=\(Int(center)) label=\(label)")
+            var entry: [String: Any] = [
+                "id": tile.id,
+                "kind": kind,
+                "w": Int(size.width),
+                "h": Int(size.height),
+                "c": Int(center),
+                "label": TileLabelResolver.dockText(for: tile, preferences: preferences) ?? "",
+            ]
+            // Measured icon/label sub-frames (present once rendered with
+            // debug logging on). Rounded to 1 decimal for stable JSON.
+            // Resolved frames, measured — not derived. `f` arrays are
+            // [x, y, w, h] in tile-local points, so the inspector can draw
+            // the real layout instead of re-deriving it. `bands` are the
+            // empty regions between those frames; they are whatever the
+            // layout actually produced, gaps included.
+            if let sub = TileGeometryService.shared.frames(for: tile.id) {
+                let r10: (CGFloat) -> Double = { (($0 * 10).rounded() / 10) }
+                let arr: (CGRect) -> [Double] = { f in
+                    [r10(f.minX), r10(f.minY), r10(f.width), r10(f.height)]
+                }
+                if let icon = sub.local(sub.icon) { entry["iconF"] = arr(icon) }
+                if let label = sub.local(sub.label) { entry["labelF"] = arr(label) }
+                if let painted = sub.local(sub.painted) { entry["paintF"] = arr(painted) }
+                if let icon = sub.local(sub.icon), let label = sub.local(sub.label) {
+                    var bands: [String: Double] = [
+                        "padTop": r10(icon.minY),
+                        "padGap": r10(label.minY - icon.maxY),
+                        "padBottom": r10(size.height - label.maxY),
+                        "insetL": r10(icon.minX),
+                        "insetR": r10(size.width - icon.maxX),
+                        "labelGap": r10(label.minY - icon.maxY),
+                    ]
+                    if let painted = sub.local(sub.painted) {
+                        bands["paintTop"] = r10(painted.minY - icon.minY)
+                        bands["paintL"] = r10(painted.minX - icon.minX)
+                    }
+                    entry["bands"] = bands
+                }
+            }
+            switch tile.content {
+            case .appFolder(let folder):
+                entry["apps"] = Array(folder.apps.prefix(4).map(\.bundleIdentifier))
+            case .minimizedWindow(let window):
+                entry["bundle"] = window.bundleIdentifier
+            default:
+                break
+            }
+            snapshotTiles.append(entry)
+        }
+        let snapshot: [String: Any] = [
+            "position": "\(position)",
+            "tile": [Int(effectiveTileSize), Int(tileHeight)],
+            "spacing": Int(effectiveTileSpacing),
+            "scale": layout.contentScale,
+            "placement": preferences.tileLabelPlacement.rawValue,
+            "fontSize": Double(String(format: "%.1f", preferences.tileLabelFontSize)) ?? 0,
+            "padding": [
+                "v": Double(layout.scaled(preferences.effectiveTileVerticalPadding)),
+                "icon": Double(layout.scaled(preferences.effectiveTileIconPadding)),
+            ],
+            // Sizing constants the inspector documents. Exported from the
+            // code that owns them so the doc cannot drift from reality.
+            "metrics": Self.layoutMetricsSnapshot(
+                tileSize: effectiveTileSize,
+                preferences: preferences
+            ),
+            "tiles": snapshotTiles,
+        ]
+        let snapshotJSON: String = {
+            guard let data = try? JSONSerialization.data(withJSONObject: snapshot, options: [.sortedKeys]),
+                  let json = String(data: data, encoding: .utf8)
+            else { return "{}" }
+            return json
+        }()
+        TileGeometryService.shared.prune(keeping: Set(tiles.map(\.id)))
+        DockyDebugService.shared.logLayoutIfChanged(signature: signature, report: {
+            "dock layout (\(tiles.count) tiles):\n" + lines.joined(separator: "\n")
+        }, snapshotJSON: { snapshotJSON })
+    }
+
+    /// The `metrics` block of the layout snapshot. Extracted from the
+    /// report so tests can assert the exported contract without building a
+    /// window; the values come from the same preference and metrics owners
+    /// the renderer uses.
+    static func layoutMetricsSnapshot(tileSize: CGFloat, preferences: DockyPreferences) -> [String: Any] {
+        [
+            "iconLabelGap": Double(TileLabelMetrics.spacing),
+            "sideInset": Double(TileLabelMetrics.labelSideInset),
+            "labelHeight": Double(TileLabelMetrics.labelHeight(fontSize: preferences.tileLabelFontSize)),
+            "labelRowHeight": Double(TileLabelMetrics.rowHeight(fontSize: preferences.tileLabelFontSize)),
+            "maxSidewaysLabelWidth": Double(TileLabelMetrics.maxSidewaysLabelWidth),
+            "folderChromeFraction": Double(TileLabelMetrics.folderChromeMarginFraction),
+            "chromeInsetFraction": Double(TileLayoutMetrics.chromeInsetFraction),
+            "chromeInset": Double(TileLayoutMetrics.chromeInset(tileSize: tileSize)),
+            "chromeInsetAppliesTo": "folder, trash, appFolder, widget, smartStack — app tiles get 0",
+            // Widget content scales without changing tile geometry; the
+            // snapshot records it so the inspector can explain content
+            // differences between two otherwise identical layouts.
+            "widgetTextScale": Double(preferences.widgetTextScale),
+            "mosaicScale": 0.36,
+            "cardHeightScale": 0.8,
+            "badgeScale": 0.8,
+            "indicatorThickness": 4,
+            "indicatorLength": 12,
+            "indicatorMinInset": 1,
+            "indicatorMinInward": 2,
+        ]
+    }
+
     private var tileSizing: TileSizing {
         TileSizing(
             restIconSize: effectiveTileSize,
@@ -1878,7 +2077,7 @@ struct TileContainerView: View {
     ) -> CGSize {
         let dividerExtent = tileSize * 0.5
 
-        return switch (position.isVertical, tile.content) {
+        let baseSize: CGSize = switch (position.isVertical, tile.content) {
         case (false, .divider):
             CGSize(width: dividerExtent, height: tileHeight)
         case (false, .app(let app)) where app.displayedWidget != nil:
@@ -1913,6 +2112,34 @@ struct TileContainerView: View {
             CGSize(width: tileHeight, height: spanExtent(for: effectiveWidgetSpan(stack.span, tileSize: tileSize, isVertical: true, compactWidgets: compactWidgets), baseTileSize: tileSize, tileSpacing: tileSpacing))
         case (true, _):
             CGSize(width: tileHeight, height: tileSize)
+        }
+        let growth = dockLabelGrowth(for: tile)
+        return CGSize(width: baseSize.width + growth.width, height: baseSize.height + growth.height)
+    }
+
+    /// Extra tile extent reserved for name labels. Above/below labels add
+    /// a uniform row to every tile (labeled or not) so icon, indicator,
+    /// and label rows stay aligned tile-to-tile. Sideways labels widen
+    /// only labeled tiles — heights stay uniform, so rows still align —
+    /// by exactly the slot `TileLabeledContent` renders into.
+    static func dockLabelGrowth(for tile: Tile) -> CGSize {
+        let preferences = DockyPreferences.shared
+        guard preferences.showsDockTileLabels else { return .zero }
+        switch preferences.tileLabelPlacement {
+        case .above, .below:
+            return CGSize(
+                width: 0,
+                height: TileLabelMetrics.rowHeight(fontSize: preferences.tileLabelFontSize)
+            )
+        case .leading, .trailing:
+            guard let text = TileLabelResolver.dockText(for: tile, preferences: preferences) else {
+                return .zero
+            }
+            return CGSize(
+                width: TileLabelMetrics.sidewaysSlot(text: text, fontSize: preferences.tileLabelFontSize)
+                    + TileLabelMetrics.spacing,
+                height: 0
+            )
         }
     }
 
@@ -2200,6 +2427,10 @@ private struct MagnifiedTileSlot: View {
     let magnification: TileMagnificationSlot
 
     var body: some View {
+        #if DEBUG
+        let _ = Self.traceChanges()
+        #endif
+
         let iconSize = magnification.iconSize ?? sizing.restIconSize
         let size = sizing.frame(for: tile, iconSize: iconSize)
         // A flexible spacer's main-axis size is unbounded so the surrounding

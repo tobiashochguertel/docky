@@ -19,6 +19,10 @@ struct FilePreviewImage: View {
     @State private var loaded: LoadedThumbnail?
 
     var body: some View {
+        #if DEBUG
+        let _ = Self.traceChanges()
+        #endif
+
         Image(nsImage: image)
             .resizable()
             .interpolation(.high)

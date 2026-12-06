@@ -29,13 +29,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private var appNapActivity: NSObjectProtocol?
 
     func applicationDidFinishLaunching(_ aNotification: Notification) {
-        // Not plain `.userInitiated`: that also disables idle system sleep,
-        // which would keep the Mac awake for as long as Docky runs.
-        appNapActivity = ProcessInfo.processInfo.beginActivity(
-            options: .userInitiatedAllowingIdleSystemSleep,
-            reason: "Docky is the dock and must respond immediately"
-        )
-
         // Bound every AX call to 1s so a hung app can't stall the main run loop.
         // Must precede any other AX work — applies process-wide.
         AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), 1.0)
@@ -58,6 +51,13 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             return
         }
 
+        // Not plain `.userInitiated`: that also disables idle system sleep,
+        // which would keep the Mac awake for as long as Docky runs.
+        appNapActivity = ProcessInfo.processInfo.beginActivity(
+            options: .userInitiatedAllowingIdleSystemSleep,
+            reason: "Docky is the dock and must respond immediately"
+        )
+
         configureMainMenu()
         SystemDockVisibilityService.shared.recoverStaleSnapshotIfNeeded()
 
@@ -72,6 +72,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         AppUpdateService.shared.checkForUpdatesInBackground()
         WindowReservationService.shared.start()
         DockBadgeService.shared.start()
+        AppIconInvalidationService.shared.start()
 
         // Must precede TileStore.syncPreferencesFromSystemDockIfNeeded
         // below: persisted dock contents may reference external widget

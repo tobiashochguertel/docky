@@ -118,30 +118,59 @@ struct CalendarWidgetTileView: View {
     }
 
     private func dateOneUp(layout: LayoutMetrics, now: Date) -> some View {
-        VStack(spacing: layout.stackSpacing * 0) {
-            Text(shortWeekdayText(for: now))
-                .font(.system(size: layout.captionFontSize * 1.25, weight: .semibold))
-                .foregroundStyle(Color.red)
-                .tracking(0.6)
-                .offset(y: 2)
-
-            Text(dayNumberText(for: now))
-                .font(.system(size: layout.prominentFontSize * 2.5, weight: .medium, design: .default))
-                .foregroundStyle(Color.primary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .offset(y: -1)
+        // Larger widget text can outgrow a 1x tile. Drop the weekday first;
+        // the accessibility label keeps the full date either way.
+        ViewThatFits(in: .vertical) {
+            dateOneUpStack(layout: layout, now: now, showsWeekday: true)
+            dateOneUpStack(layout: layout, now: now, showsWeekday: false)
         }
         .padding(layout.contentPadding)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityLabel(fullDateText(for: now))
     }
 
+    private func dateOneUpStack(layout: LayoutMetrics, now: Date, showsWeekday: Bool) -> some View {
+        VStack(spacing: 0) {
+            if showsWeekday {
+                Text(shortWeekdayText(for: now))
+                    .font(.system(size: layout.captionFontSize * 1.25, weight: .semibold))
+                    .foregroundStyle(Color.red)
+                    .tracking(0.6)
+                    .offset(y: 2)
+            }
+
+            Text(dayNumberText(for: now))
+                .font(.system(size: layout.prominentFontSize * 2.5, weight: .medium, design: .default))
+                .foregroundStyle(Color.primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .offset(y: -1)
+        }
+    }
+
     private func oneUp(event: CalendarEventSnapshot, layout: LayoutMetrics, now: Date) -> some View {
+        // Larger widget text can outgrow a 1x tile; drop the caption before
+        // the time, which is the part the tile exists to show.
+        ViewThatFits(in: .vertical) {
+            oneUpStack(event: event, layout: layout, now: now, showsCaption: true)
+            oneUpStack(event: event, layout: layout, now: now, showsCaption: false)
+        }
+        .padding(layout.contentPadding / 2)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func oneUpStack(
+        event: CalendarEventSnapshot,
+        layout: LayoutMetrics,
+        now: Date,
+        showsCaption: Bool
+    ) -> some View {
         VStack(spacing: layout.stackSpacing) {
-            Text("UP NEXT")
-                .font(.system(size: layout.captionFontSize, weight: .semibold))
-                .foregroundStyle(Color.primary.opacity(0.72))
+            if showsCaption {
+                Text("UP NEXT")
+                    .font(.system(size: layout.captionFontSize, weight: .semibold))
+                    .foregroundStyle(Color.primary.opacity(0.72))
+            }
 
             Text(shortTimeText(for: event, now: now))
                 .font(.system(size: layout.prominentFontSize * 0.75, weight: .bold, design: .rounded))
@@ -153,8 +182,6 @@ struct CalendarWidgetTileView: View {
                 .fill(Color(nsColor: event.color).opacity(0.92))
                 .frame(width: 6, height: 6)
         }
-        .padding(layout.contentPadding / 2)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func twoUp(event: CalendarEventSnapshot, layout: LayoutMetrics, now: Date) -> some View {

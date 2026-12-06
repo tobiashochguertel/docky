@@ -833,6 +833,13 @@ struct AppearanceSettingsView: View {
                 .foregroundStyle(.secondary)
                 .font(.caption)
                 .fixedSize(horizontal: false, vertical: true)
+
+            // Fork-specific context: the preview is not a mock, it is the
+            // dock's own smart stack at a fixed tile size.
+            Text("From 80% to 150%. The preview above is the dock's own smart stack, so it updates as you move the slider.")
+                .foregroundStyle(.secondary)
+                .font(.caption)
+                .fixedSize(horizontal: false, vertical: true)
         }
 
         Section {

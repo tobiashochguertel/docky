@@ -582,30 +582,22 @@ struct BehaviorSettingsView: View {
             .padding(.vertical, 4)
 
             VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Text("Icon Size in Opened Folders")
-                        .font(.headline)
+                Text("Icon Size in Opened Folders")
+                    .font(.headline)
 
-                    Spacer()
+                HStack {
+                    Slider(value: $preferences.appFolderIconSize, in: 56...128, step: 1) {
+                        Text("Icon Size in Opened Folders")
+                    }
+                    .labelsHidden()
 
                     Text("\(Int(preferences.appFolderIconSize)) pt")
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
+                        .frame(width: 56, alignment: .trailing)
                 }
 
-                Slider(value: $preferences.appFolderIconSize, in: 56...128, step: 1)
-
                 Text("Size of the app icons in an opened app folder. The folder window grows and shrinks with it. Default is 96 pt.")
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.vertical, 4)
-
-            VStack(alignment: .leading, spacing: 8) {
-                Toggle("Show App Names in Opened Folders", isOn: $preferences.showsAppFolderLabels)
-                    .font(.headline)
-
-                Text("Shows each app's name below its icon. Rows get a little taller to fit the name; icons keep their size.")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }

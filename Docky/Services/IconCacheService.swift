@@ -9,8 +9,14 @@
 //
 
 import AppKit
+import Observation
 import UniformTypeIdentifiers
 
+/// `@Observable` so dropping a cached icon actually republishes it: SwiftUI
+/// bodies that read an icon through this service read `revision` as part of
+/// the call, and re-evaluate when an invalidation bumps it. Without that the
+/// cache would be empty but every tile would keep the image it already drew.
+@Observable
 final class IconCacheService {
     static let shared = IconCacheService()
 
@@ -19,6 +25,17 @@ final class IconCacheService {
         cache.countLimit = 256
         return cache
     }()
+
+    /// Bumped whenever cached icons are dropped. Read by every icon accessor
+    /// so observation tracks it from whatever body is drawing the icon.
+    private(set) var revision = 0
+
+    /// NSCache cannot enumerate its keys, so remember which keys each bundle
+    /// produced. This is what makes a targeted invalidation possible without
+    /// clearing every icon on the dock. Guarded because async icon loads fill
+    /// the cache from a detached task.
+    @ObservationIgnored private let registryLock = NSLock()
+    @ObservationIgnored private var keysByBundleIdentifier: [String: Set<NSString>] = [:]
 
     /// Nominal point size stamped onto every icon fetched from LaunchServices.
     /// `NSWorkspace.icon(forFile:)` returns a multi-representation image whose
@@ -40,7 +57,9 @@ final class IconCacheService {
     /// Covers a folder preview icon at the largest magnified size, about 110 pt.
     private static let flattenedIconExtent: CGFloat = 128
 
-    private init() {}
+    /// Internal rather than private so tests can exercise eviction and
+    /// observation against an isolated cache. The app always uses `shared`.
+    init() {}
 
     /// Fetches an icon from LaunchServices and normalizes its nominal size so
     /// downstream `resizable()` rendering downsamples a high-resolution
@@ -53,10 +72,12 @@ final class IconCacheService {
     }
 
     func icon(forBundleIdentifier bundleIdentifier: String) -> NSImage {
+        _ = revision
         let key = "bundle:\(bundleIdentifier)" as NSString
         if let cached = cache.object(forKey: key) { return cached }
         let image = loadIcon(forBundleIdentifier: bundleIdentifier)
         cache.setObject(image, forKey: key)
+        register(key, for: bundleIdentifier)
         return image
     }
 
@@ -64,6 +85,7 @@ final class IconCacheService {
     /// the light variant of the LaunchServices icon while magnification
     /// resized them. A bitmap has only one variant, so it can not flip.
     func flattenedIcon(forBundleIdentifier bundleIdentifier: String) -> NSImage {
+        _ = revision
         let key = "flat:\(bundleIdentifier)" as NSString
         if let cached = cache.object(forKey: key) { return cached }
         let source = icon(forBundleIdentifier: bundleIdentifier)
@@ -73,6 +95,7 @@ final class IconCacheService {
         }
         let image = NSImage(cgImage: cgImage, size: proposedRect.size)
         cache.setObject(image, forKey: key)
+        register(key, for: bundleIdentifier)
         return image
     }
 
@@ -82,6 +105,7 @@ final class IconCacheService {
     /// the margin of a macOS app icon (100 px of 1024) so an edge-to-edge
     /// override sits at the same size as the system icons around it.
     func displayedIcon(forBundleIdentifier bundleIdentifier: String) -> NSImage {
+        _ = revision
         let preferences = DockyPreferences.shared
         guard let url = preferences.effectiveAppIconOverrideURL(forBundleIdentifier: bundleIdentifier),
               let override = image(forImageFileURL: url) else {
@@ -106,17 +130,23 @@ final class IconCacheService {
     /// icons inline and fall back to `loadIconAsync(forBundleIdentifier:)`
     /// for cold entries so the main thread never blocks on disk I/O.
     func cachedIcon(forBundleIdentifier bundleIdentifier: String) -> NSImage? {
+        _ = revision
         let key = "bundle:\(bundleIdentifier)" as NSString
-        return cache.object(forKey: key)
+        if let cached = cache.object(forKey: key) {
+            register(key, for: bundleIdentifier)
+            return cached
+        }
+        return nil
     }
 
     /// Loads the icon on a background priority and stores the result
     /// in the cache. NSWorkspace.icon is thread-safe and NSCache is
     /// thread-safe, so the load can run anywhere.
     func loadIconAsync(forBundleIdentifier bundleIdentifier: String) async -> NSImage {
+        _ = revision
         let key = "bundle:\(bundleIdentifier)" as NSString
         if let cached = cache.object(forKey: key) { return cached }
-        return await Task.detached(priority: .userInitiated) { [cache] in
+        let image = await Task.detached(priority: .userInitiated) { [cache] in
             let image: NSImage
             if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier) {
                 image = Self.workspaceIcon(forFile: url.path)
@@ -126,9 +156,12 @@ final class IconCacheService {
             cache.setObject(image, forKey: key)
             return image
         }.value
+        register(key, for: bundleIdentifier)
+        return image
     }
 
     func icon(forFileURL url: URL) -> NSImage {
+        _ = revision
         let key = "path:\(url.path)" as NSString
         if let cached = cache.object(forKey: key) { return cached }
         let image = Self.workspaceIcon(forFile: url.path)
@@ -137,11 +170,14 @@ final class IconCacheService {
     }
 
     func preloadIcon(forBundleIdentifier bundleIdentifier: String, fileURL: URL) {
+        _ = revision
         let key = "bundle:\(bundleIdentifier)" as NSString
         cache.setObject(Self.workspaceIcon(forFile: fileURL.path), forKey: key)
+        register(key, for: bundleIdentifier)
     }
 
     func previewIcon(forFileURL url: URL) -> NSImage {
+        _ = revision
         if isImageFileURL(url), let image = image(forImageFileURL: url) {
             return image
         }
@@ -150,6 +186,7 @@ final class IconCacheService {
     }
 
     func image(forImageFileURL url: URL) -> NSImage? {
+        _ = revision
         let key = "image:\(url.path)" as NSString
         if let cached = cache.object(forKey: key) { return cached }
         guard let image = NSImage(contentsOf: url) else {
@@ -183,12 +220,14 @@ final class IconCacheService {
         let key = Self.previewThumbnailKey(for: url, maxPixelSize: maxPixelSize)
         if let cached = cache.object(forKey: key) { return cached }
         return await Task.detached(priority: .userInitiated) { [cache] in
-            guard Self.isImageFile(url),
-                  let image = Self.previewThumbnail(forImageFileURL: url, maxPixelSize: maxPixelSize) else {
-                return nil as NSImage?
+            DockyLog.time("icons", "preview thumbnail \(url.lastPathComponent)") {
+                guard Self.isImageFile(url),
+                      let image = Self.previewThumbnail(forImageFileURL: url, maxPixelSize: maxPixelSize) else {
+                    return nil as NSImage?
+                }
+                cache.setObject(image, forKey: key)
+                return image
             }
-            cache.setObject(image, forKey: key)
-            return image
         }.value
     }
 
@@ -199,12 +238,14 @@ final class IconCacheService {
         let uncached = urls.filter { cachedPreviewThumbnail(forFileURL: $0, maxPixelSize: maxPixelSize) == nil }
         guard !uncached.isEmpty else { return }
         Task.detached(priority: .utility) { [cache] in
-            for url in uncached {
-                guard Self.isImageFile(url),
-                      let image = Self.previewThumbnail(forImageFileURL: url, maxPixelSize: maxPixelSize) else {
-                    continue
+            DockyLog.time("icons", "preload thumbnails count=\(uncached.count)") {
+                for url in uncached {
+                    guard Self.isImageFile(url),
+                          let image = Self.previewThumbnail(forImageFileURL: url, maxPixelSize: maxPixelSize) else {
+                        continue
+                    }
+                    cache.setObject(image, forKey: Self.previewThumbnailKey(for: url, maxPixelSize: maxPixelSize))
                 }
-                cache.setObject(image, forKey: Self.previewThumbnailKey(for: url, maxPixelSize: maxPixelSize))
             }
         }
     }
@@ -233,6 +274,46 @@ final class IconCacheService {
 
     func invalidate() {
         cache.removeAllObjects()
+        revision &+= 1
+    }
+
+    /// Drops every icon cached for one bundle (and the icon cached for the
+    /// app bundle's path), so the next render asks LaunchServices again.
+    /// The registry keeps the bundle id so later fingerprint scans still
+    /// watch it.
+    func invalidate(bundleIdentifier: String) {
+        let keys: [NSString]
+        registryLock.lock()
+        keys = Array(keysByBundleIdentifier[bundleIdentifier] ?? [])
+        registryLock.unlock()
+
+        for key in keys {
+            cache.removeObject(forKey: key)
+        }
+
+        // `icon(forFileURL:)` is also used with the .app path (context menus,
+        // drag images). It is not bundle-keyed, so remove the canonical path
+        // entry explicitly.
+        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier) {
+            cache.removeObject(forKey: "path:\(url.path)" as NSString)
+        }
+
+        revision &+= 1
+        DockyLog.write(.debug, "icons", "cache drop \(bundleIdentifier) keys=\(keys.count) revision=\(revision)")
+    }
+
+    /// Bundle ids with at least one cached icon key. Drives the fingerprint
+    /// scan, so it stays bounded by what the dock actually displays.
+    var cachedBundleIdentifiers: Set<String> {
+        registryLock.lock()
+        defer { registryLock.unlock() }
+        return Set(keysByBundleIdentifier.keys)
+    }
+
+    private func register(_ key: NSString, for bundleIdentifier: String) {
+        registryLock.lock()
+        keysByBundleIdentifier[bundleIdentifier, default: []].insert(key)
+        registryLock.unlock()
     }
 
     private func loadIcon(forBundleIdentifier bundleIdentifier: String) -> NSImage {

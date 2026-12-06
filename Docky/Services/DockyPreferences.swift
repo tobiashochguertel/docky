@@ -2407,14 +2407,6 @@ enum LaunchpadSortMode: String, CaseIterable, Codable, Identifiable {
         }
     }
 
-    /// Shows each app's name under its icon in an opened app folder.
-    var showsAppFolderLabels: Bool {
-        didSet {
-            guard showsAppFolderLabels != oldValue else { return }
-            defaults.set(showsAppFolderLabels, forKey: Keys.showsAppFolderLabels)
-        }
-    }
-
     /// Whether Docky's Launchpad overlay is enabled.
     var enablesLaunchpadOverlay: Bool {
         didSet {
@@ -2533,7 +2525,11 @@ enum LaunchpadSortMode: String, CaseIterable, Codable, Identifiable {
         }
     }
 
-    /// The opened folder's cells, spacing and window size follow this size.
+    /// Icon edge length used by the opened app-folder popover. Drives the
+    /// popover's cell size, spacing, content padding, label row, and window
+    /// size through `AppFolderPopoverView.Metrics`. Range comes from
+    /// `DefaultValues.appFolderIconSize` bookends; the setter clamps so a
+    /// corrupt stored value can't push the icons outside that range.
     var appFolderIconSize: CGFloat {
         didSet {
             let clampedValue = min(
@@ -3744,7 +3740,6 @@ enum LaunchpadSortMode: String, CaseIterable, Codable, Identifiable {
         static let hiddenAppBundleIdentifiers = "docky.hiddenAppBundleIdentifiers"
         static let showsGroupedOpenedAppsInDock = "docky.showsGroupedOpenedAppsInDock"
         static let showsGroupedOpenedAppsBackdrop = "docky.showsGroupedOpenedAppsBackdrop"
-        static let showsAppFolderLabels = "docky.showsAppFolderLabels"
         static let enablesLaunchpadOverlay = "docky.enablesLaunchpadOverlay"
         static let enablesStartMenuOverlay = "docky.enablesStartMenuOverlay"
         static let opensStartMenuFromFinderTile = "docky.opensStartMenuFromFinderTile"
@@ -3865,7 +3860,6 @@ enum LaunchpadSortMode: String, CaseIterable, Codable, Identifiable {
         static let hiddenAppBundleIdentifiers: [String] = []
         static let showsGroupedOpenedAppsInDock = true
         static let showsGroupedOpenedAppsBackdrop = true
-        static let showsAppFolderLabels = false
         static let enablesLaunchpadOverlay = true
         static let enablesStartMenuOverlay = true
         static let opensStartMenuFromFinderTile = false
@@ -3906,8 +3900,8 @@ enum LaunchpadSortMode: String, CaseIterable, Codable, Identifiable {
         static let hasSeenDockEditorHint = false
     }
 
-    private init() {
-        self.defaults = .standard
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         let storedVerticalPadding = defaults.object(forKey: Keys.tileVerticalPadding) as? Double
         let storedTileSpacing = defaults.object(forKey: Keys.tileSpacing) as? Double
         let storedTileClipShape = defaults.string(forKey: Keys.tileClipShape)
@@ -4011,7 +4005,6 @@ enum LaunchpadSortMode: String, CaseIterable, Codable, Identifiable {
         let storedHiddenAppBundleIdentifiers = defaults.stringArray(forKey: Keys.hiddenAppBundleIdentifiers)
         let storedShowsGroupedOpenedAppsInDock = defaults.object(forKey: Keys.showsGroupedOpenedAppsInDock) as? Bool
         let storedShowsGroupedOpenedAppsBackdrop = defaults.object(forKey: Keys.showsGroupedOpenedAppsBackdrop) as? Bool
-        let storedShowsAppFolderLabels = defaults.object(forKey: Keys.showsAppFolderLabels) as? Bool
         let storedEnablesLaunchpadOverlay = defaults.object(forKey: Keys.enablesLaunchpadOverlay) as? Bool
         let storedEnablesStartMenuOverlay = defaults.object(forKey: Keys.enablesStartMenuOverlay) as? Bool
         let storedOpensStartMenuFromFinderTile = defaults.object(forKey: Keys.opensStartMenuFromFinderTile) as? Bool
@@ -4159,7 +4152,6 @@ enum LaunchpadSortMode: String, CaseIterable, Codable, Identifiable {
         self.hiddenAppBundleIdentifiers = Self.normalizedBundleIdentifiers(storedHiddenAppBundleIdentifiers ?? DefaultValues.hiddenAppBundleIdentifiers)
         self.showsGroupedOpenedAppsInDock = storedShowsGroupedOpenedAppsInDock ?? DefaultValues.showsGroupedOpenedAppsInDock
         self.showsGroupedOpenedAppsBackdrop = storedShowsGroupedOpenedAppsBackdrop ?? DefaultValues.showsGroupedOpenedAppsBackdrop
-        self.showsAppFolderLabels = storedShowsAppFolderLabels ?? DefaultValues.showsAppFolderLabels
         self.enablesLaunchpadOverlay = storedEnablesLaunchpadOverlay ?? DefaultValues.enablesLaunchpadOverlay
         self.enablesStartMenuOverlay = storedEnablesStartMenuOverlay ?? DefaultValues.enablesStartMenuOverlay
         self.opensStartMenuFromFinderTile = storedOpensStartMenuFromFinderTile ?? DefaultValues.opensStartMenuFromFinderTile
@@ -4411,7 +4403,6 @@ enum LaunchpadSortMode: String, CaseIterable, Codable, Identifiable {
         // App folders
         showsGroupedOpenedAppsInDock = DefaultValues.showsGroupedOpenedAppsInDock
         showsGroupedOpenedAppsBackdrop = DefaultValues.showsGroupedOpenedAppsBackdrop
-        showsAppFolderLabels = DefaultValues.showsAppFolderLabels
         appFolderIconSize = DefaultValues.appFolderIconSize
 
         // Widgets
@@ -4505,7 +4496,6 @@ enum LaunchpadSortMode: String, CaseIterable, Codable, Identifiable {
         hiddenAppBundleIdentifiers = DefaultValues.hiddenAppBundleIdentifiers
         showsGroupedOpenedAppsInDock = DefaultValues.showsGroupedOpenedAppsInDock
         showsGroupedOpenedAppsBackdrop = DefaultValues.showsGroupedOpenedAppsBackdrop
-        showsAppFolderLabels = DefaultValues.showsAppFolderLabels
         appFolderIconSize = DefaultValues.appFolderIconSize
         widgetTextScale = DefaultValues.widgetTextScale
         enablesLaunchpadOverlay = DefaultValues.enablesLaunchpadOverlay

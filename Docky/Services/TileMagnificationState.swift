@@ -110,15 +110,17 @@ final class TileMagnificationState {
             strength: pointer.strength,
             cursorAxisLocation: cursor
         )
-        let resolved = DockMagnificationLayout(
-            items: context.items,
-            spacing: context.spacing,
-            edgePadding: context.edgePadding,
-            restIconSize: context.restIconSize,
-            model: model,
-            cursor: cursor,
-            magnifiedExtent: context.magnifiedExtent
-        )
+        let resolved = DockyLog.time("magnification", "resolve", level: .trace) {
+            DockMagnificationLayout(
+                items: context.items,
+                spacing: context.spacing,
+                edgePadding: context.edgePadding,
+                restIconSize: context.restIconSize,
+                model: model,
+                cursor: cursor,
+                magnifiedExtent: context.magnifiedExtent
+            )
+        }
 
         // Centered mode skips the anchor shift: the stack's own centering
         // already splits growth across both sides. A leading-pinned stack

@@ -1650,7 +1650,10 @@ private struct AsyncAppIcon: View {
     }
 
     private var cacheKey: String {
-        "\(bundleIdentifier)|\(overrideURL?.path ?? "")"
+        // `revision` changes when an invalidation drops a cached icon; the
+        // task reruns so the launchpad cell refetches instead of keeping the
+        // NSImage it copied into `@State`.
+        "\(bundleIdentifier)|\(overrideURL?.path ?? "")|\(IconCacheService.shared.revision)"
     }
 
     private func loadIcon() async {

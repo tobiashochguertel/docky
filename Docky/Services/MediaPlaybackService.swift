@@ -26,7 +26,9 @@ final class MediaArtwork: Equatable {
         guard let image = NSImage(data: data) else { return nil }
         self.data = data
         self.image = image
-        self.averageColor = Self.averageColor(of: image)
+        self.averageColor = DockyLog.time("media", "artwork averageColor") {
+            Self.averageColor(of: image)
+        }
     }
 
     static func == (lhs: MediaArtwork, rhs: MediaArtwork) -> Bool {
@@ -565,7 +567,9 @@ private final class MediaRemoteBridge {
         self.sendRemoteCommand = Self.function(named: "MRMediaRemoteSendCommand", in: bundle)
 
         helper.onSnapshot = { [weak self] snapshot in
-            self?.handle(snapshot)
+            DockyLog.time("media", "snapshot", level: .trace) {
+                self?.handle(snapshot)
+            }
         }
     }
 
@@ -636,7 +640,9 @@ private final class MediaRemoteBridge {
             return lastArtwork
         }
 
-        let artwork = Data(base64Encoded: base64).flatMap(MediaArtwork.init(data:))
+        let artwork = DockyLog.time("media", "decode artwork \(base64.count) chars") {
+            Data(base64Encoded: base64).flatMap(MediaArtwork.init(data:))
+        }
         lastArtworkBase64 = base64
         lastArtwork = artwork
         return artwork
@@ -697,7 +703,9 @@ private final class MediaRemoteBridge {
         // script on AppleScriptService's serial queue, not main: a slow or
         // hung Music would otherwise freeze the dock until the Apple Event
         // times out.
-        return (try? AppleScriptService.shared.executeDescriptorOnScriptQueue(source: source))?.booleanValue ?? false
+        return DockyLog.time("media", "favorite AppleScript query") {
+            (try? AppleScriptService.shared.executeDescriptorOnScriptQueue(source: source))?.booleanValue ?? false
+        }
     }
 
     private func displayName(for bundleIdentifier: String) -> String {
@@ -705,11 +713,12 @@ private final class MediaRemoteBridge {
             return cached
         }
 
-        let resolved: String
-        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier) {
-            resolved = FileManager.default.displayName(atPath: url.path)
-        } else {
-            resolved = bundleIdentifier
+        let resolved = DockyLog.time("media", "displayName \(bundleIdentifier)") {
+            if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier) {
+                FileManager.default.displayName(atPath: url.path)
+            } else {
+                bundleIdentifier
+            }
         }
 
         displayNameCache[bundleIdentifier] = resolved

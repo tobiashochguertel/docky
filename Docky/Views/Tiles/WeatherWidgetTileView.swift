@@ -238,11 +238,14 @@ private struct WeatherWidgetContentView: View {
                         .font(.system(size: layout.locationFontSize, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.92))
                         .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                         .truncationMode(.tail)
 
                     Text(snapshot.roundedTemperatureText)
                         .font(.system(size: layout.temperatureFontSize, weight: .bold))
                         .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 }
 
                 Spacer(minLength: 0)
@@ -257,6 +260,7 @@ private struct WeatherWidgetContentView: View {
                 .font(.system(size: layout.secondaryFontSize, weight: .medium))
                 .foregroundStyle(.white.opacity(0.82))
                 .lineLimit(2)
+                .minimumScaleFactor(0.75)
 
             Spacer(minLength: 0)
 
@@ -298,6 +302,7 @@ private struct WeatherWidgetContentView: View {
                 .foregroundStyle(.white.opacity(0.78))
                 .textCase(.uppercase)
                 .lineLimit(1)
+                .minimumScaleFactor(0.7)
 
             Image(systemName: day.symbolName)
                 .font(.system(size: layout.forecastSymbolSize, weight: .semibold))
@@ -310,11 +315,15 @@ private struct WeatherWidgetContentView: View {
                     Text("\(Int(high.rounded()))°")
                         .font(.system(size: layout.forecastTempFontSize, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.96))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 }
                 if let low = day.lowTemperature {
                     Text("\(Int(low.rounded()))°")
                         .font(.system(size: layout.forecastTempFontSize, weight: .medium))
                         .foregroundStyle(.white.opacity(0.66))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 }
             }
         }
@@ -357,14 +366,27 @@ private struct WeatherWidgetContentView: View {
     }
 
     private func oneUp(snapshot: WeatherSnapshot, layout: LayoutMetrics) -> some View {
-        VStack(spacing: layout.stackSpacing) {
-            Image(systemName: snapshot.symbolName)
-                .font(.system(size: layout.symbolSize, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.96))
-            Text(snapshot.roundedTemperatureText)
-                .font(.system(size: layout.temperatureFontSize, weight: .bold))
+        // Larger widget text can outgrow a 1x tile; drop the symbol before
+        // the temperature, which is the reading the tile exists to show.
+        ViewThatFits(in: .vertical) {
+            oneUpStack(snapshot: snapshot, layout: layout, showsSymbol: true)
+            oneUpStack(snapshot: snapshot, layout: layout, showsSymbol: false)
         }
         .foregroundStyle(.white.opacity(0.96))
+    }
+
+    private func oneUpStack(snapshot: WeatherSnapshot, layout: LayoutMetrics, showsSymbol: Bool) -> some View {
+        VStack(spacing: layout.stackSpacing) {
+            if showsSymbol {
+                Image(systemName: snapshot.symbolName)
+                    .font(.system(size: layout.symbolSize, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.96))
+            }
+            Text(snapshot.roundedTemperatureText)
+                .font(.system(size: layout.temperatureFontSize, weight: .bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -377,10 +399,14 @@ private struct WeatherWidgetContentView: View {
             VStack(alignment: .leading, spacing: layout.stackSpacing) {
                 Text(snapshot.roundedTemperatureText)
                     .font(.system(size: layout.temperatureFontSize, weight: .bold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                 if !snapshot.highLowText.isEmpty {
                     Text(snapshot.highLowText)
                         .font(.system(size: layout.secondaryFontSize, weight: .medium))
                         .foregroundStyle(.white.opacity(0.74))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 }
             }
 
@@ -403,13 +429,17 @@ private struct WeatherWidgetContentView: View {
                     .font(.system(size: layout.secondaryFontSize, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.82))
                     .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                 Text(snapshot.roundedTemperatureText)
                     .font(.system(size: layout.temperatureFontSize, weight: .bold))
                     .foregroundStyle(.white.opacity(0.97))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                 Text(snapshot.conditionDescription)
                     .font(.system(size: layout.secondaryFontSize))
                     .foregroundStyle(.white.opacity(0.74))
                     .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
 
             Spacer(minLength: 0)
@@ -419,6 +449,8 @@ private struct WeatherWidgetContentView: View {
                     .font(.system(size: layout.secondaryFontSize, weight: .medium))
                     .foregroundStyle(.white.opacity(0.78))
                     .multilineTextAlignment(.trailing)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
         }
         .padding(layout.contentPadding)

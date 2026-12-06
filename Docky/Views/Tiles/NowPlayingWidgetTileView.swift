@@ -126,12 +126,14 @@ struct NowPlayingWidgetTileView: View {
                     .font(.system(size: layout.titleFontSize, weight: .semibold))
                     .foregroundStyle(primaryForegroundColor)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
 
                 if playbackArtist.isEmpty == false {
                     Text(playbackArtist)
                         .font(.system(size: layout.subtitleFontSize))
                         .foregroundStyle(secondaryForegroundColor)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -171,6 +173,7 @@ struct NowPlayingWidgetTileView: View {
                         .font(.system(size: layout.subtitleFontSize, weight: .medium))
                         .foregroundStyle(secondaryForegroundColor)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                         .truncationMode(.tail)
                 }
 

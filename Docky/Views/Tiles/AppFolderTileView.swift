@@ -12,6 +12,7 @@ struct AppFolderTileView: View {
     let tile: AppFolderTile
     let cornerRadius: CGFloat
     let suppressesGroupedOpenedBackdrop: Bool
+    var debugGeometryID: String? = nil
     private let dockSettings = DockSettingsService.shared
     @ObservedObject private var layout = DockLayoutService.shared
     @Bindable private var preferences = DockyPreferences.shared
@@ -22,11 +23,13 @@ struct AppFolderTileView: View {
     init(
         tile: AppFolderTile,
         cornerRadius: CGFloat,
-        suppressesGroupedOpenedBackdrop: Bool = false
+        suppressesGroupedOpenedBackdrop: Bool = false,
+        debugGeometryID: String? = nil
     ) {
         self.tile = tile
         self.cornerRadius = cornerRadius
         self.suppressesGroupedOpenedBackdrop = suppressesGroupedOpenedBackdrop
+        self.debugGeometryID = debugGeometryID
         self._layout = ObservedObject(wrappedValue: DockLayoutService.shared)
         self._preferences = Bindable(wrappedValue: DockyPreferences.shared)
         self._store = ObservedObject(wrappedValue: TileStore.shared)
@@ -76,6 +79,12 @@ struct AppFolderTileView: View {
         groupedOpenedBackdropOffset + (position == .bottom ? 3 : 0)
     }
 
+    /// Optical margin so the folder visual doesn't bleed to the tile
+    /// edge while app icons carry natural transparent margins.
+    private func folderChromeMargin(in size: CGSize) -> CGFloat {
+        min(size.width, size.height) * TileLabelMetrics.folderChromeMarginFraction
+    }
+
     private func groupedOpenedBackdropCrossAxisExtent(in size: CGSize) -> CGFloat? {
         guard position.isVertical else {
             return nil
@@ -103,7 +112,7 @@ struct AppFolderTileView: View {
 
     var body: some View {
         #if DEBUG
-        let _ = Self._printChanges()
+        let _ = Self.traceChanges()
         #endif
 
         content
@@ -121,7 +130,13 @@ struct AppFolderTileView: View {
     @ViewBuilder
     private var content: some View {
         GeometryReader { geo in
-            displayContent(in: geo.size)
+            let margin = folderChromeMargin(in: geo.size)
+            let inner = CGSize(
+                width: max(0, geo.size.width - margin * 2),
+                height: max(0, geo.size.height - margin * 2)
+            )
+            displayContent(in: inner)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(
                     Color.primary.opacity(showsBackdrop ? 0.2 : 0)
                         .clipShape(.rect(cornerRadius: cornerRadius, style: .continuous))
@@ -180,18 +195,9 @@ struct AppFolderTileView: View {
         let side = min(size.width, size.height) * 0.36
         let gap = min(size.width, size.height) * (preferences.effectiveTileClipShape == .circle ? 0 : 0.06)
 
-        return ZStack {
-            Color.clear
-                .background(.ultraThinMaterial)
-                .clipShape(.rect(cornerRadius: cornerRadius, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .strokeBorder(.white.opacity(0.1), lineWidth: 1)
-                }
-                .dockyGlassBorder(in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-                .padding(.top, 1)
-                .padding(.bottom, 2)
-
+        // Background hugs the padded grid (rather than filling the slot)
+        // so folder tiles keep optical margins like app icons do.
+        return debugPaint(
             VStack(spacing: gap) {
                 ForEach(0..<2, id: \.self) { row in
                     HStack(spacing: gap) {
@@ -221,7 +227,16 @@ struct AppFolderTileView: View {
                 }
             }
             .padding(size.width * 0.12)
-        }
+            .background(.ultraThinMaterial)
+            .clipShape(.rect(cornerRadius: cornerRadius, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .strokeBorder(.white.opacity(0.1), lineWidth: 1)
+            }
+            .dockyGlassBorder(in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .padding(.top, 1)
+            .padding(.bottom, 2)
+        )
     }
 
     @ViewBuilder
@@ -232,7 +247,7 @@ struct AppFolderTileView: View {
             let additionalApps = Array(displayedApps.dropFirst().suffix(2))
             let chromeInset = floor(min(size.width, size.height) * 3 / 32)
 
-            ZStack {
+            debugPaint(ZStack {
                 ForEach(Array(additionalApps.enumerated()), id: \.element.bundleIdentifier) { index, app in
                     let depth = additionalApps.count - index
                     appStackTile(for: app, in: size, chromeInset: chromeInset)
@@ -244,7 +259,7 @@ struct AppFolderTileView: View {
                 }
 
                 appStackTile(for: topApp, in: size, chromeInset: chromeInset)
-            }
+            })
             .frame(width: size.width, height: size.height)
         } else {
             iconGrid(in: size)
@@ -268,6 +283,20 @@ struct AppFolderTileView: View {
     private func stackOffset(for depth: Int) -> CGFloat {
         let magnitude = CGFloat(depth / 2) * 2.5
         return depth.isMultiple(of: 2) ? magnitude : -magnitude
+    }
+
+    /// Records the painted folder visual extent for debug inspection.
+    @ViewBuilder
+    private func debugPaint<V: View>(_ view: V) -> some View {
+        if let debugGeometryID {
+            view.onGeometryChange(for: CGRect.self) { proxy in
+                proxy.frame(in: .global)
+            } action: { frame in
+                TileGeometryService.shared.recordPainted(id: debugGeometryID, frame: frame)
+            }
+        } else {
+            view
+        }
     }
 
     @ViewBuilder
@@ -375,24 +404,65 @@ struct AppFolderPopoverView: View {
     @State private var cellFrames: [String: CGRect] = [:]
     @FocusState private var isTitleFieldFocused: Bool
 
-    fileprivate static let columns = 3
-    fileprivate static var itemWidth: CGFloat { DockyPreferences.shared.appFolderIconSize }
-    fileprivate static var itemHeight: CGFloat { itemWidth }
-    /// Extra room below each icon for its name when labels are on. The
-    /// spacing leaves clearance for the running indicator dot.
-    fileprivate static let labelSpacing: CGFloat = 6
-    fileprivate static let labelFontSize: CGFloat = 12
-    fileprivate static var labelHeight: CGFloat {
-        DockyPreferences.shared.showsAppFolderLabels ? labelSpacing + 16 : 0
-    }
-    /// Full cell height: the icon plus the label row, if shown.
-    fileprivate static var cellHeight: CGFloat { itemHeight + labelHeight }
-    /// Spacing and padding scale with the icon so a small folder keeps the
-    /// proportions of the default 96 pt layout.
-    fileprivate static var itemSpacing: CGFloat { (itemWidth / 8).rounded() }
-    fileprivate static var contentPadding: CGFloat { (itemWidth * 5 / 24).rounded() }
+    static let columns = 3
     fileprivate static let headerHeight: CGFloat = 42
     fileprivate static let maxHeight: CGFloat = 620
+
+    /// Resolved cell and window layout for one opened folder. The configured
+    /// icon size is the single input: cell spacing, content padding, the name
+    /// label row, and the AppKit content size all derive from it, so the
+    /// SwiftUI grid and the popover host cannot drift apart. Spacing and
+    /// padding scale with the icon so a small folder keeps the proportions of
+    /// the default 96 pt layout.
+    struct Metrics: Equatable {
+        let iconSize: CGFloat
+        let labelFontSize: CGFloat
+        let showsLabels: Bool
+
+        /// Gap between grid cells.
+        var spacing: CGFloat { (iconSize / 8).rounded() }
+        /// Inset around the grid, matching the header's horizontal inset.
+        var padding: CGFloat { (iconSize * 5 / 24).rounded() }
+        /// Vertical space the name label adds below or above the icon.
+        var labelRow: CGFloat {
+            showsLabels ? TileLabelMetrics.rowHeight(fontSize: labelFontSize) : 0
+        }
+        /// Full cell height: the icon plus its optional label row.
+        var cellHeight: CGFloat { iconSize + labelRow }
+
+        /// Height the grid rows need before padding and header chrome.
+        func contentHeight(forRowCount rows: Int) -> CGFloat {
+            CGFloat(max(rows, 1)) * cellHeight + CGFloat(max(rows - 1, 0)) * spacing
+        }
+
+        func size(forAppCount appCount: Int) -> CGSize {
+            let rows = max(Int(ceil(Double(appCount) / Double(AppFolderPopoverView.columns))), 1)
+            let width = CGFloat(AppFolderPopoverView.columns) * iconSize
+                + CGFloat(AppFolderPopoverView.columns - 1) * spacing
+                + padding * 2
+            let height = min(
+                contentHeight(forRowCount: rows) + padding * 2 + AppFolderPopoverView.headerHeight + 16,
+                AppFolderPopoverView.maxHeight
+            )
+            return CGSize(width: width, height: height)
+        }
+    }
+
+    /// Layout for the current preference state. Views and the presenter both
+    /// read this so a cell can never be sized differently from its window.
+    static var metrics: Metrics {
+        let preferences = DockyPreferences.shared
+        return Metrics(
+            iconSize: preferences.appFolderIconSize,
+            labelFontSize: preferences.tileLabelFontSize,
+            showsLabels: preferences.showsAppFolderLabels
+        )
+    }
+
+    fileprivate static var itemWidth: CGFloat { metrics.iconSize }
+    fileprivate static var itemHeight: CGFloat { metrics.iconSize }
+    fileprivate static var itemSpacing: CGFloat { metrics.spacing }
+    fileprivate static var contentPadding: CGFloat { metrics.padding }
     /// Local coordinate space the grid uses to compute drag insertion
     /// indices. The DragGesture reports cursor location in this space so
     /// the math doesn't have to chase the popover's screen origin.
@@ -412,7 +482,7 @@ struct AppFolderPopoverView: View {
 
     var body: some View {
         #if DEBUG
-        let _ = Self._printChanges()
+        let _ = Self.traceChanges()
         #endif
 
         VStack(spacing: 0) {
@@ -460,6 +530,18 @@ struct AppFolderPopoverView: View {
         .onChange(of: tile.apps.count) { _ in
             onPopoverSizeChange(popoverSize)
         }
+        .onChange(of: preferences.showsAppFolderLabels) { _ in
+            onPopoverSizeChange(popoverSize)
+        }
+        .onChange(of: preferences.tileLabelPlacement) { _ in
+            onPopoverSizeChange(popoverSize)
+        }
+        .onChange(of: preferences.tileLabelFontSize) { _ in
+            onPopoverSizeChange(popoverSize)
+        }
+        .onChange(of: preferences.appFolderIconSize) { _ in
+            onPopoverSizeChange(popoverSize)
+        }
         .onChange(of: isPresented) { presented in
             // Reset reorder mode when the popover closes so re-opening
             // always starts in the standard launch-on-tap state.
@@ -494,19 +576,24 @@ struct AppFolderPopoverView: View {
             WorkspaceService.shared.activateOrOpen(bundleIdentifier: app.bundleIdentifier)
             isPresented = false
         } label: {
-            VStack(spacing: Self.labelSpacing) {
+            VStack(spacing: TileLabelMetrics.spacing) {
+                // The grid column is a fixed icon-width wide, so sideways
+                // placements would overflow into neighbors — pin the
+                // popover label above/below the icon and let the shared
+                // picker drive the dock tiles instead.
+                if preferences.showsAppFolderLabels,
+                   preferences.tileLabelPlacement == .above {
+                    TileLabelView(text: app.displayName)
+                        .frame(width: Self.itemWidth, height: popoverLabelHeight)
+                }
                 iconImage(for: app)
-
-                if preferences.showsAppFolderLabels {
-                    Text(app.displayName)
-                        .font(.system(size: Self.labelFontSize))
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                        .frame(width: Self.itemWidth)
+                if preferences.showsAppFolderLabels,
+                   preferences.tileLabelPlacement != .above {
+                    TileLabelView(text: app.displayName)
+                        .frame(width: Self.itemWidth, height: popoverLabelHeight)
                 }
             }
             .opacity(isBeingDragged ? 0 : (isReorderMode ? 0.85 : 1))
-            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .background {
@@ -726,11 +813,18 @@ struct AppFolderPopoverView: View {
     }
 
     static func popoverSize(forAppCount appCount: Int) -> CGSize {
-        let rows = max(Int(ceil(Double(appCount) / Double(columns))), 1)
-        let width = CGFloat(columns) * itemWidth + CGFloat(columns - 1) * itemSpacing + contentPadding * 2
-        let gridHeight = CGFloat(rows) * cellHeight + CGFloat(max(rows - 1, 0)) * itemSpacing
-        let height = min(gridHeight + contentPadding * 2 + headerHeight + 16, maxHeight)
-        return CGSize(width: width, height: height)
+        let metrics = Self.metrics
+        let size = metrics.size(forAppCount: appCount)
+        DockyLog.write(
+            .debug,
+            "folders",
+            "popover size apps=\(appCount) icon=\(Int(metrics.iconSize)) labels=\(metrics.showsLabels) width=\(Int(size.width)) height=\(Int(size.height))"
+        )
+        return size
+    }
+
+    private var popoverLabelHeight: CGFloat {
+        TileLabelMetrics.labelHeight(fontSize: preferences.tileLabelFontSize)
     }
 
     private func icon(forBundleIdentifier bundleIdentifier: String) -> NSImage {

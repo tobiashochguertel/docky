@@ -70,10 +70,30 @@ struct RemindersWidgetTileView: View {
     }
 
     private func oneUp(item: ReminderItemSnapshot, layout: LayoutMetrics, now: Date) -> some View {
+        // Larger widget text can outgrow a 1x tile. Step down by dropping the
+        // caption first, then the item title, so the due time stays readable.
+        ViewThatFits(in: .vertical) {
+            oneUpStack(item: item, layout: layout, now: now, showsCaption: true, showsTitle: true)
+            oneUpStack(item: item, layout: layout, now: now, showsCaption: false, showsTitle: true)
+            oneUpStack(item: item, layout: layout, now: now, showsCaption: false, showsTitle: false)
+        }
+        .padding(layout.contentPadding)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func oneUpStack(
+        item: ReminderItemSnapshot,
+        layout: LayoutMetrics,
+        now: Date,
+        showsCaption: Bool,
+        showsTitle: Bool
+    ) -> some View {
         VStack(spacing: layout.stackSpacing) {
-            Text("UP NEXT")
-                .font(.system(size: layout.captionFontSize, weight: .semibold))
-                .foregroundStyle(Color.primary.opacity(0.72))
+            if showsCaption {
+                Text("UP NEXT")
+                    .font(.system(size: layout.captionFontSize, weight: .semibold))
+                    .foregroundStyle(Color.primary.opacity(0.72))
+            }
 
             Text(nextUpBadgeText(for: item, now: now))
                 .font(.system(size: layout.prominentFontSize, weight: .bold, design: .rounded))
@@ -81,13 +101,13 @@ struct RemindersWidgetTileView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
 
-            Text(item.title)
-                .font(.system(size: layout.detailFontSize, weight: .medium))
-                .foregroundStyle(Color.primary.opacity(0.68))
-                .lineLimit(1)
+            if showsTitle {
+                Text(item.title)
+                    .font(.system(size: layout.detailFontSize, weight: .medium))
+                    .foregroundStyle(Color.primary.opacity(0.68))
+                    .lineLimit(1)
+            }
         }
-        .padding(layout.contentPadding)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func twoUp(item: ReminderItemSnapshot, layout: LayoutMetrics, now: Date) -> some View {

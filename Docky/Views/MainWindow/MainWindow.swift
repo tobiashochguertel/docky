@@ -9,6 +9,52 @@ import AppKit
 import Combine
 import SwiftUI
 
+// MARK: - Hidden-panel presentation
+
+/// Autohide changes content visibility, not placement: the panel stays
+/// ordered in at its resting frame. The previous implementation parked it
+/// just outside the screen edge, which on stacked displays is the other
+/// screen's visible area (upstream issues #47/#117).
+nonisolated enum DockPanelVisibility: Equatable {
+    case visible
+    case hidden
+}
+
+nonisolated struct DockPanelPresentation: Equatable {
+    let alpha: CGFloat
+    let ignoresMouseEvents: Bool
+}
+
+nonisolated enum DockPanelVisibilityPolicy {
+    /// Hidden is the same in-place panel at zero alpha with hit testing off —
+    /// the mechanism `TileTooltipWindow` uses. `orderOut` would drop the
+    /// panel from the window server and add a round trip to every reveal;
+    /// leaving it hit-testable would let an invisible rect swallow clicks
+    /// and drive hover/tracking state.
+    static func presentation(for visibility: DockPanelVisibility) -> DockPanelPresentation {
+        switch visibility {
+        case .visible:
+            return DockPanelPresentation(alpha: 1, ignoresMouseEvents: false)
+        case .hidden:
+            return DockPanelPresentation(alpha: 0, ignoresMouseEvents: true)
+        }
+    }
+
+    /// Reveal must be driven by the edge strip, never by the panel body: the
+    /// in-place hidden panel covers the dock's on-screen rect, so counting
+    /// `frame.contains` while hidden would reveal the dock from anywhere in
+    /// that rect instead of only at the screen edge.
+    static func pointerIsInside(
+        visibility: DockPanelVisibility,
+        frame: CGRect,
+        revealTriggerZone: CGRect,
+        location: CGPoint
+    ) -> Bool {
+        if revealTriggerZone.contains(location) { return true }
+        return visibility == .visible && frame.contains(location)
+    }
+}
+
 final class MainWindowContainerView: NSView {
     private let contentView = ClickThroughHostingView(rootView: MainWindowView())
     private var trackingArea: NSTrackingArea?
@@ -108,7 +154,7 @@ final class MainWindowContainerView: NSView {
 
     override func mouseEntered(with event: NSEvent) {
         super.mouseEntered(with: event)
-        (window as? MainWindow)?.pointerDidEnterWindow()
+        (window as? MainWindow)?.pointerDidEnterWindowConfirmedByTrackingArea()
         forwardMagnificationPointer(atWindowPoint: event.locationInWindow)
         startPointerPolling()
     }
@@ -235,11 +281,6 @@ final class MainWindow: NSPanel {
 
     override var level: NSWindow.Level { get { .mainMenu } set {} }
 
-    private enum VisibilityState {
-        case visible
-        case hidden
-    }
-
     private let backgroundBlurRadius = 10
     private let revealTriggerThickness: CGFloat = 2
     private let tileMutationAnimationDuration: TimeInterval = 0.18
@@ -257,10 +298,18 @@ final class MainWindow: NSPanel {
     private var localPointerMonitor: Any?
     private var globalDragRevealMonitor: Any?
     private var localDragRevealMonitor: Any?
+    private var revealMonitorEvents: NSEvent.EventTypeMask = []
+    private var postRevealPointerCheckWorkItem: DispatchWorkItem?
     private var revealTriggerZone: CGRect = .zero
     private var isPointerInsideWindow = false
+    /// Whether the content view's tracking area actually delivered
+    /// `mouseEntered` for the current presence. A monitor-driven entry can
+    /// happen while the pointer is over a foreign window layered above the
+    /// dock (edge panels, OSDs) — the tracking area then never sees enter or
+    /// exit, so `.mouseMoved` must stay monitored to detect the leave.
+    private var pointerPresenceConfirmedByTrackingArea = false
     private var activeInteractionCount = 0
-    private var visibilityState: VisibilityState
+    private var visibilityState: DockPanelVisibility
     private var hasCompletedSetup = false
     private var hasResolvedInitialFrame = false
     private var lastPointerScreenFrame: CGRect?
@@ -380,6 +429,7 @@ final class MainWindow: NSPanel {
         isOpaque = false
         isMovableByWindowBackground = false
         alphaValue = 0
+        ignoresMouseEvents = DockPanelVisibilityPolicy.presentation(for: visibilityState).ignoresMouseEvents
         // Magnification tracking lives on the content view's NSTrackingArea
         // (.mouseMoved + .activeAlways). Enabling mouseMoved on the window
         // itself ensures AppKit routes those events through the responder
@@ -406,6 +456,7 @@ final class MainWindow: NSPanel {
     deinit {
         fullscreenRecheckWorkItem?.cancel()
         fullscreenRevealWorkItem?.cancel()
+        postRevealPointerCheckWorkItem?.cancel()
         if let globalPointerMonitor {
             NSEvent.removeMonitor(globalPointerMonitor)
         }
@@ -624,17 +675,32 @@ final class MainWindow: NSPanel {
         }
     }
 
-    /// A hidden panel sits off-screen, where its tracking area can't fire, so
-    /// the reveal runs off monitored pointer movement instead. When autohide
-    /// is inactive the panel is always visible and `syncPointerPresence`
-    /// early-returns, so a global `.mouseMoved` monitor would wake Docky on
-    /// every system-wide pointer move for nothing — only keep it installed
-    /// while autohide can actually hide us. Re-synced from
-    /// `applyEffectiveVisibility` whenever that condition changes.
+    /// A hidden panel ignores mouse events, so its tracking area can't fire;
+    /// the reveal runs off monitored pointer movement instead. A global
+    /// `.mouseMoved` monitor gets every system-wide pointer event, uncoalesced,
+    /// on the main thread. While the dock is visible and hovered, that backlog
+    /// delays hover, magnification and context menus by seconds. So
+    /// `.mouseMoved` is only monitored while the tracking area can't
+    /// guarantee enter/exit: while the dock is hidden, and while a revealed
+    /// dock's presence was monitor-driven but never confirmed by the tracking
+    /// area (e.g. a foreign window layered above the dock edge swallowed the
+    /// enter). A visible dock whose presence is tracking-confirmed gets
+    /// enter/exit from the tracking area alone, so the uncoalesced global
+    /// `.mouseMoved` backlog stops delaying hover, magnification and menus.
+    /// Drag events stay monitored for as long as autohide can hide us, so a
+    /// drag that starts elsewhere still reveals the dock. Re-synced from
+    /// `setVisibility`, `applyEffectiveVisibility` and the pointer callbacks
+    /// whenever either condition changes.
     private func updateRevealMonitoring() {
-        let shouldMonitor = effectivelyAutohides
-        let isMonitoring = globalDragRevealMonitor != nil || localDragRevealMonitor != nil
-        guard shouldMonitor != isMonitoring else { return }
+        var events: NSEvent.EventTypeMask = []
+        if effectivelyAutohides {
+            events = [.leftMouseDragged, .rightMouseDragged, .otherMouseDragged]
+            if !pointerPresenceConfirmedByTrackingArea {
+                events.insert(.mouseMoved)
+            }
+        }
+        guard events != revealMonitorEvents else { return }
+        revealMonitorEvents = events
 
         if let globalDragRevealMonitor {
             NSEvent.removeMonitor(globalDragRevealMonitor)
@@ -645,18 +711,37 @@ final class MainWindow: NSPanel {
             self.localDragRevealMonitor = nil
         }
 
-        guard shouldMonitor else { return }
+        guard !events.isEmpty else { return }
 
-        let revealEvents: NSEvent.EventTypeMask = [
-            .mouseMoved, .leftMouseDragged, .rightMouseDragged, .otherMouseDragged,
-        ]
-        globalDragRevealMonitor = NSEvent.addGlobalMonitorForEvents(matching: revealEvents) { [weak self] _ in
+        globalDragRevealMonitor = NSEvent.addGlobalMonitorForEvents(matching: events) { [weak self] event in
+            DockyLog.write(.trace, "pointer", "revealMonitor(global) type=\(event.type.rawValue) mouse=\(NSEvent.mouseLocation)")
             self?.syncPointerPresence()
         }
-        localDragRevealMonitor = NSEvent.addLocalMonitorForEvents(matching: revealEvents) { [weak self] event in
+        localDragRevealMonitor = NSEvent.addLocalMonitorForEvents(matching: events) { [weak self] event in
+            DockyLog.write(.trace, "pointer", "revealMonitor(local) type=\(event.type.rawValue) mouse=\(NSEvent.mouseLocation)")
             self?.syncPointerPresence()
             return event
         }
+    }
+
+    /// A reveal sets `isPointerInsideWindow` from the monitor while the panel
+    /// is still off screen. If the pointer leaves before the panel slides
+    /// under it, the tracking area never saw an enter and won't send an exit,
+    /// and the `.mouseMoved` monitor is already gone. Re-check once the slide
+    /// has finished so the dock can't get stuck visible.
+    private func schedulePostRevealPointerCheck() {
+        postRevealPointerCheckWorkItem?.cancel()
+        let workItem = DispatchWorkItem { [weak self] in
+            guard let self,
+                  self.visibilityState == .visible,
+                  self.isPointerInsideWindow
+            else { return }
+            let location = NSEvent.mouseLocation
+            guard !self.frame.contains(location), !self.revealTriggerZone.contains(location) else { return }
+            self.pointerDidExitWindow()
+        }
+        postRevealPointerCheckWorkItem = workItem
+        DispatchQueue.main.asyncAfter(deadline: .now() + autohideAnimationDuration + 0.05, execute: workItem)
     }
 
     private func handlePointerScreenChangeIfNeeded() {
@@ -668,6 +753,17 @@ final class MainWindow: NSPanel {
             self?.applyCurrentFrame(animated: false)
             self?.updateFullscreenStateAndApply(animated: true)
         }
+    }
+
+    /// Tracking-area `mouseEntered`: presence is confirmed, so `.mouseMoved`
+    /// monitoring can stop even though `pointerDidEnterWindow` may already
+    /// have run (monitor-driven entry beats the sliding panel to it).
+    func pointerDidEnterWindowConfirmedByTrackingArea() {
+        if !pointerPresenceConfirmedByTrackingArea {
+            pointerPresenceConfirmedByTrackingArea = true
+            updateRevealMonitoring()
+        }
+        pointerDidEnterWindow()
     }
 
     func pointerDidEnterWindow() {
@@ -686,6 +782,8 @@ final class MainWindow: NSPanel {
 
     func pointerDidExitWindow() {
         isPointerInsideWindow = false
+        pointerPresenceConfirmedByTrackingArea = false
+        updateRevealMonitoring()
         fullscreenRevealWorkItem?.cancel()
         fullscreenRevealWorkItem = nil
         scheduleHideIfNeeded()
@@ -714,7 +812,16 @@ final class MainWindow: NSPanel {
         guard effectivelyAutohides else { return }
 
         let location = NSEvent.mouseLocation
-        let containsPointer = frame.contains(location) || revealTriggerZone.contains(location)
+        // While hidden the panel still occupies its on-screen rect, so only
+        // the edge strip may count as presence; otherwise the dock would
+        // reveal from anywhere over its invisible body.
+        let containsPointer = DockPanelVisibilityPolicy.pointerIsInside(
+            visibility: visibilityState,
+            frame: frame,
+            revealTriggerZone: revealTriggerZone,
+            location: location
+        )
+        DockyLog.write(.trace, "pointer", "syncPointerPresence loc=\(location) contains=\(containsPointer) inside=\(isPointerInsideWindow) state=\(visibilityState) zone=\(revealTriggerZone)")
         if containsPointer, !isPointerInsideWindow {
             pointerDidEnterWindow()
         } else if !containsPointer, isPointerInsideWindow {
@@ -742,7 +849,7 @@ final class MainWindow: NSPanel {
         updateRevealMonitoring()
 
         if effectivelyAutohides {
-            let nextState: VisibilityState = shouldRemainVisible ? .visible : .hidden
+            let nextState: DockPanelVisibility = shouldRemainVisible ? .visible : .hidden
             setVisibility(nextState, animated: animated)
             return
         }
@@ -767,7 +874,7 @@ final class MainWindow: NSPanel {
         isPointerInsideWindow || activeInteractionCount > 0 || editMode.isActive || DockDragService.shared.kind != nil
     }
 
-    private func setVisibility(_ state: VisibilityState, animated: Bool) {
+    private func setVisibility(_ state: DockPanelVisibility, animated: Bool) {
         if state == .visible {
             fullscreenRevealWorkItem?.cancel()
             fullscreenRevealWorkItem = nil
@@ -786,7 +893,34 @@ final class MainWindow: NSPanel {
         guard visibilityState != state else { return }
 
         visibilityState = state
+        let presentation = DockPanelVisibilityPolicy.presentation(for: state)
+        if state == .hidden {
+            // The in-place panel ignores mouse events, so the tracking area
+            // will not deliver an exit. Clear the presence bookkeeping or
+            // the reveal monitor keeps believing presence is confirmed and
+            // stops watching pointer movement.
+            isPointerInsideWindow = false
+            pointerPresenceConfirmedByTrackingArea = false
+            if isKeyWindow {
+                resignKey()
+            }
+        }
+        // No off-screen park exists any more, so the trace names the actual
+        // mechanism: an in-place panel toggled by alpha and hit testing.
+        DockyLog.write(
+            .trace,
+            "window",
+            "visibility=\(state == .visible ? "visible" : "hidden") placement=inPlace "
+                + "alpha=\(presentation.alpha) ignoresMouseEvents=\(presentation.ignoresMouseEvents)"
+        )
+        updateRevealMonitoring()
         applyCurrentFrame(animated: animated)
+        if state == .visible {
+            schedulePostRevealPointerCheck()
+        } else {
+            postRevealPointerCheckWorkItem?.cancel()
+            postRevealPointerCheckWorkItem = nil
+        }
     }
 
     private func applyCurrentFrame(animated: Bool) {
@@ -944,11 +1078,10 @@ final class MainWindow: NSPanel {
             position: position
         )
         let size = CGSize(width: width, height: height)
-        let origin = frameOrigin(
+        let origin = Self.restingOrigin(
             in: layoutBounds,
             size: size,
-            position: position,
-            visibilityState: visibilityState
+            position: position
         )
 
         let restFrame = CGRect(origin: origin, size: size)
@@ -989,11 +1122,17 @@ final class MainWindow: NSPanel {
     }
 
     private func applyFrame(_ frame: CGRect, animated: Bool, duration: TimeInterval?) {
+        let presentation = DockPanelVisibilityPolicy.presentation(for: visibilityState)
+        ignoresMouseEvents = presentation.ignoresMouseEvents
         let shouldAnimate = animated && hasResolvedInitialFrame
 
         guard shouldAnimate else {
             setFrame(frame, display: true, animate: false)
-            revealAfterInitialFrameIfNeeded()
+            // The first non-animated frame also resolves the initial alpha
+            // (0 in `performSetupIfNeeded`) to the current state, so the
+            // panel never flashes before its resting frame is applied.
+            hasResolvedInitialFrame = true
+            alphaValue = presentation.alpha
             return
         }
 
@@ -1001,13 +1140,10 @@ final class MainWindow: NSPanel {
             context.duration = duration ?? autohideAnimationDuration
             context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
             animator().setFrame(frame, display: true)
+            // The hidden and visible frames are identical now, so autohide
+            // reads as a fade rather than the old slide from off-screen.
+            animator().alphaValue = presentation.alpha
         }
-    }
-
-    private func revealAfterInitialFrameIfNeeded() {
-        guard !hasResolvedInitialFrame else { return }
-        hasResolvedInitialFrame = true
-        alphaValue = 1
     }
 
     private var autohideAnimationDuration: TimeInterval {
@@ -1098,34 +1234,37 @@ final class MainWindow: NSPanel {
         return CGSize(width: displayedAxisLength, height: contentSize.height)
     }
 
-    private func frameOrigin(
+    /// The resting origin, identical for the visible and hidden states.
+    /// Hidden no longer means "outside the screen edge": on stacked displays
+    /// that region is the neighbouring screen's visible area. Visibility is
+    /// applied as alpha plus hit-testing instead (see
+    /// `DockPanelVisibilityPolicy`). Pure so `DockyTests` can pin the
+    /// in-place contract for all four dock edges.
+    nonisolated static func restingOrigin(
         in screenBounds: CGRect,
         size: CGSize,
-        position: ResolvedDockWindowPosition,
-        visibilityState: VisibilityState
+        position: ResolvedDockWindowPosition
     ) -> CGPoint {
-        let hidden = visibilityState == .hidden
-
         switch position {
         case .top:
             return CGPoint(
                 x: screenBounds.minX + (screenBounds.width - size.width) / 2,
-                y: hidden ? screenBounds.maxY : screenBounds.maxY - size.height
+                y: screenBounds.maxY - size.height
             )
         case .left:
             return CGPoint(
-                x: hidden ? screenBounds.minX - size.width : screenBounds.minX,
+                x: screenBounds.minX,
                 y: screenBounds.minY + (screenBounds.height - size.height) / 2
             )
         case .right:
             return CGPoint(
-                x: hidden ? screenBounds.maxX : screenBounds.maxX - size.width,
+                x: screenBounds.maxX - size.width,
                 y: screenBounds.minY + (screenBounds.height - size.height) / 2
             )
         case .bottom:
             return CGPoint(
                 x: screenBounds.minX + (screenBounds.width - size.width) / 2,
-                y: hidden ? screenBounds.minY - size.height : screenBounds.minY
+                y: screenBounds.minY
             )
         }
     }

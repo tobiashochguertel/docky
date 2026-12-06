@@ -24,6 +24,9 @@ final class FolderAccessService: ObservableObject {
     private let staleAfter: TimeInterval = 15
     private var contentsCache: [URL: (date: Date, items: [URL])] = [:]
     private var watchersByURL: [URL: FolderWatcher] = [:]
+    /// Owners waiting while `beginWatching` opens the folder off the main
+    /// thread. `open` can block for hundreds of ms (TCC / file providers).
+    private var pendingWatchOwners: [URL: Set<String>] = [:]
     private var sortCache: [FolderSortCacheKey: (date: Date, items: [URL])] = [:]
     private let maxSortCacheEntries = 32
     private var sortEntries: [URL: (date: Date, entry: FolderSortEntry)] = [:]
@@ -68,7 +71,9 @@ final class FolderAccessService: ObservableObject {
             read = inFlight.task
         } else {
             read = Task.detached(priority: .userInitiated) {
-                Self.readEntries(ofFolder: normalizedFolderURL)
+                DockyLog.time("folders", "read \(normalizedFolderURL.lastPathComponent)") {
+                    Self.readEntries(ofFolder: normalizedFolderURL)
+                }
             }
             folderReads[normalizedFolderURL] = (startedAt, read)
         }
@@ -130,7 +135,13 @@ final class FolderAccessService: ObservableObject {
             return cached.items
         }
 
-        let sorted = sortedURLs(from: items.map { FolderSortEntry(url: $0) }, sortMode: sortMode)
+        let sorted = DockyLog.time(
+            "folders",
+            "sort items=\(items.count) mode=\(sortMode.rawValue)",
+            level: .trace
+        ) {
+            sortedURLs(from: items.map { FolderSortEntry(url: $0) }, sortMode: sortMode)
+        }
         storeSort(sorted, date: now, for: key)
         return sorted
     }
@@ -167,7 +178,9 @@ final class FolderAccessService: ObservableObject {
         let items = key.items
         Task {
             let entries = await Task.detached(priority: .userInitiated) {
-                items.map { FolderSortEntry(url: $0, discardingCachedValues: true) }
+                DockyLog.time("folders", "refresh sort items=\(items.count)") {
+                    items.map { FolderSortEntry(url: $0, discardingCachedValues: true) }
+                }
             }.value
 
             refreshingSortKeys.remove(key)
@@ -267,12 +280,38 @@ final class FolderAccessService: ObservableObject {
             watchersByURL[normalizedFolderURL] = watcher
             return
         }
-
-        let descriptor = open(normalizedFolderURL.path, O_EVTONLY)
-        guard descriptor >= 0 else {
+        if pendingWatchOwners[normalizedFolderURL] != nil {
+            pendingWatchOwners[normalizedFolderURL]?.insert(ownerID)
+            DockyLog.write(.trace, "folders", "watch queued behind open \(normalizedFolderURL.lastPathComponent)")
             return
         }
 
+        pendingWatchOwners[normalizedFolderURL] = [ownerID]
+        let path = normalizedFolderURL.path
+        let folderName = normalizedFolderURL.lastPathComponent
+        Task {
+            let descriptor = await Task.detached(priority: .userInitiated) {
+                assert(!Thread.isMainThread, "folder watch open must run off the main thread")
+                return DockyLog.time("folders", "open \(folderName)") {
+                    open(path, O_EVTONLY)
+                }
+            }.value
+            let owners = pendingWatchOwners.removeValue(forKey: normalizedFolderURL) ?? []
+            guard descriptor >= 0 else {
+                DockyLog.write(.debug, "folders", "open failed \(folderName)")
+                return
+            }
+            guard !owners.isEmpty else {
+                DockyLog.write(.debug, "folders", "open result discarded, all owners left \(folderName)")
+                close(descriptor)
+                return
+            }
+            DockyLog.write(.debug, "folders", "watch start owners=\(owners.count) \(folderName)")
+            startWatcher(for: normalizedFolderURL, descriptor: descriptor, ownerIDs: owners)
+        }
+    }
+
+    private func startWatcher(for normalizedFolderURL: URL, descriptor: Int32, ownerIDs: Set<String>) {
         let source = DispatchSource.makeFileSystemObjectSource(
             fileDescriptor: descriptor,
             eventMask: [.write, .rename, .delete, .attrib, .extend, .link, .revoke],
@@ -286,7 +325,7 @@ final class FolderAccessService: ObservableObject {
         }
 
         watchersByURL[normalizedFolderURL] = FolderWatcher(
-            ownerIDs: [ownerID],
+            ownerIDs: ownerIDs,
             source: source
         )
         source.resume()
@@ -294,6 +333,10 @@ final class FolderAccessService: ObservableObject {
 
     func endWatching(_ folderURL: URL, ownerID: String) {
         let normalizedFolderURL = folderURL.standardizedFileURL
+        if pendingWatchOwners[normalizedFolderURL] != nil {
+            pendingWatchOwners[normalizedFolderURL]?.remove(ownerID)
+            return
+        }
         guard var watcher = watchersByURL[normalizedFolderURL] else {
             return
         }
@@ -315,7 +358,10 @@ final class FolderAccessService: ObservableObject {
             return .loaded(items)
         }
 
-        guard let entries = Self.readEntries(ofFolder: normalizedFolderURL) else {
+        let entries = DockyLog.time("folders", "read \(normalizedFolderURL.lastPathComponent)") {
+            Self.readEntries(ofFolder: normalizedFolderURL)
+        }
+        guard let entries else {
             return .unreadable
         }
         return .loaded(store(entries, forFolder: normalizedFolderURL))
