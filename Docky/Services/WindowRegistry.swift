@@ -104,6 +104,12 @@ struct AppWindow: Identifiable, Hashable {
     }
 }
 
+enum WindowLifecycleEvent {
+    case created(pid_t)
+    case closed(pid_t)
+    case miniaturized(pid_t)
+}
+
 final class WindowRegistry: ObservableObject {
     static let shared = WindowRegistry()
 
@@ -118,6 +124,9 @@ final class WindowRegistry: ObservableObject {
     /// focus-out (capture the outgoing window while it's still on top).
     /// The associated value is `AppWindow.windowIdentifier`.
     let previewInvalidations = PassthroughSubject<String, Never>()
+
+    /// Actual window events, separate from visibility and snapshot changes.
+    let windowLifecycleEvents = PassthroughSubject<WindowLifecycleEvent, Never>()
 
     /// Per-pid tracking of the AX-focused window so we can name the
     /// outgoing window when focus changes. Only used to drive preview
@@ -197,6 +206,9 @@ final class WindowRegistry: ObservableObject {
     }
 
     private var applicationObservers: [pid_t: AXObserver] = [:]
+    private var observerRetries: [pid_t: DispatchWorkItem] = [:]
+    private let observerRetryDelays: [TimeInterval] = [0.1, 0.25, 0.5, 1, 2]
+    private var observedWindowClosures: [pid_t: Set<WindowID>] = [:]
     private var workspaceObservers: [NSObjectProtocol] = []
     private var permissionsCancellable: AnyCancellable?
     private var observationsActive = false
@@ -231,6 +243,11 @@ final class WindowRegistry: ObservableObject {
 
     func windows(forBundleIdentifier bundleIdentifier: String) -> [AppWindow] {
         windows.filter { $0.bundleIdentifier == bundleIdentifier }
+    }
+
+    /// Window lifetime is independent of hiding and presentation snapshots.
+    func hasObservedWindows(for pid: pid_t) -> Bool {
+        observedWindowClosures[pid]?.isEmpty == false
     }
 
     func windowsByRecency(forBundleIdentifier bundleIdentifier: String) -> [AppWindow] {
@@ -497,6 +514,11 @@ final class WindowRegistry: ObservableObject {
         }
         workspaceObservers.removeAll()
 
+        for retry in observerRetries.values {
+            retry.cancel()
+        }
+        observerRetries.removeAll()
+
         for (_, observer) in applicationObservers {
             CFRunLoopRemoveSource(
                 CFRunLoopGetMain(),
@@ -505,6 +527,7 @@ final class WindowRegistry: ObservableObject {
             )
         }
         applicationObservers.removeAll()
+        observedWindowClosures.removeAll()
 
         if !windows.isEmpty {
             windows = []
@@ -596,19 +619,25 @@ final class WindowRegistry: ObservableObject {
 
     // MARK: - Per-app AX observer
 
-    private func installObserver(for app: NSRunningApplication) {
+    private func installObserver(for app: NSRunningApplication, attempt: Int = 0) {
         let pid = app.processIdentifier
-        guard pid > 0,
-              applicationObservers[pid] == nil else {
+        guard observationsActive, !app.isTerminated, shouldTrack(app), pid > 0,
+              observerRetries[pid] == nil,
+              applicationObservers[pid] == nil || attempt > 0 else {
             return
         }
 
-        var observer: AXObserver?
-        let createStatus = AXObserverCreate(pid, axObserverCallback, &observer)
-        guard createStatus == .success, let observer else {
-            return
+        var candidate = applicationObservers[pid]
+        if candidate == nil {
+            let createStatus = AXObserverCreate(pid, axObserverCallback, &candidate)
+            guard createStatus == .success else {
+                if createStatus == .cannotComplete {
+                    retryObserver(for: app, attempt: attempt)
+                }
+                return
+            }
         }
-
+        guard let observer = candidate else { return }
         applicationObservers[pid] = observer
 
         let appElement = AXUIElementCreateApplication(pid)
@@ -629,18 +658,45 @@ final class WindowRegistry: ObservableObject {
             kAXApplicationShownNotification as CFString,
         ]
 
+        var needsRetry = false
         for name in notifications {
-            _ = AXObserverAddNotification(observer, appElement, name, context)
+            if AXObserverAddNotification(observer, appElement, name, context) == .cannotComplete {
+                needsRetry = true
+            }
         }
-
+        // AWT can announce its process before its AX server is ready. Creating
+        // an observer succeeds then, but its subscriptions fail. Do not
+        // treat that observer as fully installed: retry only this app, for a
+        // bounded time. Retain successful subscriptions while retrying others.
         CFRunLoopAddSource(
             CFRunLoopGetMain(),
             AXObserverGetRunLoopSource(observer),
             .commonModes
         )
+        if needsRetry {
+            retryObserver(for: app, attempt: attempt)
+        }
+    }
+
+    private func retryObserver(for app: NSRunningApplication, attempt: Int) {
+        guard attempt < observerRetryDelays.count else { return }
+        let pid = app.processIdentifier
+        let retry = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.observerRetries[pid] = nil
+            guard self.observationsActive, !app.isTerminated else { return }
+            self.installObserver(for: app, attempt: attempt + 1)
+            // Recover windows created while AX subscriptions were unavailable,
+            // including their current frame and per-window destruction events.
+            self.syncWindows(for: pid)
+        }
+        observerRetries[pid] = retry
+        DispatchQueue.main.asyncAfter(deadline: .now() + observerRetryDelays[attempt], execute: retry)
     }
 
     private func removeObserver(for pid: pid_t) {
+        observerRetries.removeValue(forKey: pid)?.cancel()
+        observedWindowClosures.removeValue(forKey: pid)
         guard let observer = applicationObservers.removeValue(forKey: pid) else {
             return
         }
@@ -680,9 +736,13 @@ final class WindowRegistry: ObservableObject {
             // and bump only that one (not the app's whole block).
             bumpFocusedWindowToTop(pid: pid)
 
-        case kAXWindowCreatedNotification,
-             kAXWindowMiniaturizedNotification,
+        case kAXWindowCreatedNotification:
+            windowLifecycleEvents.send(.created(pid))
+            syncWindows(for: pid)
+
+        case kAXWindowMiniaturizedNotification,
              kAXWindowDeminiaturizedNotification:
+            windowLifecycleEvents.send(.miniaturized(pid))
             // These can fire for background apps (e.g., "open in new window"
             // from a notification). Don't bump — just refresh in place.
             syncWindows(for: pid)
@@ -707,7 +767,9 @@ final class WindowRegistry: ObservableObject {
             removeWindows(for: pid)
 
         case kAXUIElementDestroyedNotification:
+            let wasWindow = observedWindowClosures[pid]?.remove(WindowID(element: element)) != nil
             removeWindow(matching: element, pid: pid)
+            if wasWindow { windowLifecycleEvents.send(.closed(pid)) }
 
         default:
             break
@@ -836,6 +898,19 @@ final class WindowRegistry: ObservableObject {
                     appDisplayName: displayName
                 ) else { continue }
                 guard passesAppDiscriminator(window: window, element: element) else { continue }
+                // Destruction notifications are not reliably forwarded from a
+                // window to its application element. Reuse this app's observer
+                // to subscribe directly, retaining identity until destruction.
+                if observedWindowClosures[pid]?.contains(id) != true,
+                   let observer = applicationObservers[pid] {
+                    let status = AXObserverAddNotification(
+                        observer, element, kAXUIElementDestroyedNotification as CFString,
+                        Unmanaged.passUnretained(self).toOpaque()
+                    )
+                    if status == .success || status == .notificationAlreadyRegistered {
+                        observedWindowClosures[pid, default: []].insert(id)
+                    }
+                }
                 result.append(window)
             }
             return result
@@ -851,6 +926,12 @@ final class WindowRegistry: ObservableObject {
         let trimmedTitle = window.windowTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         let bundleID = window.bundleIdentifier
         let frame = window.frame
+
+        // Opera exposes its sidebar widget as a separate AX window, even
+        // though it isn't an independently switchable browser window.
+        if bundleID == "com.operasoftware.Opera", trimmedTitle == "Browser sidebar widget" {
+            return false
+        }
 
         // Steam emits AX "windows" for its in-app overlay shadows that
         // carry no title and dwarf the actual game window. The real
@@ -1060,6 +1141,13 @@ final class WindowRegistry: ObservableObject {
             .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let resolvedTitle = newTitle.isEmpty ? existing.appDisplayName : newTitle
         guard resolvedTitle != existing.windowTitle else { return }
+
+        // The sidebar can acquire its title after the AX creation event.
+        if existing.bundleIdentifier == "com.operasoftware.Opera", resolvedTitle == "Browser sidebar widget" {
+            observedWindowClosures[pid]?.remove(existing.id)
+            windows.remove(at: index)
+            return
+        }
 
         windows[index] = AppWindow(
             element: existing.element,
