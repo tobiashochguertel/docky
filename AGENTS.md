@@ -116,7 +116,7 @@ New MAS work should start from `main`; use `feat/mas-sandbox` only as a referenc
   step. `deploy` and `verify` refuse an unsigned/ad-hoc bundle, a watchdog version that differs
   from the app, and — for Release — a `DockyGitSHA` that is missing, `-dirty`, or not HEAD. A
   failed `xcodebuild` now removes its partial product so a later deploy cannot install it.
-- Permissions: `mise run docky:permissions-sudo` prints each TCC grant, its decision, and
+- Permissions: `mise run docky:permissions` prints each TCC grant, its decision, and
   whether the installed app still satisfies the stored code requirement (TCC matches by
   requirement, not by team). Re-grant in System Settings only when that column says STALE.
 
