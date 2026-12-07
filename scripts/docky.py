@@ -551,6 +551,27 @@ def requirement_matches(blob: bytes, app_path: Path) -> bool | None:
         path.unlink(missing_ok=True)
 
 
+def core_grant_issues(app_path: Path) -> list[str] | None:
+    """Core TCC grants that are denied or no longer match `app_path`.
+
+    None when the TCC database cannot be read, so callers can stay quiet.
+    """
+    rows = tcc_rows(use_sudo=False)
+    if rows is None:
+        return None
+    issues: list[str] = []
+    for service, _, _, auth_value, blob in rows:
+        label, core = TCC_SERVICES.get(service, (service, False))
+        if not core:
+            continue
+        match = requirement_matches(blob, app_path)
+        if auth_value != 2:
+            issues.append(f"{label} denied")
+        elif match is False:
+            issues.append(f"{label} requirement stale")
+    return issues
+
+
 @app.command()
 def permissions(
     sudo: bool = typer.Option(
@@ -730,6 +751,18 @@ def deploy(
             installed_info.version,
             installed_info.team,
         )
+
+    issues = core_grant_issues(INSTALLED_APP)
+    if issues is None:
+        logger.debug("TCC database not readable; skipping grant check.")
+    elif issues:
+        logger.warning(
+            "TCC needs attention: {}. Open System Settings → Privacy & Security, or run "
+            "`mise run docky:permissions-sudo` for the full report.",
+            ", ".join(issues),
+        )
+    else:
+        logger.info("Core TCC grants (Accessibility, Screen Recording, Input Monitoring) still apply.")
 
     launch_and_confirm()
 
