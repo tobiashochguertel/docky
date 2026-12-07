@@ -1762,3 +1762,49 @@ todos:
       timezone: "+01:00"
     related_files:
       - Docky/Services/WindowRegistry.swift
+  - id: guard-privileged-runs-from-foreign-signed-builds
+    title: Stop a differently signed development build from binding TCC grants
+    description:
+      short: |
+        A build run directly from Xcode is signed by the Apple Development team,
+        not the Developer ID identity of the installed app. Installing it is now
+        blocked, but merely running it can still trigger an Accessibility prompt,
+        and accepting that prompt binds the grant to the wrong code requirement.
+      long: |
+        All install and replace paths are guarded: `deploy`/`release` check the
+        code requirement, "Move to Applications" compares team identifiers, and
+        Sparkle only accepts its own feed. What remains is a build that runs
+        without being installed. Its bundle id is the same, so macOS can evaluate
+        or create TCC rows for it, and the app performs AX calls at launch (window
+        registry) that can trigger the system prompt.
+
+        The expected outcome is a launch-time check that compares the running
+        app's designated requirement with `/Applications/Docky.app` (when that
+        exists) and refuses the privileged paths — or clearly warns and skips
+        them — for a mismatched build. Script-signed Debug builds use the same
+        Developer ID requirement and must keep working; only foreign-signed copies
+        should be restricted.
+      bullets:
+        - "Gap: Xcode Run can still prompt for Accessibility under the same bundle id"
+        - "Want: script-signed Debug/Release keep full functionality"
+        - "Want: a foreign-signed run cannot change the stored grant requirement"
+    status: todo
+    priority: medium
+    tags: [permissions, tcc, signing, tooling, safety]
+    created:
+      date: "2026-12-07"
+      time: "16:40:00"
+      timezone: "+01:00"
+    related_files:
+      - Docky/AppDelegate.swift
+      - Docky/Services/PermissionsService.swift
+      - Docky/Services/ApplicationInstallService.swift
+    comments:
+      - date:
+          date: "2026-12-07"
+          time: "16:40:00"
+          timezone: "+01:00"
+        text: |
+          Found while auditing every path that can change the app's code
+          requirement. Manual copies and OS-level tccutil resets remain
+          unguardable; the permissions snapshot detects those after the fact.

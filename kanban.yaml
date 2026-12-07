@@ -19,6 +19,7 @@ board:
         - discovery-show-cached-catalog-before-first-result
         - ui-tests-run-in-isolated-vm
         - investigate-ax-window-enumeration-stall
+        - guard-privileged-runs-from-foreign-signed-builds
     - name: next
       todos: []
       wip_limit: 4
