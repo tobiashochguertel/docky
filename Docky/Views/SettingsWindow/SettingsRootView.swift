@@ -409,7 +409,10 @@ private struct SettingsDetailView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .navigationTitle(pane.title)
-        .onAppear { SettingsTrace.paneAppeared(pane.rawValue) }
+        // `.task(id:)` re-runs when the selected pane changes; `.onAppear`
+        // fires only when the detail view is first inserted, which would
+        // report the first pane and nothing after it.
+        .task(id: pane) { SettingsTrace.paneAppeared(pane.rawValue) }
         .onDisappear { SettingsTrace.paneDisappeared(pane.rawValue) }
     }
 

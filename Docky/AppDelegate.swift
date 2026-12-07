@@ -382,7 +382,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     @objc func showSettingsWindow(_ sender: Any?) {
+        let startedAt = ContinuousClock.now
         SettingsTrace.windowRequested()
+        let created = settingsWindowController == nil
         NSApp.setActivationPolicy(.regular)
 
         if settingsWindowController == nil {
@@ -397,6 +399,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         settingsWindowController?.showWindow(sender)
         settingsWindowController?.window?.makeKeyAndOrderFront(sender)
         NSApp.activate(ignoringOtherApps: true)
+        DockyLog.timing(
+            "settings",
+            "window shown created=\(created)",
+            startedAt.duration(to: .now)
+        )
     }
 
     @objc func checkForUpdates(_ sender: Any?) {

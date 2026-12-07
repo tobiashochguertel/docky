@@ -7,6 +7,17 @@ stays put between releases.
 
 ## [Unreleased]
 
+## [0.12.3-fork.1] - 2026-12-07
+
+Version base: upstream 0.9.8. Fork bump: patch (Settings instrumentation fix).
+
+### Fixed
+
+- Pane instrumentation reports every pane switch: the detail view now uses `task(id:)`, because
+  `onAppear` fired only for the first pane and every later switch was invisible.
+- `showSettingsWindow` times the synchronous window show and records whether the window was
+  created or reused.
+
 ## [0.12.2-fork.1] - 2026-12-07
 
 Version base: upstream 0.9.8. Fork bump: patch (Settings instrumentation).
