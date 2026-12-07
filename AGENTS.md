@@ -102,11 +102,11 @@ New MAS work should start from `main`; use `feat/mas-sandbox` only as a referenc
 - Fork bump: Conventional Commits since the last sync — breaking → major,
   `feat` → minor, `fix`/`perf` → patch. The 2026-12-06 sync adds 39 `feat`
   commits and no breaking changes, so the fork version was `0.10.0`. The
-  app discovery service added another `feat` (`0.11.0`); the discovery
-  observability work after it is also a `feat`, so the current version is
-  `0.12.0`.
-- Developer ID builds use `<version>-fork.<n>` (currently `0.12.0-fork.1`);
-  the App Store target stays numeric (`0.12.0`).
+  app discovery service added another `feat` (`0.11.0`), the discovery
+  observability work another `feat` (`0.12.0`), and the signature/TCC guards
+  are `fix`, so the current version is `0.12.1`.
+- Developer ID builds use `<version>-fork.<n>` (currently `0.12.1-fork.1`);
+  the App Store target stays numeric (`0.12.1`).
 - `MARKETING_VERSION` lives in the Xcode project. Set it on the `Docky`,
   `DockyDockWatchdog` and `Docky (App Store)` targets; `CFBundleVersion` is
   auto-bumped to a `YYYYMMDDhhmm` timestamp by the Release build phase.
@@ -118,7 +118,12 @@ New MAS work should start from `main`; use `feat/mas-sandbox` only as a referenc
   failed `xcodebuild` now removes its partial product so a later deploy cannot install it.
 - Permissions: `mise run docky:permissions` prints each TCC grant, its decision, and
   whether the installed app still satisfies the stored code requirement (TCC matches by
-  requirement, not by team). The last known grant state is snapshotted in
+  requirement, not by team). `deploy` refuses a build whose requirement differs from the
+  installed app unless `--allow-requirement-change`, the in-app "Move to Applications" refuses
+  to replace an app signed by another team, and Sparkle rejects update items whose download host
+  is not in `AppUpdateFeedDelegate.trustedUpdateHosts` (the upstream `getdocky.com` feed is
+  deliberately excluded; `updates --enable` requires `--force`). The last known grant state is
+  snapshotted in
   `~/Library/Application Support/Docky/tcc-state.json`; a later run reports any grant that was
   once approved and is now denied, missing, or requirement-stale, and keeps reporting it until
   it is restored. Grants can still be reset by anything that changes the code requirement:

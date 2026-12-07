@@ -10,6 +10,14 @@ import Sparkle
 private final class AppUpdateFeedDelegate: NSObject, SPUUpdaterDelegate {
     let fallbackFeedURLString: String
 
+    /// Hosts whose update payloads this fork accepts. Installing an update
+    /// signed by another identity changes the app's designated requirement,
+    /// which resets Accessibility, Screen Recording, Input Monitoring and
+    /// Full Disk Access. The host is the only trust signal available before
+    /// download, so only a feed this fork controls is accepted; the upstream
+    /// feed (getdocky.com) is deliberately absent.
+    static let trustedUpdateHosts = ["hochguertel.work"]
+
     init(fallbackFeedURLString: String) {
         self.fallbackFeedURLString = fallbackFeedURLString
     }
@@ -21,6 +29,38 @@ private final class AppUpdateFeedDelegate: NSObject, SPUUpdaterDelegate {
         }
 
         return fallbackFeedURLString
+    }
+
+    func updater(
+        _ updater: SPUUpdater,
+        shouldProceedWithUpdate updateItem: SUAppcastItem,
+        updateCheck: SPUUpdateCheck,
+        error: NSErrorPointer
+    ) -> Bool {
+        let updateHost = updateItem.fileURL?.host?.lowercased()
+        let isTrusted = updateHost.map { host in
+            Self.trustedUpdateHosts.contains { host == $0 || host.hasSuffix("." + $0) }
+        } ?? false
+
+        guard isTrusted else {
+            let shownHost = updateHost ?? "an unknown host"
+            let allowed = Self.trustedUpdateHosts.joined(separator: ", ")
+            error?.pointee = NSError(
+                domain: "gt.quintero.Docky.updates",
+                code: 1,
+                userInfo: [
+                    NSLocalizedDescriptionKey:
+                        "Docky only installs updates from its own feed (\(allowed)), not "
+                        + "\(shownHost). An update signed by another team would reset "
+                        + "Accessibility, Screen Recording and Full Disk Access."
+                ]
+            )
+            DockyLog.write(.info, "updates", "rejected update from \(shownHost)")
+            return false
+        }
+
+        DockyLog.write(.info, "updates", "accepting update from \(updateHost ?? "unknown")")
+        return true
     }
 }
 

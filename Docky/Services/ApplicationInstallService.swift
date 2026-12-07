@@ -5,6 +5,7 @@
 
 import AppKit
 import Foundation
+import Security
 
 final class ApplicationInstallService {
     static let shared = ApplicationInstallService()
@@ -80,6 +81,25 @@ final class ApplicationInstallService {
 
         let destinationURL = destinationDirectory.appendingPathComponent(sourceURL.lastPathComponent, isDirectory: true)
 
+        // Replacing an app that is signed by a different identity changes the
+        // designated requirement macOS binds privacy grants to, so every TCC
+        // approval (Accessibility, Screen Recording, Input Monitoring, Full
+        // Disk Access) would be reset. A build run from Xcode is signed by the
+        // development team, not the Developer ID identity the installed app
+        // uses, so this path must be refused rather than offered.
+        if fileManager.fileExists(atPath: destinationURL.path) {
+            let sourceTeam = teamIdentifier(ofBundleAt: sourceURL)
+            let destinationTeam = teamIdentifier(ofBundleAt: destinationURL)
+            guard sourceTeam == destinationTeam else {
+                presentMoveFailureAlert(message: String(localized: """
+                    The installed Docky is signed by a different identity, so replacing it would \
+                    reset macOS privacy permissions (Accessibility, Screen Recording, Full Disk \
+                    Access). Quit this build and install it with the project's release task instead.
+                    """))
+                return false
+            }
+        }
+
         do {
             try replaceItemIfNeeded(at: destinationURL)
             try fileManager.copyItem(at: sourceURL, to: destinationURL)
@@ -129,6 +149,29 @@ final class ApplicationInstallService {
 
         var trashedURL: NSURL?
         try fileManager.trashItem(at: destinationURL, resultingItemURL: &trashedURL)
+    }
+
+    /// Team identifier of a code-signed bundle, or nil for ad-hoc/unsigned.
+    private func teamIdentifier(ofBundleAt url: URL) -> String? {
+        var staticCode: SecStaticCode?
+        guard SecStaticCodeCreateWithPath(url as CFURL, [], &staticCode) == errSecSuccess,
+              let code = staticCode
+        else {
+            return nil
+        }
+
+        var information: CFDictionary?
+        guard SecCodeCopySigningInformation(
+            code,
+            SecCSFlags(rawValue: kSecCSSigningInformation),
+            &information
+        ) == errSecSuccess,
+              let details = information as? [String: Any]
+        else {
+            return nil
+        }
+
+        return details[kSecCodeInfoTeamIdentifier as String] as? String
     }
 
     private func relaunchMovedApp(at destinationURL: URL) {

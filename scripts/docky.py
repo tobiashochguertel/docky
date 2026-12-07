@@ -734,11 +734,20 @@ def release(
         False,
         help="Accept a build from an uncommitted tree or an older commit.",
     ),
+    allow_requirement_change: bool = typer.Option(
+        False,
+        help="Install a build whose code requirement differs from the installed app.",
+    ),
 ) -> None:
     """Build, verify, deploy and re-verify in one guarded step."""
     build(config=config, identity=identity, clean=False)
     verify(config=config, installed=False, allow_dirty=allow_dirty)
-    deploy(config=config, identity=identity, allow_dirty=allow_dirty)
+    deploy(
+        config=config,
+        identity=identity,
+        allow_dirty=allow_dirty,
+        allow_requirement_change=allow_requirement_change,
+    )
     installed = inspect_app(INSTALLED_APP)
     logger.info(
         "Release ready: {} build {} sha {} (watchdog {}). Run `docky.py permissions` "
@@ -758,6 +767,10 @@ def deploy(
         False,
         help="Accept a Release build from an uncommitted tree or an older commit.",
     ),
+    allow_requirement_change: bool = typer.Option(
+        False,
+        help="Install a build whose code requirement differs from the installed app.",
+    ),
 ) -> None:
     """Install a local build to /Applications and relaunch it."""
     app_path = built_app(config)
@@ -776,6 +789,25 @@ def deploy(
         except typer.Exit:
             # A broken installation must not block installing a good build.
             logger.warning("Installed app fails inspection; it will be replaced.")
+
+    # Installing a bundle whose designated requirement differs from the
+    # installed one silently invalidates every TCC grant for this bundle id
+    # (Accessibility, Screen Recording, Input Monitoring, Full Disk Access).
+    # Make that a deliberate act rather than a side effect of, say, pointing
+    # the deploy at a build signed by another identity.
+    if (
+        previous_info
+        and previous_info.requirement != info.requirement
+        and not allow_requirement_change
+    ):
+        raise typer.Exit(
+            "Refusing to install: the built app's code requirement differs from the "
+            "installed app, which would reset Accessibility / Screen Recording / Input "
+            "Monitoring / Full Disk Access.\n"
+            f"  installed: {previous_info.requirement}\n"
+            f"  built:     {info.requirement}\n"
+            "Pass --allow-requirement-change only when that reset is intended."
+        )
 
     quit_docky()
     kill_strays()
@@ -933,15 +965,41 @@ def redeploy(
     config: str = typer.Option("Debug", help="Xcode build configuration."),
     identity: str = typer.Option(DEFAULT_IDENTITY, help="Codesigning identity."),
     clean: bool = typer.Option(False, help="Wipe DerivedData first (fixes stale incremental builds)."),
+    allow_requirement_change: bool = typer.Option(
+        False,
+        help="Install a build whose code requirement differs from the installed app.",
+    ),
 ) -> None:
     """Build, sign, and deploy in one step."""
     build(config=config, identity=identity, clean=clean)
-    deploy(config=config, identity=identity)
+    deploy(
+        config=config,
+        identity=identity,
+        allow_requirement_change=allow_requirement_change,
+    )
+
+
+UPSTREAM_FEED = "https://getdocky.com/releases/appcast.xml"
 
 
 @app.command()
-def updates(enable: bool = typer.Option(False, help="Re-enable Sparkle automatic checks.")) -> None:
+def updates(
+    enable: bool = typer.Option(False, help="Re-enable Sparkle automatic checks."),
+    force: bool = typer.Option(
+        False,
+        "--force",
+        help="Enable checks against the upstream feed even though it would replace this build.",
+    ),
+) -> None:
     """Toggle Sparkle automatic update checks for the installed app."""
+    if enable and not force:
+        raise typer.Exit(
+            "Refusing to enable automatic updates. The configured feed is "
+            f"{UPSTREAM_FEED}, which serves upstream Docky signed by another team. "
+            "Installing it changes this app's code requirement and resets Accessibility, "
+            "Screen Recording, Input Monitoring and Full Disk Access. Pass --force only "
+            "if replacing this build with upstream is intended."
+        )
     run(["defaults", "write", BUNDLE_ID, "SUEnableAutomaticChecks",
          "-bool", "YES" if enable else "NO"])
     logger.info("Sparkle automatic checks {}", "enabled" if enable else "disabled")

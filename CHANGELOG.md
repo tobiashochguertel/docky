@@ -7,6 +7,26 @@ stays put between releases.
 
 ## [Unreleased]
 
+## [0.12.1-fork.1] - 2026-12-07
+
+Version base: upstream 0.9.8. Fork bump: patch (signature and permission guards).
+
+### Fixed
+
+- "Move to Applications" refuses to replace an installed Docky that is signed by a different
+  team, and Sparkle rejects update payloads from hosts this fork does not control. Installing
+  either would change the app's designated requirement and reset Accessibility, Screen
+  Recording, Input Monitoring and Full Disk Access.
+- `mise run docky:release` refuses a build whose code requirement differs from the installed
+  app unless `--allow-requirement-change`.
+- `release_sparkle_update.sh` signs with the fork's Developer ID team and verifies the exported
+  bundle and its requirement before packaging.
+
+### Changed
+
+- `mise run docky:permissions` compares each grant with the last recorded state and keeps
+  reporting any grant that was approved and later lost.
+
 ## [0.12.0-fork.1] - 2026-12-06
 
 Version base: upstream 0.9.8. Fork bump: minor (discovery observability).

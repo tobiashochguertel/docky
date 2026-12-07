@@ -51,7 +51,7 @@ cat > "$BUILD_ROOT/ExportOptions-DeveloperID.plist" <<EOF
     <key>signingStyle</key>
     <string>automatic</string>
     <key>teamID</key>
-    <string>2KC3797KP9</string>
+    <string>4ANN77GFL4</string>
 </dict>
 </plist>
 EOF
@@ -71,6 +71,32 @@ xcodebuild -exportArchive \
 if [[ ! -d "$APP_PATH" ]]; then
     print -u2 "Exported app not found at: $APP_PATH"
     exit 1
+fi
+
+# Updates replace the installed app, so the package must carry the same code
+# requirement TCC grants are bound to. A different team or certificate changes
+# the requirement and resets Accessibility, Screen Recording and Full Disk
+# Access on every install.
+EXPECTED_TEAM="4ANN77GFL4"
+CODESIGN_DETAILS=$(codesign -dvv "$APP_PATH" 2>&1)
+ACTUAL_TEAM=$(print -r -- "$CODESIGN_DETAILS" | sed -n 's/^TeamIdentifier=//p')
+if [[ "$ACTUAL_TEAM" != "$EXPECTED_TEAM" ]]; then
+    print -u2 "Refusing to package: exported app is signed by team '${ACTUAL_TEAM:-none}', expected $EXPECTED_TEAM."
+    print -u2 "An update from another identity would reset macOS privacy permissions."
+    exit 1
+fi
+codesign --verify --deep --strict "$APP_PATH"
+
+if [[ -d /Applications/Docky.app ]]; then
+    INSTALLED_REQ=$(codesign -dr - /Applications/Docky.app 2>/dev/null)
+    UPDATE_REQ=$(codesign -dr - "$APP_PATH" 2>/dev/null)
+    if [[ "$INSTALLED_REQ" != "$UPDATE_REQ" ]]; then
+        print -u2 "Refusing to package: the update's designated requirement differs from /Applications/Docky.app."
+        print -u2 "Installing it would reset macOS privacy permissions."
+        print -u2 "  installed: $INSTALLED_REQ"
+        print -u2 "  update:    $UPDATE_REQ"
+        exit 1
+    fi
 fi
 
 if [[ -n "$NOTARYTOOL_PROFILE" ]]; then
