@@ -1808,3 +1808,56 @@ todos:
           Found while auditing every path that can change the app's code
           requirement. Manual copies and OS-level tccutil resets remain
           unguardable; the permissions snapshot detects those after the fact.
+  - id: investigate-ax-observer-install-block
+    title: Investigate main-thread blocks while installing AX observers
+    description:
+      short: |
+        WindowRegistry installs an AX observer per app synchronously on the main
+        thread during launch, and `_AXObserverAddNotification` can block for tens
+        of seconds. Settings and every other UI action wait behind it.
+      long: |
+        Captured on 2026-12-07 with `sample` while launching the Debug build:
+
+            NSApplicationMain
+              applicationDidFinishLaunching (AppDelegate.swift:100)
+                WindowReservationService.shared.init
+                  WindowRegistry.shared.init
+                    WindowRegistry.startObservingIfNeeded
+                      WindowRegistry.installObserver
+                        _AXObserverAddNotificationAndCheckRemote
+                          _AXMIGAddNotification   <- blocked
+
+        DockyLog shows the same effect as gaps with no output: the launch at
+        17:01:35 produced no registry line until 17:02:03, and the Settings window
+        then took 2832 ms to create once the main thread was free. Earlier runs
+        had 13 s gaps.
+
+        The expected outcome is that no per-app AX work runs synchronously in
+        `applicationDidFinishLaunching`, and that a single unresponsive app cannot
+        stall the main thread: install observers on a background queue or with a
+        short, bounded timeout, and skip/retry apps that do not answer.
+      bullets:
+        - "Cost: 13-28 s main-thread block observed at launch"
+        - "Impact: Settings click, dock updates and tile rebuilds all wait"
+        - "Want: observer installation off the main thread, bounded per app"
+    status: todo
+    priority: high
+    tags: [performance, accessibility, window-registry, settings]
+    created:
+      date: "2026-12-07"
+      time: "17:05:00"
+      timezone: "+01:00"
+    related_files:
+      - Docky/Services/WindowRegistry.swift
+      - Docky/AppDelegate.swift
+      - Docky/Services/WindowReservationService.swift
+    comments:
+      - date:
+          date: "2026-12-07"
+          time: "17:05:00"
+          timezone: "+01:00"
+        text: |
+          Found while validating the new Settings instrumentation. Distinct from
+          investigate-ax-window-enumeration-stall, which covers repeated 1 s
+          enumeration timeouts for one app; this is the one-time observer install
+          that can block much longer.

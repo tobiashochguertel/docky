@@ -140,6 +140,10 @@ New MAS work should start from `main`; use `feat/mas-sandbox` only as a referenc
   automation; XCUITest drives the active GUI session and steals the pointer, keyboard and focus.
   Run it in a macOS VM (for example Tart) or on a dedicated Mac, or while away from the machine.
   `docky:test-all` runs both suites.
+- Settings instrumentation: `SettingsTrace` logs window request → became key, controller creation,
+  root appear and pane request → appear for every pane; `AppIconsSettingsView` times entry build,
+  theme map, folder entries and the Spotlight snapshot. Category is `settings`; slow steps are
+  promoted to info like every other `DockyLog.timing` call.
 - Performance work: `mise run docky:perf-on` enables the debug file and sets the log level to
   `debug`; `mise run docky:perf-off` restores the build default. Measurements over 50 ms are
   logged as `SLOW` at info even in a Release build with the level off, so

@@ -83,10 +83,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         AppDiscoveryService.shared.start()
 
         #if DEBUG
-        if let pane = ProcessInfo.processInfo.environment["DOCKY_UI_TEST_SETTINGS_PANE"],
-           !pane.isEmpty {
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(300))
+        let requestedPane = ProcessInfo.processInfo.environment["DOCKY_UI_TEST_SETTINGS_PANE"]
+        DockyLog.write(.debug, "settings", "test hook env=\(requestedPane ?? "-")")
+        if let pane = requestedPane, !pane.isEmpty {
+            // Dispatch rather than Task.sleep: the startup window-registry sync
+            // can block the main thread for seconds, and a queued main-queue
+            // block survives that where a sleeping task may not get scheduled.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                DockyLog.write(.debug, "settings", "test hook requesting pane \(pane)")
                 SettingsNavigator.shared.requestPane(id: pane)
             }
         }
@@ -378,6 +382,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     @objc func showSettingsWindow(_ sender: Any?) {
+        SettingsTrace.windowRequested()
         NSApp.setActivationPolicy(.regular)
 
         if settingsWindowController == nil {

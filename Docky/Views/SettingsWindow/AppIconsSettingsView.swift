@@ -129,6 +129,13 @@ struct AppIconsSettingsView: View {
         }
         .formStyle(.grouped)
         .task(id: dockBundleIDsSignature) {
+            let taskStart = ContinuousClock.now
+            DockyLog.write(
+                .debug,
+                "settings",
+                "app icons task start pinned=\(preferences.pinnedItems.count) "
+                    + "trailing=\(preferences.trailingItems.count)"
+            )
             appEntries = DockyLog.time("settings", "app icons build entries") {
                 buildAppEntries()
             }
@@ -136,6 +143,18 @@ struct AppIconsSettingsView: View {
                 buildThemeIconURLs()
             }
             await refreshOtherApps()
+            DockyLog.write(
+                .debug,
+                "settings",
+                "app icons task done overrides=\(appEntries.count) "
+                    + "folders=\(folderEntries.count) others=\(otherApps.count) "
+                    + "loaded=\(otherAppsLoaded)"
+            )
+            DockyLog.timing(
+                "settings",
+                "app icons task total",
+                taskStart.duration(to: .now)
+            )
         }
     }
 
@@ -246,6 +265,12 @@ struct AppIconsSettingsView: View {
     }
 
     private var folderEntries: [FolderIconSettingsEntry] {
+        DockyLog.time("settings", "app icons folder entries") {
+            buildFolderEntries()
+        }
+    }
+
+    private func buildFolderEntries() -> [FolderIconSettingsEntry] {
         var seenPaths: Set<String> = []
         var entries: [FolderIconSettingsEntry] = []
 

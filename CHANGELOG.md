@@ -7,6 +7,17 @@ stays put between releases.
 
 ## [Unreleased]
 
+## [0.12.2-fork.1] - 2026-12-07
+
+Version base: upstream 0.9.8. Fork bump: patch (Settings instrumentation).
+
+### Added
+
+- Permanent DockyLog instrumentation for Settings: window request → became key, window controller
+  creation, root appear, pane request → pane appear for every pane, and the App Icons task phases
+  (entry build, theme map, folder entries, Spotlight snapshot, row icons). Slow steps (≥ 50 ms)
+  are promoted to info, so a Release build reports them even with the default level `off`.
+
 ## [0.12.1-fork.1] - 2026-12-07
 
 Version base: upstream 0.9.8. Fork bump: patch (signature and permission guards).

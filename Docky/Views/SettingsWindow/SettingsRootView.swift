@@ -196,8 +196,69 @@ final class SettingsNavigator {
     var pendingPaneID: String?
 
     func requestPane(id: String) {
+        DockyLog.write(
+            .debug,
+            "settings",
+            "navigator request pane \(id) delegate=\(NSApp.delegate != nil)"
+        )
         pendingPaneID = id
         (NSApp.delegate as? AppDelegate)?.showSettingsWindow(nil)
+    }
+}
+
+/// Permanent instrumentation for the Settings window and its panes.
+///
+/// Opening Settings and switching panes must stay fast, so every step records
+/// a duration. New events are logged at debug; anything over `DockyLog`'s
+/// slow threshold is promoted to info, which means a Release build reports
+/// the slow opens even with its default level of `off`.
+@MainActor
+enum SettingsTrace {
+    private static var windowRequest: ContinuousClock.Instant?
+    private static var paneRequest: (pane: String, at: ContinuousClock.Instant)?
+
+    static func windowRequested() {
+        windowRequest = .now
+        DockyLog.write(.debug, "settings", "window requested")
+    }
+
+    static func windowControllerCreated(duration: Duration) {
+        DockyLog.timing("settings", "window controller created", duration)
+    }
+
+    static func windowBecameKey() {
+        if let start = windowRequest {
+            DockyLog.timing("settings", "window became key", start.duration(to: .now))
+            windowRequest = nil
+        } else {
+            DockyLog.write(.debug, "settings", "window became key")
+        }
+    }
+
+    static func windowClosed() {
+        DockyLog.write(.debug, "settings", "window closed")
+    }
+
+    static func rootAppeared(selection: String) {
+        DockyLog.write(.debug, "settings", "root appeared selection=\(selection)")
+    }
+
+    static func paneRequested(_ pane: String) {
+        paneRequest = (pane, .now)
+        DockyLog.write(.debug, "settings", "pane requested \(pane)")
+    }
+
+    static func paneAppeared(_ pane: String) {
+        if let request = paneRequest, request.pane == pane {
+            DockyLog.timing("settings", "pane \(pane) appeared", request.at.duration(to: .now))
+            paneRequest = nil
+        } else {
+            DockyLog.write(.debug, "settings", "pane \(pane) appeared")
+        }
+    }
+
+    static func paneDisappeared(_ pane: String) {
+        DockyLog.write(.debug, "settings", "pane \(pane) disappeared")
     }
 }
 
@@ -254,9 +315,15 @@ struct SettingsRootView: View {
                 }
             }
         }
-        .onAppear { consumePendingPane() }
+        .onAppear {
+            SettingsTrace.rootAppeared(selection: selection.rawValue)
+            consumePendingPane()
+        }
         .onChange(of: navigator.pendingPaneID) { _ in consumePendingPane() }
-        .onChange(of: selection) { newPane in recordHistory(newPane) }
+        .onChange(of: selection) { newPane in
+            SettingsTrace.paneRequested(newPane.rawValue)
+            recordHistory(newPane)
+        }
     }
 
     private var canGoBack: Bool { historyIndex > 0 }
@@ -342,6 +409,8 @@ private struct SettingsDetailView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .navigationTitle(pane.title)
+        .onAppear { SettingsTrace.paneAppeared(pane.rawValue) }
+        .onDisappear { SettingsTrace.paneDisappeared(pane.rawValue) }
     }
 
     @ViewBuilder

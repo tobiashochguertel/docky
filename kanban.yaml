@@ -20,6 +20,7 @@ board:
         - ui-tests-run-in-isolated-vm
         - investigate-ax-window-enumeration-stall
         - guard-privileged-runs-from-foreign-signed-builds
+        - investigate-ax-observer-install-block
     - name: next
       todos: []
       wip_limit: 4

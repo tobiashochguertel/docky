@@ -10,6 +10,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     var onClose: (() -> Void)?
 
     convenience init() {
+        let startedAt = ContinuousClock.now
         let rootViewController = NSHostingController(rootView: SettingsRootView())
         let window = NSWindow(contentViewController: rootViewController)
         window.setContentSize(NSSize(width: 820, height: 540))
@@ -28,9 +29,15 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         window.isReleasedWhenClosed = false
         self.init(window: window)
         window.delegate = self
+        SettingsTrace.windowControllerCreated(duration: startedAt.duration(to: .now))
+    }
+
+    func windowDidBecomeKey(_ notification: Notification) {
+        SettingsTrace.windowBecameKey()
     }
 
     func windowWillClose(_ notification: Notification) {
+        SettingsTrace.windowClosed()
         onClose?()
     }
 }
