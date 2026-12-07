@@ -118,7 +118,13 @@ New MAS work should start from `main`; use `feat/mas-sandbox` only as a referenc
   failed `xcodebuild` now removes its partial product so a later deploy cannot install it.
 - Permissions: `mise run docky:permissions` prints each TCC grant, its decision, and
   whether the installed app still satisfies the stored code requirement (TCC matches by
-  requirement, not by team). Re-grant in System Settings only when that column says STALE.
+  requirement, not by team). The last known grant state is snapshotted in
+  `~/Library/Application Support/Docky/tcc-state.json`; a later run reports any grant that was
+  once approved and is now denied, missing, or requirement-stale, and keeps reporting it until
+  it is restored. Grants can still be reset by anything that changes the code requirement:
+  launching an Xcode-signed build (Apple Development team `2KC3797KP9`), a MAS/App Store build,
+  a different `DOCKY_SIGN_IDENTITY`, or `tccutil reset`. The `mise` tasks always sign with the
+  Developer ID identity, which is what keeps approvals stable.
 
 ## Build & Test Notes (learned)
 

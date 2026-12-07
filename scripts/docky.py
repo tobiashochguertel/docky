@@ -22,6 +22,7 @@ Re-enable with `docky.py updates --enable`.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import plistlib
 import re
@@ -551,25 +552,96 @@ def requirement_matches(blob: bytes, app_path: Path) -> bool | None:
         path.unlink(missing_ok=True)
 
 
-def core_grant_issues(app_path: Path) -> list[str] | None:
-    """Core TCC grants that are denied or no longer match `app_path`.
+TCC_STATE = Path.home() / "Library" / "Application Support" / "Docky" / "tcc-state.json"
 
-    None when the TCC database cannot be read, so callers can stay quiet.
-    """
-    rows = tcc_rows(use_sudo=False)
+
+def read_grants(app_path: Path, use_sudo: bool = False) -> list[dict] | None:
+    """TCC rows with their decision and whether they still match `app_path`."""
+    rows = tcc_rows(use_sudo)
     if rows is None:
         return None
-    issues: list[str] = []
-    for service, _, _, auth_value, blob in rows:
+
+    grants: list[dict] = []
+    for service, client, modified, auth_value, blob in rows:
         label, core = TCC_SERVICES.get(service, (service, False))
-        if not core:
+        grants.append(
+            {
+                "service": service,
+                "label": label,
+                "client": client,
+                "modified": modified,
+                "auth": auth_value,
+                "core": core,
+                "matches": requirement_matches(blob, app_path),
+            }
+        )
+    return grants
+
+
+def grant_problems(grants: list[dict]) -> list[str]:
+    """Core grants that are denied or no longer match the app."""
+    problems: list[str] = []
+    for grant in grants:
+        if not grant["core"]:
             continue
-        match = requirement_matches(blob, app_path)
-        if auth_value != 2:
-            issues.append(f"{label} denied")
-        elif match is False:
-            issues.append(f"{label} requirement stale")
-    return issues
+        if grant["auth"] != 2:
+            problems.append(f"{grant['label']} denied")
+        elif grant["matches"] is False:
+            problems.append(f"{grant['label']} requirement stale")
+    return problems
+
+
+def load_tcc_state() -> dict | None:
+    try:
+        return json.loads(TCC_STATE.read_text())
+    except (OSError, ValueError):
+        return None
+
+
+def save_tcc_state(info: AppInfo, grants: list[dict]) -> None:
+    TCC_STATE.parent.mkdir(parents=True, exist_ok=True)
+    state = {
+        "updated": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "version": info.version,
+        "requirement": info.requirement,
+        "grants": {
+            grant["service"]: {"label": grant["label"], "auth": grant["auth"]}
+            for grant in grants
+        },
+    }
+    TCC_STATE.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n")
+
+
+def grant_regressions(info: AppInfo, grants: list[dict]) -> list[str]:
+    """Grants recorded as granted that no longer apply.
+
+    The snapshot is only replaced when nothing regressed, so a reset stays
+    visible on every later check until it is fixed instead of being
+    silently accepted as the new baseline.
+    """
+    previous = load_tcc_state()
+    regressions: list[str] = []
+    if previous:
+        by_service = {grant["service"]: grant for grant in grants}
+        for service, entry in (previous.get("grants") or {}).items():
+            if entry.get("auth") != 2:
+                continue
+            label = entry.get("label") or TCC_SERVICES.get(service, (service, False))[0]
+            current = by_service.get(service)
+            if current is None:
+                regressions.append(f"{label} no longer present")
+            elif current["auth"] != 2:
+                regressions.append(f"{label} was granted, now denied")
+            elif current["matches"] is False:
+                regressions.append(f"{label} was granted, now requirement-stale")
+        if previous.get("requirement") and previous["requirement"] != info.requirement:
+            regressions.append(
+                "code requirement changed since the last check, so earlier approvals "
+                "may not apply"
+            )
+    if not regressions:
+        save_tcc_state(info, grants)
+    return regressions
 
 
 @app.command()
@@ -594,10 +666,9 @@ def permissions(
     logger.info("Installed {}: version {} team {}", INSTALLED_APP, info.version, info.team)
     logger.info("Designated requirement: {}", info.requirement)
 
-    rows = tcc_rows(sudo)
-    if rows is None:
+    grants = read_grants(INSTALLED_APP, use_sudo=sudo)
+    if grants is None:
         logger.warning("Cannot read {}", TCC_DB)
-        logger.info("Re-run with sudo to read it: mise run docky:permissions -- --sudo")
         logger.info(
             "Manual query: sudo sqlite3 \"{}\" \"select service, client, auth_value, "
             "datetime(last_modified,'unixepoch','localtime') from access where "
@@ -606,30 +677,25 @@ def permissions(
         )
         raise typer.Exit(0)
 
-    missing: list[str] = []
-    for service, client, modified, auth_value, blob in rows:
-        label, core = TCC_SERVICES.get(service, (service, False))
-        decision = {2: "granted", 0: "denied"}.get(auth_value, f"auth={auth_value}")
-        match = requirement_matches(blob, INSTALLED_APP)
+    for grant in grants:
+        decision = {2: "granted", 0: "denied"}.get(grant["auth"], f"auth={grant['auth']}")
         match_text = (
             "matches current app"
-            if match
-            else ("STALE requirement" if match is False else "no requirement stored")
+            if grant["matches"]
+            else ("STALE requirement" if grant["matches"] is False else "no requirement stored")
         )
         logger.info(
             "{:16} {:34} {:8} {} (last modified {})",
-            label,
-            client,
+            grant["label"],
+            grant["client"],
             decision,
             match_text,
-            modified,
+            grant["modified"],
         )
-        if core and (auth_value != 2 or match is False):
-            missing.append(label)
 
     logger.info(
         "Core grants for previews and window control: Accessibility, Screen Recording, "
-        "Input Monitoring. Full Disk Access covers user folders and is optional."
+        "Input Monitoring. Full Disk Access covers user folders."
     )
     # AppleEvents grants live in the per-user TCC database, which SIP hides from
     # scripts; Docky records the outcome of its own Automation requests instead.
@@ -643,8 +709,21 @@ def permissions(
         )
         status = proc.stdout.strip() if proc.returncode == 0 else "not determined"
         logger.info("{:28} {}", label, status)
-    if strict and missing:
-        raise typer.Exit(f"Missing or stale core grants: {', '.join(missing)}")
+
+    problems = grant_problems(grants)
+    regressions = grant_regressions(info, grants)
+    if regressions:
+        logger.warning("TCC grant regression: {}", "; ".join(regressions))
+        logger.warning(
+            "Open System Settings → Privacy & Security and re-enable the affected "
+            "entry(ies); granting them again is the only fix."
+        )
+    else:
+        logger.info("Grant snapshot stored in {} for future comparisons.", TCC_STATE)
+    if strict and (problems or regressions):
+        raise typer.Exit(
+            "Missing or stale grants: " + "; ".join(dict.fromkeys(problems + regressions))
+        )
 
 
 @app.command()
@@ -752,17 +831,27 @@ def deploy(
             installed_info.team,
         )
 
-    issues = core_grant_issues(INSTALLED_APP)
-    if issues is None:
+    grants = read_grants(INSTALLED_APP)
+    if grants is None:
         logger.debug("TCC database not readable; skipping grant check.")
-    elif issues:
-        logger.warning(
-            "TCC needs attention: {}. Open System Settings → Privacy & Security, or run "
-            "`mise run docky:permissions-sudo` for the full report.",
-            ", ".join(issues),
-        )
     else:
-        logger.info("Core TCC grants (Accessibility, Screen Recording, Input Monitoring) still apply.")
+        problems = grant_problems(grants)
+        regressions = grant_regressions(installed_info, grants)
+        if regressions:
+            logger.warning(
+                "TCC grant regression after deploy: {}. Re-enable the affected entry in "
+                "System Settings → Privacy & Security.",
+                "; ".join(regressions),
+            )
+        if problems:
+            logger.warning(
+                "TCC needs attention: {}. Run `mise run docky:permissions` for details.",
+                ", ".join(dict.fromkeys(problems)),
+            )
+        elif not regressions:
+            logger.info(
+                "Core TCC grants (Accessibility, Screen Recording, Input Monitoring) still apply."
+            )
 
     launch_and_confirm()
 
