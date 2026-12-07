@@ -24,9 +24,12 @@ from __future__ import annotations
 import hashlib
 import os
 import plistlib
+import re
 import shutil
 import subprocess
+import tempfile
 import time
+from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
@@ -102,6 +105,110 @@ def team_identifier(app_path: Path) -> str | None:
             # Accessibility/Screen Recording grants.
             return None if value in {"not signed", "not set"} else value
     return None
+
+
+@dataclass(frozen=True)
+class AppInfo:
+    """Signature and version facts a deploy must be able to trust."""
+
+    path: Path
+    team: str
+    requirement: str
+    version: str
+    build: str
+    git_sha: str | None
+    watchdog_version: str
+
+
+def plist_value(app_path: Path, key: str) -> str | None:
+    with (app_path / "Contents" / "Info.plist").open("rb") as fh:
+        value = plistlib.load(fh).get(key)
+    return None if value is None else str(value)
+
+
+def designated_requirement(app_path: Path) -> str | None:
+    """The code requirement macOS binds TCC grants to.
+
+    Accessibility, Screen Recording and Automation approvals survive a
+    rebuild only while this string stays the same.
+    """
+    proc = subprocess.run(
+        ["codesign", "-dr", "-", str(app_path)],
+        text=True, capture_output=True, check=False,
+    )
+    # Requirement text goes to stdout; "Executable=..." goes to stderr.
+    for line in (proc.stdout + "\n" + proc.stderr).splitlines():
+        line = line.strip()
+        if line.startswith("designated =>"):
+            return line.split("=>", 1)[1].strip()
+    return None
+
+
+def expected_team() -> str | None:
+    match = re.search(r"\(([A-Z0-9]+)\)\s*$", DEFAULT_IDENTITY)
+    return match.group(1) if match else None
+
+
+def head_sha() -> str | None:
+    proc = subprocess.run(
+        ["git", "-C", str(REPO), "rev-parse", "--short", "HEAD"],
+        text=True, capture_output=True, check=False,
+    )
+    return proc.stdout.strip() or None
+
+
+def inspect_app(app_path: Path) -> AppInfo:
+    """Validate signature, identity and version stamps of one bundle.
+
+    Raises `typer.Exit` for anything a deploy must never accept.
+    """
+    if not app_path.exists():
+        raise typer.Exit(f"No app bundle at {app_path}")
+
+    team = team_identifier(app_path)
+    if team is None:
+        raise typer.Exit(
+            f"{app_path} is not signed with a team identity (ad-hoc or unsigned); "
+            "run `build` first."
+        )
+
+    verified = subprocess.run(
+        ["codesign", "--verify", "--deep", "--strict", str(app_path)],
+        text=True, capture_output=True, check=False,
+    )
+    if verified.returncode != 0:
+        raise typer.Exit(
+            f"{app_path} fails signature verification; run `build` first.\n"
+            + (verified.stderr or verified.stdout).strip()
+        )
+
+    requirement = designated_requirement(app_path)
+    if requirement is None:
+        raise typer.Exit(f"Could not read the designated requirement of {app_path}.")
+
+    version = plist_value(app_path, "CFBundleShortVersionString") or ""
+    build_number = plist_value(app_path, "CFBundleVersion") or ""
+    if not version:
+        raise typer.Exit(f"{app_path} has no CFBundleShortVersionString; build did not finish.")
+
+    watchdog = app_path / "Contents" / "Library" / "LoginItems" / "DockyDockWatchdog.app"
+    if not watchdog.exists():
+        raise typer.Exit(f"{app_path} has no embedded DockyDockWatchdog.app.")
+    watchdog_version = plist_value(watchdog, "CFBundleShortVersionString") or ""
+    if watchdog_version != version:
+        raise typer.Exit(
+            f"Embedded watchdog version {watchdog_version!r} differs from app {version!r}."
+        )
+
+    return AppInfo(
+        path=app_path,
+        team=team,
+        requirement=requirement,
+        version=version,
+        build=build_number,
+        git_sha=plist_value(app_path, "DockyGitSHA"),
+        watchdog_version=watchdog_version,
+    )
 
 
 def ensure_entitlements() -> Path:
@@ -197,14 +304,27 @@ def build(
     build_settings: list[str] = []
     if config.lower() == "release":
         build_settings.append(f"CURRENT_PROJECT_VERSION={time.strftime('%Y%m%d%H%M')}")
-    run([
-        "xcodebuild", "build",
-        "-project", str(PROJECT), "-scheme", SCHEME, "-configuration", config,
-        "-destination", "platform=macOS",
-        "-derivedDataPath", str(BUILD_DIR),
-        "CODE_SIGN_IDENTITY=-", "CODE_SIGNING_REQUIRED=NO",
-        *build_settings,
-    ])
+    try:
+        run([
+            "xcodebuild", "build",
+            "-project", str(PROJECT), "-scheme", SCHEME, "-configuration", config,
+            "-destination", "platform=macOS",
+            "-derivedDataPath", str(BUILD_DIR),
+            "CODE_SIGN_IDENTITY=-", "CODE_SIGNING_REQUIRED=NO",
+            *build_settings,
+        ])
+    except subprocess.CalledProcessError as error:
+        # A failed build can leave a partially written, unsigned bundle in the
+        # products directory. Remove it so a later `deploy` cannot pick it up
+        # and replace (and de-permission) the installed app.
+        partial = built_app(config)
+        if partial.exists():
+            shutil.rmtree(partial)
+            logger.warning("Removed partial build product at {}", partial)
+        output = (error.stderr or error.stdout or "").strip()
+        if output:
+            logger.error("{}", output[-4000:])
+        raise typer.Exit(1) from error
     app_path = built_app(config)
     if not app_path.exists():
         raise typer.Exit(f"Build produced no bundle at {app_path}")
@@ -318,29 +438,244 @@ def debug_log_file() -> Path:
 
 
 @app.command()
+def verify(
+    config: str = typer.Option("Release", help="Which local build to inspect."),
+    installed: bool = typer.Option(
+        False,
+        "--installed",
+        help="Inspect /Applications/Docky.app instead of the local build.",
+    ),
+    allow_dirty: bool = typer.Option(
+        False,
+        help="Accept a -dirty stamp or a build from an older commit.",
+    ),
+) -> None:
+    """Check signature, identity, versions and provenance of a build.
+
+    For a local Release build this also requires the bundle stamp to match
+    HEAD, which is what stops a stale product left behind by a failed
+    rebuild from being deployed.
+    """
+    info = inspect_app(INSTALLED_APP if installed else built_app(config))
+    expected = expected_team()
+    if expected and info.team != expected:
+        raise typer.Exit(f"Signed by team {info.team}, expected {expected}.")
+
+    strict = config.lower() == "release" and not installed
+    if info.git_sha is None:
+        if strict:
+            raise typer.Exit(
+                "Bundle has no DockyGitSHA; the build did not finish. Run `build` again."
+            )
+        logger.warning("Bundle has no DockyGitSHA stamp.")
+    elif strict:
+        if info.git_sha.endswith("-dirty") and not allow_dirty:
+            raise typer.Exit(
+                "Bundle was built from a dirty tree. Commit and rebuild, or pass --allow-dirty."
+            )
+        head = head_sha()
+        if head and info.git_sha != head and not allow_dirty:
+            raise typer.Exit(
+                f"Bundle was built from {info.git_sha}, HEAD is {head}. "
+                "Rebuild, or pass --allow-dirty to accept the older build."
+            )
+
+    logger.info(
+        "Verified {}: version {} build {} sha {} team {} watchdog {}",
+        info.path,
+        info.version,
+        info.build,
+        info.git_sha or "-",
+        info.team,
+        info.watchdog_version,
+    )
+
+
+TCC_DB = Path("/Library/Application Support/com.apple.TCC/TCC.db")
+TCC_SERVICES = {
+    "kTCCServiceAccessibility": ("Accessibility", True),
+    "kTCCServiceScreenCapture": ("Screen Recording", True),
+    "kTCCServiceListenEvent": ("Input Monitoring", True),
+    "kTCCServiceSystemPolicyAllFiles": ("Full Disk Access", False),
+    "kTCCServiceDeveloperTool": ("Developer Tool", False),
+    "kTCCServiceAppleEvents": ("Automation", False),
+}
+
+
+def tcc_rows(use_sudo: bool) -> list[tuple[str, str, str, int, bytes]] | None:
+    """Read Docky's TCC rows; None when the database cannot be opened."""
+    query = (
+        "select service, client, datetime(last_modified,'unixepoch','localtime'), "
+        "auth_value, hex(csreq) from access where client like 'gt.quintero.Docky%' "
+        "order by client, service;"
+    )
+    cmd = ["sqlite3", "-separator", "\t", str(TCC_DB), query]
+    if use_sudo:
+        cmd = ["sudo", *cmd]
+    proc = subprocess.run(cmd, text=True, capture_output=True, check=False)
+    if proc.returncode != 0:
+        return None
+
+    rows: list[tuple[str, str, str, int, bytes]] = []
+    for line in proc.stdout.splitlines():
+        parts = line.split("\t")
+        if len(parts) < 5:
+            continue
+        service, client, modified, auth, blob_hex = parts[:5]
+        try:
+            blob = bytes.fromhex(blob_hex) if blob_hex.strip() else b""
+        except ValueError:
+            blob = b""
+        try:
+            auth_value = int(auth)
+        except ValueError:
+            auth_value = -1
+        rows.append((service, client, modified, auth_value, blob))
+    return rows
+
+
+def requirement_matches(blob: bytes, app_path: Path) -> bool | None:
+    """Whether macOS would still apply a stored grant to this bundle."""
+    if not blob:
+        return None
+    with tempfile.NamedTemporaryFile(suffix=".csreq", delete=False) as fh:
+        fh.write(blob)
+        path = Path(fh.name)
+    try:
+        proc = subprocess.run(
+            ["csreq", "-r", str(path), "-t", str(app_path)],
+            text=True, capture_output=True, check=False,
+        )
+        return proc.returncode == 0
+    finally:
+        path.unlink(missing_ok=True)
+
+
+@app.command()
+def permissions(
+    sudo: bool = typer.Option(
+        False,
+        "--sudo",
+        help="Read the system TCC database with sudo (Touch ID prompt).",
+    ),
+    strict: bool = typer.Option(
+        False,
+        help="Exit non-zero when a core grant is missing or no longer matches.",
+    ),
+) -> None:
+    """Report Docky's TCC grants and whether they still match the installed app.
+
+    A grant survives a rebuild only while the app's designated requirement
+    stays the same. This prints each stored grant, its decision, and whether
+    the current app still satisfies the stored requirement.
+    """
+    info = inspect_app(INSTALLED_APP)
+    logger.info("Installed {}: version {} team {}", INSTALLED_APP, info.version, info.team)
+    logger.info("Designated requirement: {}", info.requirement)
+
+    rows = tcc_rows(sudo)
+    if rows is None:
+        logger.warning("Cannot read {}", TCC_DB)
+        logger.info("Re-run with sudo to read it: mise run docky:permissions -- --sudo")
+        logger.info(
+            "Manual query: sudo sqlite3 \"{}\" \"select service, client, auth_value, "
+            "datetime(last_modified,'unixepoch','localtime') from access where "
+            "client like 'gt.quintero.Docky%';\"",
+            TCC_DB,
+        )
+        raise typer.Exit(0)
+
+    missing: list[str] = []
+    for service, client, modified, auth_value, blob in rows:
+        label, core = TCC_SERVICES.get(service, (service, False))
+        decision = {2: "granted", 0: "denied"}.get(auth_value, f"auth={auth_value}")
+        match = requirement_matches(blob, INSTALLED_APP)
+        match_text = (
+            "matches current app"
+            if match
+            else ("STALE requirement" if match is False else "no requirement stored")
+        )
+        logger.info(
+            "{:16} {:34} {:8} {} (last modified {})",
+            label,
+            client,
+            decision,
+            match_text,
+            modified,
+        )
+        if core and (auth_value != 2 or match is False):
+            missing.append(label)
+
+    logger.info(
+        "Core grants for previews and window control: Accessibility, Screen Recording, "
+        "Input Monitoring. Full Disk Access covers user folders and is optional."
+    )
+    # AppleEvents grants live in the per-user TCC database, which SIP hides from
+    # scripts; Docky records the outcome of its own Automation requests instead.
+    for key, label in (
+        ("docky.finderAutomationStatus", "Finder automation"),
+        ("docky.systemEventsAutomationStatus", "System Events automation"),
+    ):
+        proc = subprocess.run(
+            ["defaults", "read", BUNDLE_ID, key],
+            text=True, capture_output=True, check=False,
+        )
+        status = proc.stdout.strip() if proc.returncode == 0 else "not determined"
+        logger.info("{:28} {}", label, status)
+    if strict and missing:
+        raise typer.Exit(f"Missing or stale core grants: {', '.join(missing)}")
+
+
+@app.command()
+def release(
+    config: str = typer.Option("Release", help="Build configuration to release."),
+    identity: str = typer.Option(DEFAULT_IDENTITY, help="Signing identity."),
+    allow_dirty: bool = typer.Option(
+        False,
+        help="Accept a build from an uncommitted tree or an older commit.",
+    ),
+) -> None:
+    """Build, verify, deploy and re-verify in one guarded step."""
+    build(config=config, identity=identity, clean=False)
+    verify(config=config, installed=False, allow_dirty=allow_dirty)
+    deploy(config=config, identity=identity, allow_dirty=allow_dirty)
+    installed = inspect_app(INSTALLED_APP)
+    logger.info(
+        "Release ready: {} build {} sha {} (watchdog {}). Run `docky.py permissions` "
+        "to confirm TCC grants.",
+        installed.version,
+        installed.build,
+        installed.git_sha or "-",
+        installed.watchdog_version,
+    )
+
+
+@app.command()
 def deploy(
     config: str = typer.Option("Debug", help="Which local build to install."),
     identity: str = typer.Option(DEFAULT_IDENTITY, help="Expected signing identity."),
+    allow_dirty: bool = typer.Option(
+        False,
+        help="Accept a Release build from an uncommitted tree or an older commit.",
+    ),
 ) -> None:
     """Install a local build to /Applications and relaunch it."""
     app_path = built_app(config)
     if not app_path.exists():
         raise typer.Exit(f"No local build at {app_path}; run `build` first.")
-    previous_team = team_identifier(INSTALLED_APP) if INSTALLED_APP.exists() else None
-    new_team = team_identifier(app_path)
-    if new_team is None:
-        raise typer.Exit(f"{app_path} is not signed; run `build` first.")
-    # Verify the source bundle before touching the installed one: a partial
-    # or unsigned build must never replace working /Applications/Docky.app.
-    verified = subprocess.run(
-        ["codesign", "--verify", "--deep", "--strict", str(app_path)],
-        text=True, capture_output=True, check=False,
-    )
-    if verified.returncode != 0:
-        raise typer.Exit(
-            f"{app_path} fails signature verification; run `build` first.\n"
-            + (verified.stderr or verified.stdout).strip()
-        )
+
+    # Refuse anything we would not want to own the TCC grants: unsigned,
+    # ad-hoc, version-skewed or (for Release) stale relative to HEAD.
+    verify(config=config, installed=False, allow_dirty=allow_dirty)
+    info = inspect_app(app_path)
+
+    previous_info: AppInfo | None = None
+    if INSTALLED_APP.exists():
+        try:
+            previous_info = inspect_app(INSTALLED_APP)
+        except typer.Exit:
+            # A broken installation must not block installing a good build.
+            logger.warning("Installed app fails inspection; it will be replaced.")
 
     quit_docky()
     kill_strays()
@@ -362,24 +697,41 @@ def deploy(
     # strict verify rejects outright. Strip them first so the check runs against
     # the real signature instead of against detritus the OS added on the way.
     strip_provenance_xattrs(INSTALLED_APP)
-    run(["codesign", "--verify", "--deep", "--strict", str(INSTALLED_APP)])
-    logger.info("Verified signature of {} as team {}", INSTALLED_APP, new_team)
-
-    if previous_team != new_team:
-        logger.warning(
-            "TeamIdentifier changed {} -> {}. macOS will ask once to re-grant "
-            "Accessibility / Screen Recording / Automation permissions; afterwards "
-            "they stay granted as long as this identity is reused.",
-            previous_team, new_team,
+    installed_info = inspect_app(INSTALLED_APP)
+    if (
+        installed_info.version,
+        installed_info.build,
+        installed_info.git_sha,
+    ) != (info.version, info.build, info.git_sha):
+        raise typer.Exit(
+            "Installed bundle metadata differs from the built one "
+            f"({installed_info.version}/{installed_info.build}/{installed_info.git_sha} vs "
+            f"{info.version}/{info.build}/{info.git_sha})."
         )
 
-    subprocess.run(["open", str(INSTALLED_APP)], check=True)
-    for _ in range(20):
-        if docky_pids():
-            logger.info("Docky relaunched from {}", INSTALLED_APP)
-            return
-        time.sleep(0.5)
-    raise typer.Exit("Docky did not relaunch; check Console.app.")
+    # TCC matches grants by designated requirement, not by team alone: report
+    # the precise thing that decides whether the user must approve again.
+    if previous_info and previous_info.requirement != installed_info.requirement:
+        logger.warning(
+            "Code requirement changed, so macOS will ask once to re-grant "
+            "Accessibility / Screen Recording / Automation.\n  before: {}\n  after:  {}",
+            previous_info.requirement,
+            installed_info.requirement,
+        )
+    elif previous_info and previous_info.team != installed_info.team:
+        logger.warning(
+            "TeamIdentifier changed {} -> {}.",
+            previous_info.team,
+            installed_info.team,
+        )
+    else:
+        logger.info(
+            "Installed {} as team {} (requirement unchanged)",
+            installed_info.version,
+            installed_info.team,
+        )
+
+    launch_and_confirm()
 
 
 @app.command()

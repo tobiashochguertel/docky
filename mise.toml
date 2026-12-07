@@ -42,12 +42,32 @@ run = "uv run --script scripts/docky.py deploy"
 description = "Install the local Release build to /Applications and relaunch"
 run = "uv run --script scripts/docky.py deploy --config Release"
 
+[tasks."docky:release"]
+description = "Build, verify, deploy and re-verify a Release build (guarded)"
+run = "uv run --script scripts/docky.py release --config Release"
+
+[tasks."docky:verify-release"]
+description = "Verify the local Release build (signature, team, versions, commit)"
+run = "uv run --script scripts/docky.py verify --config Release"
+
+[tasks."docky:verify-installed"]
+description = "Verify the app installed in /Applications"
+run = "uv run --script scripts/docky.py verify --installed"
+
+[tasks."docky:permissions"]
+description = "Report Docky's TCC grants and whether they still match the installed app"
+run = "uv run --script scripts/docky.py permissions"
+
+[tasks."docky:permissions-sudo"]
+description = "Same, reading the system TCC database (Touch ID prompt)"
+run = "uv run --script scripts/docky.py permissions --sudo"
+
 [tasks."docky:redeploy"]
 description = "Build, sign, and deploy Docky in one step"
 run = "uv run --script scripts/docky.py redeploy"
 
 [tasks."docky:redeploy-release"]
-description = "Build, sign, and deploy the Release build in one step"
+description = "Build and deploy the Release build (prefer docky:release, which also verifies)"
 run = "uv run --script scripts/docky.py redeploy --config Release"
 
 [tasks."docky:restart"]
