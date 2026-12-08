@@ -111,6 +111,9 @@ window:
 - **Gray / BG** = background work; its duration is not part of the click.
 - Each row expands the metric with what was actually timed, plus the raw log name and how many
   times it was measured.
+- It also surfaces **slow** dock-side measurements (`icons`, `registry`, `ax`, `tiles`,
+  `workspace`), so a click that stalls the dock appears in the panel. Fast per-window noise is
+  filtered out.
 
 The HUD is fed by `DockyLog.measurementSink`, so it works even when the log level is `off` (the
 Release default). No file or unified log is required.

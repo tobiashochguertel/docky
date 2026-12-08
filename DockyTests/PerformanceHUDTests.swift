@@ -62,6 +62,29 @@ struct PerformanceHUDTests {
         #expect(pane?.isSlow == false)
     }
 
+    @Test("Dock-side categories appear only when slow")
+    func slowOnlyDockEvents() {
+        let model = PerformanceHUDModel()
+        model.ingest(
+            DockyMeasurement(
+                category: "registry",
+                name: "enumerateWindows com.example.fast",
+                milliseconds: 3,
+                isSlow: false
+            )
+        )
+        model.ingest(
+            DockyMeasurement(
+                category: "icons",
+                name: "async icon com.example.slow",
+                milliseconds: 120,
+                isSlow: true
+            )
+        )
+        #expect(model.rows.contains { $0.id.contains("slow") })
+        #expect(!model.rows.contains { $0.id.contains("fast") })
+    }
+
     @Test("The Other Apps catalog keeps the precise term")
     func otherAppsLabel() {
         let model = PerformanceHUDModel()

@@ -46,10 +46,19 @@ final class PerformanceHUDModel {
         return pinned + rows.filter { !pinnedIDs.contains($0.id) }
     }
 
+    /// Categories shown for every measurement. Dock-side categories are
+    /// included only when they are slow, so per-window/per-icon noise cannot
+    /// push the Settings numbers out of the panel.
+    private static let alwaysCategories: Set<String> = ["settings", "discovery"]
+    private static let slowOnlyCategories: Set<String> = [
+        "icons", "registry", "ax", "tiles", "workspace",
+    ]
+
     func ingest(_ measurement: DockyMeasurement) {
-        guard measurement.category == "settings" || measurement.category == "discovery" else {
-            return
-        }
+        let always = Self.alwaysCategories.contains(measurement.category)
+        let slowOnly = Self.slowOnlyCategories.contains(measurement.category)
+            && measurement.isSlow
+        guard always || slowOnly else { return }
 
         let id = measurement.name
         if let index = rows.firstIndex(where: { $0.id == id }) {

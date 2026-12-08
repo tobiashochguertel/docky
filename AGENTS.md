@@ -147,7 +147,8 @@ New MAS work should start from `main`; use `feat/mas-sandbox` only as a referenc
   cache instead of invalidating it.
 - Performance HUD: Settings → Debug → Performance HUD toggles a floating, non-activating panel fed
   by `DockyLog.measurementSink` (works at level `off`). Click-path rows are pinned; background work
-  is grey and labelled `BG`. `docs/settings-performance.md` defines every metric; the probe can
+  is grey and labelled `BG`. Slow dock-side entries (`icons`, `registry`, `ax`, `tiles`,
+  `workspace`) are included; fast ones are filtered. `docs/settings-performance.md` defines every metric; the probe can
   render the panel to a PNG with `DOCKY_HUD_SNAPSHOT`.
 - Settings instrumentation: `SettingsTrace` logs window request → became key, controller creation,
   root appear and pane request → appear for every pane (via `task(id: pane)`, since `onAppear`

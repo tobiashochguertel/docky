@@ -7,6 +7,18 @@ stays put between releases.
 
 ## [Unreleased]
 
+## [0.13.3-fork.1] - 2026-12-08
+
+Version base: upstream 0.9.8. Fork bump: patch (HUD in the deployed app).
+
+### Changed
+
+- The Performance HUD is enabled in the installed build (toggle: Settings → Debug → Performance
+  HUD). It is not DEBUG-only, so it works in Release with the log level `off`.
+- The HUD also shows slow dock-side measurements from `icons`, `registry`, `ax`, `tiles` and
+  `workspace`; fast per-window/per-icon entries are filtered out so the Settings numbers stay
+  visible.
+
 ## [0.13.2-fork.1] - 2026-12-08
 
 Version base: upstream 0.9.8. Fork bump: patch (restore catalog terminology).
