@@ -99,6 +99,7 @@ final class PerformanceHUDModel {
             || name.hasPrefix("background refresh")
             || name.hasPrefix("normalize ")
             || name.hasPrefix("spotlight ")
+            || name.hasPrefix("snapshot ")
     }
 
     // MARK: - Plain language
@@ -123,6 +124,7 @@ final class PerformanceHUDModel {
         if name.hasPrefix("app icons build entries") { return "App Icons rows" }
         if name.hasPrefix("app icons theme map") { return "App Icons theme map" }
         if name.hasPrefix("app icons folder entries") { return "App Icons folders" }
+        if name.hasPrefix("snapshot ") { return "Catalog snapshot" }
         if name.hasPrefix("app icons snapshot") { return "Other Apps catalog" }
         if name.hasPrefix("background refresh") { return "Catalog refresh (bg)" }
         if name.hasPrefix("app icons task total") { return "App Icons task" }
@@ -182,6 +184,11 @@ final class PerformanceHUDModel {
         if name.hasPrefix("app icons folder entries") {
             return "Builds the folder rows shown in the pane. Cheap; repeated lines mean "
                 + "the view body re-evaluated."
+        }
+        if name.hasPrefix("snapshot ") {
+            return "Builds a catalog snapshot for a policy (search roots + requested properties). "
+                + "At launch this is the prefetch; it is background work. The App Icons pane's "
+                + "own wait is reported as Other Apps catalog."
         }
         if name.hasPrefix("app icons snapshot") {
             return "Time to return the Other Apps catalog: installed apps that are not in "

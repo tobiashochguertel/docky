@@ -124,6 +124,22 @@ struct PerformanceHUDTests {
         #expect(model.rows.first { $0.id == "window order front" }?.label == "Order window front")
     }
 
+    @Test("Launch catalog snapshots are background work")
+    func snapshotIsBackground() {
+        let model = PerformanceHUDModel()
+        model.ingest(
+            DockyMeasurement(
+                category: "discovery",
+                name: "snapshot standardRoots props=8 509 apps",
+                milliseconds: 4_900,
+                isSlow: true
+            )
+        )
+        let row = model.rows.first { $0.id.hasPrefix("snapshot ") }
+        #expect(row?.label == "Catalog snapshot")
+        #expect(row?.isBackground == true)
+    }
+
     @Test("Prewarm is background work")
     func prewarmIsBackground() {
         let model = PerformanceHUDModel()

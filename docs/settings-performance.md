@@ -86,6 +86,7 @@ All durations are milliseconds. `SLOW` means at or above the 50 ms threshold in 
 | `app icons build entries` | Overrides rows from dock apps + overrides | 15–25 | ~140 rows. |
 | `app icons theme map` | Active theme's per-app icon URLs | ~0 | Resolved once, not per row. |
 | `app icons folder entries` | Folder rows in the pane | ~0 | Repeated lines mean the body re-evaluated. |
+| `snapshot <scope> props=N` | Building a catalog snapshot for a policy | 1–5 s | Launch prefetch / background. Not the Settings click. |
 | `app icons snapshot` | Time to return the Other Apps catalog (installed apps not in your dock) | 0.5 (cache) | With stale-while-revalidate this is a cache hit; `SLOW` means the pane waited. |
 | `app icons task total` | The whole App Icons data task | ~20 warm | Dock rows + theme map + folders + Other Apps catalog. |
 | `background refresh` | Catalog refresh after a stale read | 3–5 s | Background; the list is already visible. |

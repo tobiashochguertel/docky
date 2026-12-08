@@ -7,6 +7,16 @@ stays put between releases.
 
 ## [Unreleased]
 
+## [0.13.9-fork.1] - 2026-12-08
+
+Version base: upstream 0.9.8. Fork bump: patch (snapshot classification).
+
+### Fixed
+
+- The HUD showed the launch `snapshot standardRoots props=8 4911 ms` in red as if the user waited
+  for it. Launch snapshots are prefetch work; they are now labelled **Catalog snapshot** and marked
+  background. `app icons snapshot` remains the pane's foreground wait.
+
 ## [0.13.8-fork.1] - 2026-12-08
 
 Version base: upstream 0.9.8. Fork bump: patch (duplicate prewarm row).
