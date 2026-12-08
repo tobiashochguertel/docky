@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Performance Inspector — wireframe</title>
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body>
+  <main class="stage">
+    <section class="window" aria-label="Performance Inspector">
+      <header class="titlebar">
+        <div class="lights" aria-hidden="true"><i class="red"></i><i class="yellow"></i><i class="green"></i></div>
+        <div class="title">Performance Inspector</div>
+        <div class="title-spacer" aria-hidden="true"></div>
+      </header>
+
+      <div class="content">
+        <aside class="sidebar">
+          <h2>Reports</h2>
+          <ul class="reports">
+            <li><time>09:17:51</time><span>App launch</span></li>
+            <li class="selected"><time>09:18:06</time><span>Open Settings</span></li>
+            <li><time>09:18:12</time><span>App Icons pane</span></li>
+            <li><time>09:18:20</time><span>Appearance pane</span></li>
+          </ul>
+        </aside>
+
+        <section class="report">
+          <h1>Open Settings</h1>
+
+          <p class="context">
+            <span class="key">Context</span>
+            <span class="sep">·</span>
+            Docky dock bar → context menu → “Settings…”
+          </p>
+
+          <div class="chips">
+            <span class="chip">Started <b>09:18:06.120</b></span>
+            <span class="chip">Total <b>138 ms</b></span>
+            <span class="chip complete"><i></i>Complete</span>
+          </div>
+
+          <p class="description">
+            This report measures: invoking “Settings…” until the window accepts keyboard input and
+            the first pane is installed.
+          </p>
+
+          <h2 class="section-label">Foreground · what you waited for</h2>
+
+          <div class="timeline stacked" aria-label="Stacked timeline">
+            <div class="row">
+              <span class="step">Menu action</span>
+              <div class="track"><span class="bar menu" style="left:0;width:0"></span></div>
+              <span class="dur">0 ms</span>
+            </div>
+            <div class="row">
+              <span class="step">Window shown</span>
+              <div class="track"><span class="bar shown" style="left:0;width:25.36%"></span></div>
+              <span class="dur">35 ms</span>
+            </div>
+            <div class="row">
+              <span class="step">Window ready</span>
+              <div class="track"><span class="bar ready" style="left:25.36%;width:60.15%"></span></div>
+              <span class="dur">83 ms</span>
+            </div>
+            <div class="row">
+              <span class="step">Pane installed</span>
+              <div class="track"><span class="bar pane" style="left:85.51%;width:14.49%"></span></div>
+              <span class="dur">20 ms</span>
+            </div>
+          </div>
+
+          <div class="timeline waterfall" aria-label="Waterfall timeline">
+            <div class="wf-labels">
+              <span class="lbl menu" style="left:0"><b>Menu action</b><em>0 ms</em></span>
+              <span class="lbl" style="left:12.68%"><b>Window shown</b><em>35 ms</em></span>
+              <span class="lbl" style="left:55.43%"><b>Window ready</b><em>83 ms</em></span>
+              <span class="lbl" style="left:92.75%"><b>Pane installed</b><em>20 ms</em></span>
+            </div>
+            <div class="wf-plot">
+              <span class="grid" style="left:18.12%"></span>
+              <span class="grid" style="left:36.23%"></span>
+              <span class="grid" style="left:54.35%"></span>
+              <span class="grid" style="left:72.46%"></span>
+              <span class="grid" style="left:90.58%"></span>
+              <span class="marker" style="left:0"></span>
+              <span class="seg shown" style="left:0;width:25.36%"></span>
+              <span class="seg ready" style="left:25.36%;width:60.15%"></span>
+              <span class="seg pane" style="left:85.51%;width:14.49%"></span>
+              <span class="cursor" style="left:85.51%"></span>
+            </div>
+            <div class="wf-axis">
+              <span style="left:0">0</span>
+              <span style="left:18.12%">25</span>
+              <span style="left:36.23%">50</span>
+              <span style="left:54.35%">75</span>
+              <span style="left:72.46%">100</span>
+              <span style="left:90.58%">125</span>
+              <span class="last" style="left:100%">138 ms</span>
+            </div>
+          </div>
+
+          <h2 class="section-label">Background · not part of the click</h2>
+          <div class="background">
+            <span class="bg-bar"><span>Prewarm&nbsp;&nbsp;<b>317 ms</b></span><span class="scale">separate scale</span></span>
+            <p class="cause">Cause: App launch · 09:18:03.4</p>
+          </div>
+
+          <h2 class="section-label steps-label">Steps</h2>
+          <table class="steps">
+            <thead>
+              <tr><th>#</th><th>Step</th><th>Start</th><th>Duration</th><th>End</th><th>Lane</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="num">0</td><td class="name">Menu action</td><td>09:18:06.120</td><td>0 ms</td><td>09:18:06.120</td><td class="lane">FG</td></tr>
+              <tr><td class="num">1</td><td class="name">Window shown</td><td>09:18:06.120</td><td>35 ms</td><td>09:18:06.155</td><td class="lane">FG</td></tr>
+              <tr><td class="num">2</td><td class="name">Window ready</td><td>09:18:06.155</td><td>83 ms</td><td>09:18:06.238</td><td class="lane">FG</td></tr>
+              <tr><td class="num">3</td><td class="name">Pane installed</td><td>09:18:06.238</td><td>20 ms</td><td>09:18:06.258</td><td class="lane">FG</td></tr>
+            </tbody>
+          </table>
+
+          <footer class="report-footer">
+            <span>Hover a bar for its definition and exact start/end.</span>
+            <span class="legend"><i class="fg"></i>foreground <i class="bg"></i>background
+              <span class="glossary">Glossary ›</span></span>
+          </footer>
+        </section>
+      </div>
+    </section>
+  </main>
+  <script>
+    if (new URLSearchParams(location.search).get("variant") === "waterfall") {
+      document.body.classList.add("waterfall");
+    }
+  </script>
+</body>
+</html>

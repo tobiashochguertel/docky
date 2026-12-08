@@ -2,7 +2,7 @@
 
 Status: **proposal**. No application code has been changed for this design.
 
-The design is illustrated with three images:
+The design is illustrated with four images:
 
 ![AI-generated concept of the proposed Performance Inspector](assets/performance-inspector-ai-concept.png)
 
@@ -13,6 +13,14 @@ illustrative.*
 ![Precise rendered mockup of the proposed Performance Inspector window](assets/performance-inspector-mockup.png)
 
 *Pixel-accurate HTML/CSS render of the proposed layout. This is the reference for the text and spacing.*
+
+![Wireframe with the continuous waterfall timeline](assets/performance-inspector-mockup-waterfall.png)
+
+*The second timeline variant, rendered from the same committed
+[mockup.html](design/performance-inspector/mockup.html) and
+[mockup.css](design/performance-inspector/mockup.css) (`?variant=waterfall`). Boundaries are exact:
+0, 25.4 %, 85.5 % and 100 % of 138 ms; the cursor sits at 118 ms. Regenerate both images with
+[render.sh](design/performance-inspector/render.sh).*
 
 ![Hybrid concept: mockup layout and text with the continuous timing graph](design/performance-inspector/turn-1.jpg)
 
