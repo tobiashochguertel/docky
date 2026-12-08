@@ -7,6 +7,18 @@ stays put between releases.
 
 ## [Unreleased]
 
+## [0.13.5-fork.1] - 2026-12-08
+
+Version base: upstream 0.9.8. Fork bump: patch (HUD placement diagnostics).
+
+### Fixed
+
+- The Performance HUD now opens on the screen that contains the pointer and clamps itself inside
+  that screen's visible frame. A small or rearranged display can no longer leave it partly
+  off-screen.
+- `show` records `docky.perfHUD.lastFrame`, `visibleFrame`, `screenFrame` and `screenIndex` in
+  defaults, so the panel's exact position can be checked and captured from outside the app.
+
 ## [0.13.4-fork.1] - 2026-12-08
 
 Version base: upstream 0.9.8. Fork bump: patch (HUD step labels).

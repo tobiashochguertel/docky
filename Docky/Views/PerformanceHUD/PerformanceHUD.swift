@@ -399,14 +399,33 @@ final class PerformanceHUDController {
     }
 
     private func position() {
-        guard let screen = NSScreen.main, let panel else { return }
-        let frame = screen.visibleFrame
+        guard let panel else { return }
+
+        // Follow the pointer: the panel should appear on the display the user
+        // is working on, not on whichever screen happens to be "main".
+        let mouse = NSEvent.mouseLocation
+        let screen = NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main
+        guard let screen else { return }
+
+        let visible = screen.visibleFrame
         let size = panel.frame.size
-        panel.setFrameOrigin(
-            NSPoint(
-                x: frame.maxX - size.width - 16,
-                y: frame.maxY - size.height - 16
-            )
+        let margin: CGFloat = 16
+
+        // Top-right, clamped so the whole panel is always inside the visible
+        // area. Without the clamp a small or rearranged display can leave the
+        // panel partly off-screen.
+        let origin = NSPoint(
+            x: max(visible.minX + margin, visible.maxX - size.width - margin),
+            y: max(visible.minY + margin, visible.maxY - size.height - margin)
         )
+        panel.setFrameOrigin(origin)
+
+        // Diagnostics for screenshots and bug reports.
+        let screenIndex = (NSScreen.screens.firstIndex { $0 === screen } ?? 0) + 1
+        let defaults = UserDefaults.standard
+        defaults.set("\(panel.frame)", forKey: "docky.perfHUD.lastFrame")
+        defaults.set("\(visible)", forKey: "docky.perfHUD.visibleFrame")
+        defaults.set("\(screen.frame)", forKey: "docky.perfHUD.screenFrame")
+        defaults.set(screenIndex, forKey: "docky.perfHUD.screenIndex")
     }
 }
