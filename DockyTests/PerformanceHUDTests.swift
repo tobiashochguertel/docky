@@ -62,6 +62,22 @@ struct PerformanceHUDTests {
         #expect(pane?.isSlow == false)
     }
 
+    @Test("The Other Apps list is named in plain language")
+    func otherAppsLabel() {
+        let model = PerformanceHUDModel()
+        model.ingest(
+            DockyMeasurement(
+                category: "settings",
+                name: "app icons snapshot 509 apps, 397 others",
+                milliseconds: 0.5,
+                isSlow: false
+            )
+        )
+        let row = model.rows.first { $0.id.hasPrefix("app icons snapshot") }
+        #expect(row?.label == "Other Apps list")
+        #expect(row?.explanation.contains("not in your dock") == true)
+    }
+
     @Test("Prewarm is background work")
     func prewarmIsBackground() {
         let model = PerformanceHUDModel()

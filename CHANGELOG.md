@@ -7,6 +7,17 @@ stays put between releases.
 
 ## [Unreleased]
 
+## [0.13.1-fork.1] - 2026-12-08
+
+Version base: upstream 0.9.8. Fork bump: patch (plain-language timing labels).
+
+### Changed
+
+- The Performance HUD and the reference doc now say **Other Apps list**, **Other Apps refresh** and
+  **Build app list** instead of the internal word "catalog". The docs explain the App Icons sections
+  and how the installed-app list splits into Overrides (apps in your dock) and Other Apps (apps that
+  are not).
+
 ## [0.13.0-fork.1] - 2026-12-08
 
 Version base: upstream 0.9.8. Fork bump: minor (performance HUD and reference docs).

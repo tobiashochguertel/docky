@@ -141,8 +141,8 @@ New MAS work should start from `main`; use `feat/mas-sandbox` only as a referenc
   Run it in a macOS VM (for example Tart) or on a dedicated Mac, or while away from the machine.
   `docky:test-all` runs both suites.
 - Settings prewarm: the controller is built ~3 s after launch and kept after close;
-  `showSettingsWindow` logs policy/controller/order/key/activate steps. Catalog reads use
-  stale-while-revalidate with a persisted standard snapshot at
+  `showSettingsWindow` logs policy/controller/order/key/activate steps. App-list reads use
+  stale-while-revalidate with a persisted standard app list at
   `~/Library/Application Support/Docky/app-catalog-standard.json`; the Settings probe ages the
   cache instead of invalidating it.
 - Performance HUD: Settings → Debug → Performance HUD toggles a floating, non-activating panel fed

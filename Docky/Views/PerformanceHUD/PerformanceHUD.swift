@@ -109,11 +109,11 @@ final class PerformanceHUDModel {
         if name.hasPrefix("app icons build entries") { return "App Icons rows" }
         if name.hasPrefix("app icons theme map") { return "App Icons theme map" }
         if name.hasPrefix("app icons folder entries") { return "App Icons folders" }
-        if name.hasPrefix("app icons snapshot") { return "Other Apps catalog" }
-        if name.hasPrefix("background refresh") { return "Catalog refresh (bg)" }
+        if name.hasPrefix("app icons snapshot") { return "Other Apps list" }
+        if name.hasPrefix("background refresh") { return "Other Apps refresh (bg)" }
         if name.hasPrefix("app icons task total") { return "App Icons task" }
-        if name.hasPrefix("spotlight ") { return "Spotlight candidates" }
-        if name.hasPrefix("normalize ") { return "Normalize catalog" }
+        if name.hasPrefix("spotlight ") { return "Installed apps scan (bg)" }
+        if name.hasPrefix("normalize ") { return "Build app list (bg)" }
         return name
     }
 
@@ -153,24 +153,25 @@ final class PerformanceHUDModel {
                 + "the view body re-evaluated."
         }
         if name.hasPrefix("app icons snapshot") {
-            return "Time to return the Other Apps catalog. With stale-while-revalidate this "
-                + "should be a cache hit (<1 ms); a SLOW value means the pane waited for "
-                + "normalization."
+            return "Time to return the Other Apps list: installed apps that are not in your "
+                + "dock. Internally this is the full installed-app list minus the dock apps. "
+                + "With stale-while-revalidate it should be a cache hit (<1 ms); SLOW means "
+                + "the pane waited."
         }
         if name.hasPrefix("background refresh") {
-            return "Non-blocking catalog refresh after a stale cache hit. It runs after the "
-                + "pane is already visible; this time is not part of the click."
+            return "Refreshes the Other Apps list after a stale read. The list is already "
+                + "visible; this runs in the background and is not part of the click."
         }
         if name.hasPrefix("app icons task total") {
-            return "The whole App Icons data task: rows, theme map, folders, catalog. "
-                + "~20 ms when the catalog is cached."
+            return "The whole App Icons data task: dock rows, theme map, folders and the "
+                + "Other Apps list. ~20 ms when that list is cached."
         }
         if name.hasPrefix("spotlight ") {
-            return "Reads Spotlight metadata for every app bundle (background). "
-                + "This feeds the catalog after a refresh or at launch."
+            return "Reads Spotlight metadata for every installed app bundle (background). "
+                + "This feeds the app list after a refresh or at launch."
         }
         if name.hasPrefix("normalize ") {
-            return "Filters, enriches and dedupes Spotlight candidates into a catalog "
+            return "Filters, enriches and dedupes the scan into the installed-app list "
                 + "(background). Shows how many candidates became how many apps."
         }
         return "Timing reported by DockyLog."
@@ -219,7 +220,7 @@ struct PerformanceHUDView: View {
             Text(
                 "Click → usable = menu action until the window accepts input. "
                     + "Pane = sidebar selection until the view is installed. "
-                    + "Catalog = Other Apps data; the refresh after it is background work."
+                    + "Other Apps = installed apps not in your dock; its refresh is background work."
             )
             .font(.caption)
             .foregroundStyle(.secondary)
