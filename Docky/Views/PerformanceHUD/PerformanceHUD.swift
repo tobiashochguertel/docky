@@ -318,6 +318,7 @@ final class PerformanceHUDController {
 
     private let model = PerformanceHUDModel()
     private var panel: NSPanel?
+    private var hostingController: NSHostingController<PerformanceHUDView>?
 
     private init() {
         DockyLog.measurementSink = { [weak self] measurement in
@@ -392,9 +393,15 @@ final class PerformanceHUDController {
         panel.becomesKeyOnlyIfNeeded = true
         panel.isReleasedWhenClosed = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        panel.contentViewController = NSHostingController(
-            rootView: PerformanceHUDView(model: model)
-        )
+        // Use contentView, not contentViewController: a hosting controller
+        // makes the panel adopt the SwiftUI view's fitting size, which is 0
+        // before layout, collapsing it to a 0x24 title-bar strip.
+        let hosting = NSHostingController(rootView: PerformanceHUDView(model: model))
+        hosting.view.frame = NSRect(x: 0, y: 0, width: 460, height: 560)
+        hosting.view.autoresizingMask = [.width, .height]
+        hostingController = hosting
+        panel.contentView = hosting.view
+        panel.setContentSize(NSSize(width: 460, height: 560))
         return panel
     }
 

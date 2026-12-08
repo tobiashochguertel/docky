@@ -7,6 +7,17 @@ stays put between releases.
 
 ## [Unreleased]
 
+## [0.13.7-fork.1] - 2026-12-08
+
+Version base: upstream 0.9.8. Fork bump: patch (HUD content size, for real).
+
+### Fixed
+
+- 0.13.6 pinned the content size but the hosting **controller** still forced its zero fitting size,
+  so the frame stayed `0×24`. The panel now hosts the SwiftUI view as a plain `contentView` with an
+  explicit 460×560 frame. Verified: `docky.perfHUD.lastFrame = (3364, 1530, 460, 584)` inside
+  `visibleFrame (0, 0, 3840, 2130)`.
+
 ## [0.13.6-fork.1] - 2026-12-08
 
 Version base: upstream 0.9.8. Fork bump: patch (HUD was a 0x24 strip).
