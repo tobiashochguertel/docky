@@ -1,0 +1,136 @@
+version: 1
+name: performance-inspector
+created_at: '2026-12-08T22:11:00+00:00'
+defaults:
+  model: black-forest-labs/flux-3-1-image
+  resolution: 2K
+  quality: high
+  aspect_ratio: 3:2
+turns:
+- turn: 1
+  created_at: '2026-12-08T22:11:00+00:00'
+  prompt: |
+    Create one realistic macOS screenshot of a floating dark translucent window titled "Performance Inspector", landscape 3:2.
+
+    REFERENCE IMAGE 1 is the layout and content authority. Reproduce it faithfully: the same window proportions, traffic lights, left sidebar headed "REPORTS" with exactly four rows (09:17:51 App launch, 09:18:06 Open Settings selected with a blue fill, 09:18:12 App Icons pane, 09:18:20 Appearance pane), the heading "Open Settings", the context line "Context  ·  Docky dock bar → context menu → “Settings…”", the three chips "Started 09:18:06.120", "Total 138 ms", "Complete" with a green dot, the sentence "This report measures: invoking “Settings…” until the window accepts keyboard input and the first pane is installed.", the steps table with columns "#", "STEP", "START", "DURATION", "END", "LANE" and exactly four rows (Menu action / 09:18:06.120 / 0 ms / 09:18:06.120 / FG; Window shown / 09:18:06.120 / 35 ms / 09:18:06.155 / FG; Window ready / 09:18:06.155 / 83 ms / 09:18:06.238 / FG; Pane installed / 09:18:06.238 / 20 ms / 09:18:06.258 / FG), the footer line "Hover a bar for its definition and exact start/end." with the legend "foreground", "background", "Glossary ›". Keep the dark glass material, rounded corners, SF Pro typography and the soft blurred desktop behind the window. Every character of text must be identical and crisply legible.
+
+    REFERENCE IMAGE 2 is the visualization authority. Replace the four stacked row bars with its creative timing graph: one continuous horizontal waterfall/Gantt plot spanning the full content width from 09:18:06.120 to 09:18:06.258, drawn as four adjacent connected segments in graded shades from steel blue to violet, each segment labelled directly above it with its step name and duration ("Menu action 0 ms", "Window shown 35 ms", "Window ready 83 ms", "Pane installed 20 ms"). Add a thin millisecond axis under the plot with tick labels 0, 25, 50, 75, 100, 125 ms, faint vertical grid lines through the plot, and a slim vertical white time cursor at 83 ms. Below the graph, keep a separate grey lane labelled "Prewarm  317 ms" with the caption "Cause: App launch · 09:18:03.4". Align the graph and the grey lane to the same left and right edges as the table, and keep the table below them.
+
+    Style: realistic, high-DPI, precise spacing, subtle inner shadows, restrained colour. Do not add any other text, labels, arrows, annotations, callouts, logos, people, watermarks or decorative elements. No lorem ipsum. No font names rendered anywhere.
+  history: false
+  parent_turn: null
+  references:
+  - ../../assets/performance-inspector-mockup.png
+  - ../../assets/performance-inspector-ai-concept.png
+  resolved_references:
+  - ../../assets/performance-inspector-mockup.png
+  - ../../assets/performance-inspector-ai-concept.png
+  params:
+    model: black-forest-labs/flux-3-1-image
+    resolution: 2K
+    aspect_ratio: 3:2
+    quality: high
+    response_format: url
+    stream: false
+  result:
+    images:
+    - path: turn-1.jpg
+      media_type: image/jpeg
+      width: 2449
+      height: 1632
+      bytes: 669696
+    urls: []
+    usage:
+      total_tokens: 4815
+      cost: 0.03
+    cost_usd: 0.03
+    expires_at: null
+  note: 'first hybrid: mockup layout + concept waterfall'
+- turn: 2
+  created_at: '2026-12-08T22:11:37+00:00'
+  prompt: |
+    Create one realistic macOS screenshot of a floating dark translucent window titled "Performance Inspector", landscape 3:2.
+
+    REFERENCE IMAGE 1 is the layout and content authority. Reproduce it faithfully: the same window proportions, traffic lights, left sidebar headed "REPORTS" with exactly four rows (09:17:51 App launch, 09:18:06 Open Settings selected with a blue fill, 09:18:12 App Icons pane, 09:18:20 Appearance pane), the heading "Open Settings", the context line "Context  ·  Docky dock bar → context menu → “Settings…”", the three chips "Started 09:18:06.120", "Total 138 ms", "Complete" with a green dot, the sentence "This report measures: invoking “Settings…” until the window accepts keyboard input and the first pane is installed.", the steps table with columns "#", "STEP", "START", "DURATION", "END", "LANE" and exactly four rows (Menu action / 09:18:06.120 / 0 ms / 09:18:06.120 / FG; Window shown / 09:18:06.120 / 35 ms / 09:18:06.155 / FG; Window ready / 09:18:06.155 / 83 ms / 09:18:06.238 / FG; Pane installed / 09:18:06.238 / 20 ms / 09:18:06.258 / FG), the footer line "Hover a bar for its definition and exact start/end." with the legend "foreground", "background", "Glossary ›". Keep the dark glass material, rounded corners, SF Pro typography and the soft blurred desktop behind the window. Every character of text must be identical and crisply legible.
+
+    REFERENCE IMAGE 2 is the visualization authority. Draw its creative timing graph as ONE continuous 138-millisecond-wide bar spanning the full content width, divided into four connected segments with NO gaps and thin 1-pixel separators. The segment widths must be exactly proportional to duration and laid out cumulatively from the same left edge:
+    - "Menu action 0 ms": a 2-pixel sliver at 0 ms, steel blue.
+    - "Window shown 35 ms": from 0 ms to 35 ms, azure blue.
+    - "Window ready 83 ms": from 35 ms to 118 ms, indigo blue, the widest segment.
+    - "Pane installed 20 ms": from 118 ms to 138 ms, violet.
+    Put each step name and duration directly above its own segment. Under the bar draw a millisecond axis with tick labels 0, 25, 50, 75, 100, 125 and a final tick at 138 ms, with faint vertical grid lines. Place one slim vertical white time cursor exactly at 118 ms, where "Window ready" ends and "Pane installed" begins. Below the graph keep a separate full-width grey lane labelled "Prewarm  317 ms" with the caption "Cause: App launch · 09:18:03.4". Align the graph and grey lane to the same left and right edges as the table, and keep the table below them.
+
+    Style: realistic, high-DPI, precise spacing, subtle inner shadows, restrained colour. Do not add any other text, labels, arrows, annotations, callouts, logos, people, watermarks or decorative elements. No lorem ipsum. No font names rendered anywhere.
+  history: false
+  parent_turn: 1
+  references:
+  - ../../assets/performance-inspector-mockup.png
+  - ../../assets/performance-inspector-ai-concept.png
+  resolved_references:
+  - ../../assets/performance-inspector-mockup.png
+  - ../../assets/performance-inspector-ai-concept.png
+  params:
+    model: black-forest-labs/flux-3-1-image
+    resolution: 2K
+    aspect_ratio: 3:2
+    quality: high
+    response_format: url
+    stream: false
+  result:
+    images:
+    - path: turn-2.jpg
+      media_type: image/jpeg
+      width: 2449
+      height: 1632
+      bytes: 681984
+    urls: []
+    usage:
+      total_tokens: 4883
+      cost: 0.03
+    cost_usd: 0.03
+    expires_at: null
+  note: 'forced a 0-138 ms axis and proportional intent'
+- turn: 3
+  created_at: '2026-12-08T22:17:19+00:00'
+  prompt: |
+    Create one realistic macOS screenshot of a floating dark translucent window titled "Performance Inspector", landscape 3:2.
+
+    REFERENCE IMAGE 1 is the layout and content authority. Reproduce it faithfully: the same window proportions, traffic lights, left sidebar headed "REPORTS" with exactly four rows (09:17:51 App launch, 09:18:06 Open Settings selected with a blue fill, 09:18:12 App Icons pane, 09:18:20 Appearance pane), the heading "Open Settings", the context line "Context  ·  Docky dock bar → context menu → “Settings…”", the three chips "Started 09:18:06.120", "Total 138 ms", "Complete" with a green dot, the sentence "This report measures: invoking “Settings…” until the window accepts keyboard input and the first pane is installed.", the steps table with columns "#", "STEP", "START", "DURATION", "END", "LANE" and exactly four rows (Menu action / 09:18:06.120 / 0 ms / 09:18:06.120 / FG; Window shown / 09:18:06.120 / 35 ms / 09:18:06.155 / FG; Window ready / 09:18:06.155 / 83 ms / 09:18:06.238 / FG; Pane installed / 09:18:06.238 / 20 ms / 09:18:06.258 / FG), the footer line "Hover a bar for its definition and exact start/end." with the legend "foreground", "background", "Glossary ›". Keep the dark glass material, rounded corners, SF Pro typography and the soft blurred desktop behind the window. Every character of text must be identical and crisply legible.
+
+    REFERENCE IMAGE 2 is the visualization authority. Draw its timing graph as ONE single continuous rectangle with square corners and no rounded ends, 138 milliseconds wide, spanning the full content width. It must NOT look like four separate pills: the four segments touch edge to edge, separated only by 1-pixel vertical lines. Place the boundaries at exactly these fractions of the bar width, measured from its left edge:
+    - 0%: a 3-pixel vertical marker for "Menu action 0 ms" with no block and no measurable width.
+    - 25%: end of "Window shown 35 ms", azure blue (from 0% to 25%).
+    - 85%: end of "Window ready 83 ms", indigo blue (from 25% to 85%), visibly the widest segment.
+    - 100%: end of "Pane installed 20 ms", violet (from 85% to 100%).
+    Put each step name and duration directly above its own segment, left-aligned to the segment start. Under the bar draw a millisecond axis with tick labels 0, 25, 50, 75, 100, 125 and a final tick at 138 ms, plus faint vertical grid lines. Place one slim vertical white cursor at exactly 85% of the bar width, where "Window ready" ends and "Pane installed" begins. Below the graph keep a separate full-width grey lane labelled "Prewarm  317 ms" with the caption "Cause: App launch · 09:18:03.4". Align the graph and grey lane to the same left and right edges as the table, and keep the table below them.
+
+    Style: realistic, high-DPI, precise spacing, subtle inner shadows, restrained colour. Do not add any other text, labels, arrows, annotations, callouts, logos, people, watermarks or decorative elements. No lorem ipsum. No font names rendered anywhere.
+  history: false
+  parent_turn: 2
+  references:
+  - ../../assets/performance-inspector-mockup.png
+  - ../../assets/performance-inspector-ai-concept.png
+  resolved_references:
+  - ../../assets/performance-inspector-mockup.png
+  - ../../assets/performance-inspector-ai-concept.png
+  params:
+    model: black-forest-labs/flux-3-1-image
+    resolution: 2K
+    aspect_ratio: 3:2
+    quality: high
+    response_format: url
+    stream: false
+  result:
+    images:
+    - path: turn-3.jpg
+      media_type: image/jpeg
+      width: 2449
+      height: 1632
+      bytes: 654336
+    urls: []
+    usage:
+      total_tokens: 4930
+      cost: 0.03
+    cost_usd: 0.03
+    expires_at: null
+  note: 'percentage boundaries; pills returned and Window ready duplicated'

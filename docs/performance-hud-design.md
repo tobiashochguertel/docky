@@ -2,7 +2,7 @@
 
 Status: **proposal**. No application code has been changed for this design.
 
-Two images are included:
+The design is illustrated with three images:
 
 ![AI-generated concept of the proposed Performance Inspector](assets/performance-inspector-ai-concept.png)
 
@@ -13,6 +13,25 @@ illustrative.*
 ![Precise rendered mockup of the proposed Performance Inspector window](assets/performance-inspector-mockup.png)
 
 *Pixel-accurate HTML/CSS render of the proposed layout. This is the reference for the text and spacing.*
+
+![Hybrid concept: mockup layout and text with the continuous timing graph](design/performance-inspector/turn-1.jpg)
+
+*Turn 1 of the design session: both images above were sent back as references, so the mockup supplies
+the text and layout and the concept supplies the waterfall. The graph survives; the segment widths do
+not, which is why the graph is rebuilt in HTML/CSS before it is specified. Prompt, references,
+parameters and cost are recorded in
+[design/performance-inspector/session.yaml](design/performance-inspector/session.yaml).*
+
+## Creative exploration workflow
+
+1. Explore with the image model: `openrouter-image generate ... --session <file>`, optionally
+   `--reference @1` to continue from an earlier turn.
+2. Review the turn. The session YAML records its prompt, references, parameters, output and cost.
+3. Port the accepted idea into the HTML/CSS wireframe, where widths, labels and spacing are exact.
+4. Feed the rendered wireframe back as a reference for the next creative turn.
+
+The Image API is stateless: continuity comes from re-sending earlier outputs as `input_references`
+and from the short history recap in the prompt (`--history`), not from server-side conversation state.
 
 ## 1. What is wrong with the current HUD
 
