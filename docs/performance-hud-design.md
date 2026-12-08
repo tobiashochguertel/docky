@@ -6,8 +6,9 @@ Two images are included:
 
 ![AI-generated concept of the proposed Performance Inspector](assets/performance-inspector-ai-concept.png)
 
-*AI concept generated with `google/gemini-3.1-flash-lite-image` through OpenRouter's image API.
-It is illustrative: some labels and table rows differ from the specification below.*
+*AI concept generated with `black-forest-labs/flux-3-1-image` through the OpenRouter MCP at 2K.
+The labels and table values match this specification; the window chrome and timeline composition are
+illustrative.*
 
 ![Precise rendered mockup of the proposed Performance Inspector window](assets/performance-inspector-mockup.png)
 
