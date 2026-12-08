@@ -1,7 +1,7 @@
 # Settings performance — what the measurements mean
 
 This page explains the numbers Docky records around opening Settings, switching panes, and
-loading the App Icons app list. It is the reference for the log lines, the probe report, and the
+loading the App Icons catalog. It is the reference for the log lines, the probe report, and the
 Performance HUD.
 
 ![Timeline of the Settings open path](assets/settings-open-timeline.svg)
@@ -18,7 +18,7 @@ Opening Settings produces two different waits, measured separately:
 App Icons adds a data phase: the "Other Apps" list. It is measured separately because it can
 block the list even when the pane itself appears instantly.
 
-## What “Other Apps” means (and what “catalog” meant)
+## What “Other Apps” and “catalog” mean
 
 The App Icons pane is split into sections:
 
@@ -45,18 +45,17 @@ is cached and persisted so the pane does not rescan.
 So:
 
 - **Other Apps** is what you see in the pane: installed apps not in your dock.
-- **Catalog** is the precise name for the full installed-app list. It stays in code, logs and this
-  glossary; the HUD says “Other Apps list” when it means the pane-specific view of it.
+- **Catalog** is the precise name for the full installed-app list. It stays in code, logs and
+  the HUD labels; this glossary defines it.
 
 ## Glossary
 
 | Term | Meaning |
 | --- | --- |
 | **Catalog** | The full, normalized, deduplicated list of installed apps discovered through Spotlight (`AppDiscoveryService`, `AppCatalogSnapshot`). Persisted at `~/Library/Application Support/Docky/app-catalog-standard.json`. The pane does not display it directly; it splits it into Overrides and Other Apps. |
-| **App list** | Plain-language name for the catalog in the HUD and in the prose above. Same thing. |
 | **Other Apps** | The App Icons section showing installed apps that are **not** in your dock. Equals the catalog minus the apps shown under Overrides. |
 | **Overrides** | The App Icons section for apps that are in your dock (plus saved app identifiers), where a custom icon can be assigned. |
-| **Snapshot** | A catalog value computed for one policy (which roots and which properties were requested). `app icons snapshot` is the time to return the Other Apps list from cache or normalization. |
+| **Snapshot** | A catalog value computed for one policy (which roots and which properties were requested). `app icons snapshot` is the time to return the Other Apps catalog from cache or normalization. |
 | **Normalize** | Filtering, enriching and deduplicating Spotlight candidates into a catalog. The log shows `normalize 666 -> 509 apps`. |
 | **Spotlight scan** | Reading metadata for installed app bundles. Feeds the catalog at launch and on refresh. |
 | **Prewarm** | Building the Settings window controller about 3 s after launch so the first click does not pay for it. |
@@ -87,11 +86,11 @@ All durations are milliseconds. `SLOW` means at or above the 50 ms threshold in 
 | `app icons build entries` | Overrides rows from dock apps + overrides | 15–25 | ~140 rows. |
 | `app icons theme map` | Active theme's per-app icon URLs | ~0 | Resolved once, not per row. |
 | `app icons folder entries` | Folder rows in the pane | ~0 | Repeated lines mean the body re-evaluated. |
-| `app icons snapshot` | Time to return the Other Apps list (installed apps not in your dock) | 0.5 (cache) | With stale-while-revalidate this is a cache hit; `SLOW` means the pane waited. |
-| `app icons task total` | The whole App Icons data task | ~20 warm | Dock rows + theme map + folders + Other Apps list. |
+| `app icons snapshot` | Time to return the Other Apps catalog (installed apps not in your dock) | 0.5 (cache) | With stale-while-revalidate this is a cache hit; `SLOW` means the pane waited. |
+| `app icons task total` | The whole App Icons data task | ~20 warm | Dock rows + theme map + folders + Other Apps catalog. |
 | `background refresh` | Catalog refresh after a stale read | 3–5 s | Background; the list is already visible. |
-| `spotlight N candidates` | Reading Spotlight metadata | 2–4 s | Background; feeds the installed-app list. |
-| `normalize N -> M apps` | Filtering/deduping candidates into the installed-app list | 0.7–1.8 s | Background; shows candidates → apps. |
+| `spotlight N candidates` | Reading Spotlight metadata | 2–4 s | Background; feeds the catalog. |
+| `normalize N -> M apps` | Filtering/deduping candidates into the catalog | 0.7–1.8 s | Background; shows candidates → apps. |
 
 ### Why "SLOW" can be harmless
 
@@ -123,7 +122,7 @@ mise run docky:settings-probe
 ```
 
 The probe launches the signed Debug app through LaunchServices (like a real launch), opens
-Settings, switches through every pane, ages the app-list cache to simulate an idle read, and writes
+Settings, switches through every pane, ages the catalog cache to simulate an idle read, and writes
 a report to `~/Library/Logs/Docky/settings-perf-report.md`. It restores logging and relaunches the
 installed app.
 
@@ -135,11 +134,11 @@ Environment hooks used by the probe (DEBUG only):
 
 ## Baseline (2026-12-08, macOS 27.2)
 
-| Measurement | Before prewarm + app-list cache | After |
+| Measurement | Before prewarm + catalog cache | After |
 | --- | --- | --- |
 | Settings synchronous show | 392–606 ms | **4–45 ms** |
 | Click → usable | ~0.4–0.7 s | **83–218 ms** |
-| Other Apps list (idle) | 2.6–3.0 s blocking | **0.5 ms cache hit** |
+| Other Apps catalog (idle) | 2.6–3.0 s blocking | **0.5 ms cache hit** |
 | Catalog refresh | blocking | **3–5 s background** |
 | Pane switch | 15–129 ms | 15–120 ms (unchanged) |
 
@@ -148,8 +147,8 @@ Environment hooks used by the probe (DEBUG only):
 - **`window became key` is the headline.** It includes macOS activation; the probe measures it
   after a LaunchServices launch, which is why the probe replaced the earlier direct-binary launch.
 - **`pane appears` excludes data loading.** A 20 ms pane with a 2 s spinner is a fast pane with a
-  slow app list.
-- **A cache hit is not a refresh.** `app icons snapshot` in 0.5 ms means the Other Apps list was served from
+  slow catalog.
+- **A cache hit is not a refresh.** `app icons snapshot` in 0.5 ms means the catalog was served from
   memory; `background refresh` milliseconds later is the new data arriving.
-- **First-ever launch has no persisted app list.** The first run waits for the initial build; after
-  that the list is loaded from `~/Library/Application Support/Docky/app-catalog-standard.json`.
+- **First-ever launch has no persisted catalog.** The first run waits for the initial build; after
+  that the catalog is loaded from `~/Library/Application Support/Docky/app-catalog-standard.json`.

@@ -7,6 +7,19 @@ stays put between releases.
 
 ## [Unreleased]
 
+## [0.13.2-fork.1] - 2026-12-08
+
+Version base: upstream 0.9.8. Fork bump: patch (restore catalog terminology).
+
+### Changed
+
+- Restored the precise terms in the Performance HUD: **Other Apps catalog**, **Catalog refresh
+  (bg)**, **Normalize catalog** and **Spotlight candidates**. The header now states the definition
+  in one line: “Catalog = all installed apps; Other Apps = the catalog minus your dock.”
+- The glossary in `docs/settings-performance.md` is the single place that defines Catalog,
+  Overrides, Other Apps, Snapshot, Normalize, Spotlight scan, Prewarm, Stale-while-revalidate,
+  SLOW, click path, background work and HUD. The screenshot and timeline use the same terms.
+
 ## [0.13.1-fork.1] - 2026-12-08
 
 Version base: upstream 0.9.8. Fork bump: patch (plain-language timing labels).

@@ -62,7 +62,7 @@ struct PerformanceHUDTests {
         #expect(pane?.isSlow == false)
     }
 
-    @Test("The Other Apps list is named in plain language")
+    @Test("The Other Apps catalog keeps the precise term")
     func otherAppsLabel() {
         let model = PerformanceHUDModel()
         model.ingest(
@@ -74,8 +74,8 @@ struct PerformanceHUDTests {
             )
         )
         let row = model.rows.first { $0.id.hasPrefix("app icons snapshot") }
-        #expect(row?.label == "Other Apps list")
-        #expect(row?.explanation.contains("not in your dock") == true)
+        #expect(row?.label == "Other Apps catalog")
+        #expect(row?.explanation.contains("full catalog minus") == true)
     }
 
     @Test("Prewarm is background work")
