@@ -24,14 +24,10 @@ parameters and cost are recorded in
 
 ## Creative exploration workflow
 
-1. Explore with the image model: `openrouter-image generate ... --session <file>`, optionally
-   `--reference @1` to continue from an earlier turn.
-2. Review the turn. The session YAML records its prompt, references, parameters, output and cost.
-3. Port the accepted idea into the HTML/CSS wireframe, where widths, labels and spacing are exact.
-4. Feed the rendered wireframe back as a reference for the next creative turn.
-
-The Image API is stateless: continuity comes from re-sending earlier outputs as `input_references`
-and from the short history recap in the prompt (`--history`), not from server-side conversation state.
+The process is documented in [design/README.md](design/README.md): explore one open question per
+session with the image model, record each turn's verdict in `session.yaml`, port the accepted idea to
+HTML/CSS where the geometry is exact, and feed the rendered wireframe back as a reference. The Image
+API is stateless; continuity comes from `--reference @N` plus the short recap, not server memory.
 
 ## 1. What is wrong with the current HUD
 

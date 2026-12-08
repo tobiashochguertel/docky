@@ -39,6 +39,21 @@ The board columns are `backlog`, `next`, `in-progress`, `review`, and `done`.
 4. Keep todo statuses synchronized with column placement; use `project-todos-cli kanban sync` if they drift.
 5. Run `project-todos-cli kanban validate` before committing tracker or board changes.
 
+## UI Design Process (image model → HTML/CSS)
+
+New UI is explored with an image model and specified in HTML/CSS. The image model is fast at
+composition and visual language but unreliable for exact text, timing and widths; the wireframe is
+the normative artifact.
+
+1. Explore one open question per session with `openrouter-image`, recording every turn in
+   `docs/design/<feature>/session.yaml`.
+2. Port the accepted idea to a committed HTML/CSS wireframe and render the PNG from it.
+3. Update the design doc with the decision and rejected alternatives.
+4. Do not write app code before the design is approved; implement from the wireframe, never from the
+   generated image.
+
+Full process, prompt contract and checklist: [docs/design/README.md](docs/design/README.md).
+
 ## Upstream Sync Policy
 
 Upstream (`josejuanqm/docky`) is integrated into `main` **only with a real git merge**:
