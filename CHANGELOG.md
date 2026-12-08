@@ -7,6 +7,18 @@ stays put between releases.
 
 ## [Unreleased]
 
+## [0.13.6-fork.1] - 2026-12-08
+
+Version base: upstream 0.9.8. Fork bump: patch (HUD was a 0x24 strip).
+
+### Fixed
+
+- Assigning `contentViewController` made the Performance HUD adopt the SwiftUI view's fitting size,
+  which is zero before layout. The panel collapsed to a 0×24 strip at the screen edge (recorded as
+  `docky.perfHUD.lastFrame = (3824, 2090, 0, 24)`) and could not be seen or captured. The content
+  size (460×560) is now pinned after assigning the controller, and positioning refuses a zero-size
+  frame.
+
 ## [0.13.5-fork.1] - 2026-12-08
 
 Version base: upstream 0.9.8. Fork bump: patch (HUD placement diagnostics).

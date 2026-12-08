@@ -408,7 +408,10 @@ final class PerformanceHUDController {
         guard let screen else { return }
 
         let visible = screen.visibleFrame
-        let size = panel.frame.size
+        var size = panel.frame.size
+        if size.width < 100 || size.height < 100 {
+            size = NSSize(width: 460, height: 560)
+        }
         let margin: CGFloat = 16
 
         // Top-right, clamped so the whole panel is always inside the visible
