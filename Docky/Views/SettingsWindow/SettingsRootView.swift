@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-private enum SettingsPane: String, CaseIterable, Identifiable {
+enum SettingsPane: String, CaseIterable, Identifiable {
     case profiles
     case appearanceGeneral
     case appearanceIndicators
@@ -277,7 +277,7 @@ struct SettingsRootView: View {
         #endif
 
         NavigationSplitView {
-            List(selection: $selection) {
+            List(selection: selectionBinding) {
                 ForEach(settingsSections) { section in
                     if let title = section.title {
                         Section(title) {
@@ -321,7 +321,6 @@ struct SettingsRootView: View {
         }
         .onChange(of: navigator.pendingPaneID) { _ in consumePendingPane() }
         .onChange(of: selection) { newPane in
-            SettingsTrace.paneRequested(newPane.rawValue)
             recordHistory(newPane)
         }
     }
@@ -329,10 +328,24 @@ struct SettingsRootView: View {
     private var canGoBack: Bool { historyIndex > 0 }
     private var canGoForward: Bool { historyIndex < history.count - 1 }
 
+    /// Records the pane request before the selection changes: SwiftUI updates
+    /// the detail view before `onChange` runs, so logging there measured the
+    /// appearance as if it had happened before the request.
+    private var selectionBinding: Binding<SettingsPane> {
+        Binding(
+            get: { selection },
+            set: { pane in
+                SettingsTrace.paneRequested(pane.rawValue)
+                selection = pane
+            }
+        )
+    }
+
     private func goBack() {
         guard canGoBack else { return }
         isNavigatingHistory = true
         historyIndex -= 1
+        SettingsTrace.paneRequested(history[historyIndex].rawValue)
         selection = history[historyIndex]
     }
 
@@ -340,6 +353,7 @@ struct SettingsRootView: View {
         guard canGoForward else { return }
         isNavigatingHistory = true
         historyIndex += 1
+        SettingsTrace.paneRequested(history[historyIndex].rawValue)
         selection = history[historyIndex]
     }
 
@@ -360,6 +374,7 @@ struct SettingsRootView: View {
     private func consumePendingPane() {
         guard let id = navigator.pendingPaneID,
               let pane = SettingsPane(rawValue: id) else { return }
+        SettingsTrace.paneRequested(pane.rawValue)
         selection = pane
         navigator.pendingPaneID = nil
     }

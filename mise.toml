@@ -94,6 +94,10 @@ run = "uv run --script scripts/docky.py test --only-ui"
 description = "Build Docky and run unit, integration and UI tests"
 run = "uv run --script scripts/docky.py test --ui"
 
+[tasks."docky:settings-probe"]
+description = "Open every Settings pane automatically and write ~/Library/Logs/Docky/settings-perf-report.md"
+run = "uv run --script scripts/docky.py settings-probe"
+
 [tasks."docky:logs"]
 description = "Show the last 50 lines of the debug log"
 run = "uv run --script scripts/docky.py logs --tail 50"

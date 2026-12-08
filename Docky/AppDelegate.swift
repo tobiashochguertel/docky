@@ -83,6 +83,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         AppDiscoveryService.shared.start()
 
         #if DEBUG
+        if ProcessInfo.processInfo.environment["DOCKY_SETTINGS_PROBE"] == "1" {
+            startSettingsProbe()
+        }
+
         let requestedPane = ProcessInfo.processInfo.environment["DOCKY_UI_TEST_SETTINGS_PANE"]
         DockyLog.write(.debug, "settings", "test hook env=\(requestedPane ?? "-")")
         if let pane = requestedPane, !pane.isEmpty {
@@ -381,6 +385,46 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         return true
     }
 
+    /// Debug-only automation for `mise run docky:settings-probe`: opens every
+    /// Settings pane in order, leaves App Icons enough time to finish its
+    /// Spotlight snapshot, logs `probe complete`, then quits. The probe script
+    /// parses the resulting DockyLog events into a timing report.
+    #if DEBUG
+    private func startSettingsProbe() {
+        DockyLog.write(.info, "settings", "probe start")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+            self?.showSettingsWindow(nil)
+            // The window opens on .profiles; start with the next pane so every
+            // measured switch is a real selection change.
+            self?.advanceSettingsProbe(index: 1)
+        }
+    }
+
+    private func advanceSettingsProbe(index: Int) {
+        let panes = SettingsPane.allCases
+        guard index < panes.count else {
+            DockyLog.write(.info, "settings", "probe complete")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                NSApp.terminate(nil)
+            }
+            return
+        }
+
+        let pane = panes[index]
+        if pane == .appIcons {
+            // Force the catalog path the user hits after the cache TTL: the
+            // launch prefetch otherwise makes this a cache hit.
+            AppDiscoveryService.shared.invalidate()
+        }
+        SettingsNavigator.shared.requestPane(id: pane.rawValue)
+        // App Icons waits for the catalog; the other panes only need a frame.
+        let delay: TimeInterval = pane == .appIcons ? 8.0 : 0.6
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+            self?.advanceSettingsProbe(index: index + 1)
+        }
+    }
+    #endif
+
     @objc func showSettingsWindow(_ sender: Any?) {
         let startedAt = ContinuousClock.now
         SettingsTrace.windowRequested()
@@ -405,6 +449,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             startedAt.duration(to: .now)
         )
     }
+
 
     @objc func checkForUpdates(_ sender: Any?) {
         AppUpdateService.shared.checkForUpdates()

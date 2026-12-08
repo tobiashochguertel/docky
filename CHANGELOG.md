@@ -7,6 +7,23 @@ stays put between releases.
 
 ## [Unreleased]
 
+## [0.12.4-fork.1] - 2026-12-08
+
+Version base: upstream 0.9.8. Fork bump: patch (Settings timing probe).
+
+### Added
+
+- `mise run docky:settings-probe` launches the signed Debug build, opens every Settings pane in
+  order (including a forced cold App Icons catalog), and writes
+  `~/Library/Logs/Docky/settings-perf-report.md` with window, pane and App Icons timings. It
+  restores logging and relaunches the installed app afterwards.
+
+### Fixed
+
+- Pane requests are recorded before the selection changes. SwiftUI updates the detail view first,
+  so logging the request in `onChange` made the appearance look as if it preceded the click and
+  the measured duration was lost.
+
 ## [0.12.3-fork.1] - 2026-12-07
 
 Version base: upstream 0.9.8. Fork bump: patch (Settings instrumentation fix).

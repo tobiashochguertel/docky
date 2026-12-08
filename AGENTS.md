@@ -145,6 +145,10 @@ New MAS work should start from `main`; use `feat/mas-sandbox` only as a referenc
   does not re-fire on a pane change); `AppIconsSettingsView` times entry build,
   theme map, folder entries and the Spotlight snapshot. Category is `settings`; slow steps are
   promoted to info like every other `DockyLog.timing` call.
+- Settings timing probe: `mise run docky:settings-probe` launches the signed Debug build, opens
+  every pane automatically and writes `~/Library/Logs/Docky/settings-perf-report.md` (the window
+  appears for ~25 s). It forces a cold App Icons catalog so the report includes the slow path,
+  then restores logging and relaunches the installed app.
 - Performance work: `mise run docky:perf-on` enables the debug file and sets the log level to
   `debug`; `mise run docky:perf-off` restores the build default. Measurements over 50 ms are
   logged as `SLOW` at info even in a Release build with the level off, so

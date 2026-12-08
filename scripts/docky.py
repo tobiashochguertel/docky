@@ -348,7 +348,7 @@ def test(
         "--only-ui",
         help="Run only the UI automation suite.",
     ),
-) -> None:
+    ) -> None:
     """Build Docky and run the test suites in the app host.
 
     Unit and integration tests run by default. The UI suite is opt-in
@@ -885,6 +885,143 @@ def deploy(
                 "Core TCC grants (Accessibility, Screen Recording, Input Monitoring) still apply."
             )
 
+    launch_and_confirm()
+
+
+def build_settings_report(log_text: str) -> str:
+    """Turn the probe's `settings` log lines into a Markdown report."""
+    events: list[str] = []
+    for line in log_text.splitlines():
+        marker = "[settings] "
+        if marker in line:
+            events.append(line.split(marker, 1)[1])
+
+    def last(prefix: str) -> str | None:
+        return next((message for message in reversed(events) if prefix in message), None)
+
+    requested: list[str] = []
+    appeared: dict[str, float] = {}
+    for message in events:
+        requested_match = re.match(r"pane requested (\S+)", message)
+        if requested_match and requested_match.group(1) not in requested:
+            requested.append(requested_match.group(1))
+
+        appeared_match = re.match(r"(?:SLOW )?pane (\S+) appeared ([\d.]+) ms", message)
+        if appeared_match:
+            appeared[appeared_match.group(1)] = float(appeared_match.group(2))
+
+    lines = [
+        "# Settings timing probe",
+        "",
+        f"- Generated: {time.strftime('%Y-%m-%d %H:%M:%S')}",
+        f"- First window shown: {next((m for m in events if 'window shown created=true' in m), 'not captured')}",
+        f"- Window became key: {last('window became key') or 'not captured'}",
+        "",
+        "| Pane | Appear |",
+        "| --- | --- |",
+    ]
+    if any("pane profiles appeared" in message for message in events) and "profiles" not in requested:
+        lines.append("| profiles | initial (window open) |")
+
+    for pane in requested:
+        milliseconds = appeared.get(pane)
+        if milliseconds is None:
+            lines.append(f"| {pane} | not captured |")
+        else:
+            flag = " (SLOW)" if milliseconds >= 50 else ""
+            lines.append(f"| {pane} | {milliseconds:.2f} ms{flag} |")
+
+    lines += [
+        "",
+        "## App Icons data",
+        "",
+        f"- Entries: {last('app icons build entries') or 'not captured'}",
+        f"- Theme map: {last('app icons theme map') or 'not captured'}",
+        f"- Folder entries: {last('app icons folder entries') or 'not captured'}",
+        f"- Snapshot: {last('app icons snapshot') or 'not captured'}",
+        f"- Task total: {last('app icons task total') or 'not captured'}",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+@app.command()
+def settings_probe(
+    timeout: int = typer.Option(120, help="Seconds to wait for the probe to finish."),
+    keep_logging: bool = typer.Option(
+        False,
+        help="Leave debug logging enabled after the probe.",
+    ),
+) -> None:
+    """Run the DEBUG Settings probe and write a pane timing report.
+
+    The probe opens Settings, switches through every pane (giving App Icons
+    time to finish its catalog load), then quits. Its DockyLog events are
+    parsed into ~/Library/Logs/Docky/settings-perf-report.md.
+    """
+    build(config="Debug", identity=DEFAULT_IDENTITY, clean=False)
+
+    run(["defaults", "write", BUNDLE_ID, "docky.debugLoggingEnabled", "-bool", "YES"])
+    run(["defaults", "write", BUNDLE_ID, "docky.logLevel", "-string", "debug"])
+
+    app = built_app("Debug")
+    run(["defaults", "write", BUNDLE_ID, "docky.applicationInstallPromptDeferredPath", str(app)])
+
+    log = debug_log_file()
+    log.parent.mkdir(parents=True, exist_ok=True)
+    log.write_text("")
+
+    quit_docky()
+    kill_strays()
+
+    environment = os.environ.copy()
+    environment["DOCKY_SETTINGS_PROBE"] = "1"
+    stdout_path = BUILD_DIR / "settings-probe.stdout.log"
+    stderr_path = BUILD_DIR / "settings-probe.stderr.log"
+    with stdout_path.open("w") as stdout, stderr_path.open("w") as stderr:
+        process = subprocess.Popen(
+            [str(app / "Contents/MacOS/Docky")],
+            env=environment,
+            stdout=stdout,
+            stderr=stderr,
+        )
+
+    deadline = time.monotonic() + timeout
+    completed = False
+    while time.monotonic() < deadline:
+        if "probe complete" in log.read_text(errors="ignore"):
+            completed = True
+            break
+        if process.poll() is not None:
+            break
+        time.sleep(0.5)
+
+    if process.poll() is None:
+        process.terminate()
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+
+    if not completed:
+        logger.warning(
+            "Probe did not report completion within {}s; the report may be partial. "
+            "See {}",
+            timeout,
+            stderr_path,
+        )
+
+    report_path = log.parent / "settings-perf-report.md"
+    report_path.write_text(build_settings_report(log.read_text(errors="ignore")))
+    logger.info("Settings timing report: {}", report_path)
+
+    subprocess.run(
+        ["defaults", "delete", BUNDLE_ID, "docky.applicationInstallPromptDeferredPath"],
+        text=True, capture_output=True, check=False,
+    )
+    if not keep_logging:
+        run(["defaults", "write", BUNDLE_ID, "docky.debugLoggingEnabled", "-bool", "NO"])
+        run(["defaults", "write", BUNDLE_ID, "docky.logLevel", "-string", "off"])
     launch_and_confirm()
 
 
