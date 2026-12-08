@@ -222,7 +222,13 @@ enum SettingsTrace {
         DockyLog.write(.debug, "settings", "window requested")
     }
 
+    /// True while the controller is built in the background by the prewarm.
+    /// The prewarm already reports the whole cost, so the controller's own
+    /// timing is suppressed to avoid a second, misleading SLOW row.
+    static var isPrewarmingWindow = false
+
     static func windowControllerCreated(duration: Duration) {
+        guard !isPrewarmingWindow else { return }
         DockyLog.timing("settings", "window controller created", duration)
     }
 

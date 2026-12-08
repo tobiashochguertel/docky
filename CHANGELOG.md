@@ -7,6 +7,17 @@ stays put between releases.
 
 ## [Unreleased]
 
+## [0.13.8-fork.1] - 2026-12-08
+
+Version base: upstream 0.9.8. Fork bump: patch (duplicate prewarm row).
+
+### Fixed
+
+- The prewarm logged both `window prewarmed` and the controller's own
+  `window controller created 309 ms`, showing the same background cost twice and the second one in
+  red. `SettingsTrace` now suppresses the controller timing while prewarming, so the HUD shows a
+  single grey `Settings prewarm` row.
+
 ## [0.13.7-fork.1] - 2026-12-08
 
 Version base: upstream 0.9.8. Fork bump: patch (HUD content size, for real).

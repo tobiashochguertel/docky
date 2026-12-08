@@ -447,6 +447,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private func prewarmSettingsWindow() {
         guard settingsWindowController == nil else { return }
         let startedAt = ContinuousClock.now
+        SettingsTrace.isPrewarmingWindow = true
+        defer { SettingsTrace.isPrewarmingWindow = false }
         settingsWindowController = makeSettingsWindowController()
         SettingsTrace.windowPrewarmed(duration: startedAt.duration(to: .now))
     }
