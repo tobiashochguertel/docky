@@ -83,6 +83,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         AppDiscoveryService.shared.start()
         scheduleSettingsPrewarm()
 
+        if UserDefaults.standard.bool(forKey: "docky.perfHUD") {
+            PerformanceHUDController.shared.show()
+        }
+
         #if DEBUG
         if ProcessInfo.processInfo.environment["DOCKY_SETTINGS_PROBE"] == "1" {
             startSettingsProbe()

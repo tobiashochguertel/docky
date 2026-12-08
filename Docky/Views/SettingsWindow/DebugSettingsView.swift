@@ -9,6 +9,7 @@ struct DebugSettingsView: View {
     @Bindable private var preferences = DockyPreferences.shared
     @State private var loggingEnabled = DockyDebugLogging.isEnabled
     @State private var isRecordingShortcut = false
+    @AppStorage("docky.perfHUD") private var showsPerformanceHUD = false
 
     var body: some View {
         Form {
@@ -31,6 +32,30 @@ struct DebugSettingsView: View {
 
                         Button("Clear Log", role: .destructive) {
                             DockyDebugService.shared.clearLog()
+                        }
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+
+            Section("Performance HUD") {
+                VStack(alignment: .leading, spacing: 8) {
+                    Toggle("Show Timing HUD", isOn: $showsPerformanceHUD)
+                        .font(.headline)
+                        .onChange(of: showsPerformanceHUD) { enabled in
+                            PerformanceHUDController.shared.setVisible(enabled)
+                        }
+
+                    Text("A floating, non-activating window with the latest Settings and discovery measurements. Each row explains what was timed: click → usable, pane switch, App Icons rows, catalog, background refresh. Green <16 ms, yellow <50 ms, red = SLOW (≥50 ms).")
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    HStack {
+                        Button("Show Now") {
+                            PerformanceHUDController.shared.show()
+                        }
+                        Button("Clear Measurements") {
+                            PerformanceHUDController.shared.clear()
                         }
                     }
                 }
@@ -64,6 +89,9 @@ struct DebugSettingsView: View {
         .formStyle(.grouped)
         .onAppear {
             loggingEnabled = DockyDebugLogging.isEnabled
+            if showsPerformanceHUD {
+                PerformanceHUDController.shared.show()
+            }
         }
     }
 }

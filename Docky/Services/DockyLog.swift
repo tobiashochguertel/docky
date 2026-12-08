@@ -29,6 +29,16 @@ nonisolated enum DockyLogLevel: String, CaseIterable, Comparable {
     }
 }
 
+/// One timing measurement, independent of whether it was written to the log.
+/// A live consumer (the Performance HUD) uses this to show numbers while the
+/// log level is `off`.
+nonisolated struct DockyMeasurement: Sendable {
+    let category: String
+    let name: String
+    let milliseconds: Double
+    let isSlow: Bool
+}
+
 // Nonisolated: the logging API is called from AX, folder, and badge reads
 // that run on detached tasks, so it must not inherit the module's default
 // MainActor isolation.
@@ -54,6 +64,10 @@ nonisolated enum DockyLog {
         DockyDebugService.shared.record($0, category: $1, type: $2)
     }
 
+    /// Live consumer for every measurement, even when the level suppresses
+    /// file and unified output. The Performance HUD installs itself here.
+    static var measurementSink: (@Sendable (DockyMeasurement) -> Void)?
+
     static var level: DockyLogLevel {
         defaults.string(forKey: levelKey).flatMap(DockyLogLevel.init(rawValue:)) ?? buildDefault
     }
@@ -77,11 +91,21 @@ nonisolated enum DockyLog {
         _ duration: Duration,
         level: DockyLogLevel = .debug
     ) {
+        let label = name()
         let ms = String(format: "%.2f ms", duration.milliseconds)
-        if duration >= slowThreshold {
-            writeSink("SLOW \(name()) \(ms)", category, .info)
+        let isSlow = duration >= slowThreshold
+        measurementSink?(
+            DockyMeasurement(
+                category: category,
+                name: label,
+                milliseconds: duration.milliseconds,
+                isSlow: isSlow
+            )
+        )
+        if isSlow {
+            writeSink("SLOW \(label) \(ms)", category, .info)
         } else if isEnabled(level) {
-            writeSink("\(name()) \(ms)", category, level.osLogType)
+            writeSink("\(label) \(ms)", category, level.osLogType)
         }
     }
 
@@ -97,11 +121,21 @@ nonisolated enum DockyLog {
         let start = ContinuousClock.now
         defer {
             let elapsed = start.duration(to: .now)
+            let label = name()
             let ms = String(format: "%.2f ms", elapsed.milliseconds)
-            if elapsed >= slowThreshold {
-                writeSink("SLOW \(name()) \(ms)", category, .info)
+            let isSlow = elapsed >= slowThreshold
+            measurementSink?(
+                DockyMeasurement(
+                    category: category,
+                    name: label,
+                    milliseconds: elapsed.milliseconds,
+                    isSlow: isSlow
+                )
+            )
+            if isSlow {
+                writeSink("SLOW \(label) \(ms)", category, .info)
             } else if isEnabled(level) {
-                writeSink("\(name()) \(ms)", category, level.osLogType)
+                writeSink("\(label) \(ms)", category, level.osLogType)
             }
         }
         return try body()

@@ -7,6 +7,24 @@ stays put between releases.
 
 ## [Unreleased]
 
+## [0.13.0-fork.1] - 2026-12-08
+
+Version base: upstream 0.9.8. Fork bump: minor (performance HUD and reference docs).
+
+### Added
+
+- Performance HUD (Settings → Debug → Performance HUD): a floating, non-activating panel listing
+  the latest Settings and discovery measurements. Click-path rows stay pinned at the top, each row
+  explains what it timed, foreground slow entries are red, background work is gray and labelled
+  `BG`. It is fed by `DockyLog.measurementSink`, so it works with the log level `off`.
+- `docs/settings-performance.md`: a timeline of the open path, a metric glossary with typical
+  values, the HUD screenshot, the probe workflow, and the before/after baseline.
+
+### Changed
+
+- `DockyLog.timing` and `DockyLog.time` publish every measurement to an optional live sink,
+  independent of the file/unified-log level.
+
 ## [0.12.5-fork.1] - 2026-12-08
 
 Version base: upstream 0.9.8. Fork bump: patch (Settings open and catalog latency).
