@@ -226,6 +226,10 @@ enum SettingsTrace {
         DockyLog.timing("settings", "window controller created", duration)
     }
 
+    static func windowPrewarmed(duration: Duration) {
+        DockyLog.timing("settings", "window prewarmed", duration)
+    }
+
     static func windowBecameKey() {
         if let start = windowRequest {
             DockyLog.timing("settings", "window became key", start.duration(to: .now))

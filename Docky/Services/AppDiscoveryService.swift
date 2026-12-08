@@ -16,10 +16,22 @@ final class AppDiscoveryService: ObservableObject {
 
     private static let configurationKey = "docky.appDiscovery.configuration"
     private static let cacheTTL: TimeInterval = 60
+    private static let persistedCatalogVersion = 1
+    private static let persistedCatalogMaxAge: TimeInterval = 7 * 24 * 60 * 60
+    private static let persistedCatalogURL: URL = FileManager.default
+        .homeDirectoryForCurrentUser
+        .appending(path: "Library/Application Support/Docky", directoryHint: .isDirectory)
+        .appending(path: "app-catalog-standard.json", directoryHint: .notDirectory)
 
     private struct CachedSnapshot {
         let snapshot: AppCatalogSnapshot
         let date: Date
+    }
+
+    private struct PersistedCatalog: Codable, Sendable {
+        let version: Int
+        let generatedAt: Date
+        let apps: [DiscoveredApp]
     }
 
     private struct Subscriber {
@@ -45,6 +57,21 @@ final class AppDiscoveryService: ObservableObject {
         scanner.onCandidatesChanged = { [weak self] in
             self?.scannerDidChange()
         }
+
+        if let persisted = Self.loadPersistedCatalog() {
+            cache[.standard] = CachedSnapshot(
+                snapshot: AppCatalogSnapshot(
+                    apps: persisted.apps,
+                    generatedAt: persisted.generatedAt
+                ),
+                date: persisted.generatedAt
+            )
+            DockyLog.write(
+                .debug,
+                "discovery",
+                "loaded persisted catalog \(persisted.apps.count) apps"
+            )
+        }
     }
 
     /// Starts the Spotlight query and warms the standard-root snapshot.
@@ -56,21 +83,64 @@ final class AppDiscoveryService: ObservableObject {
 
     /// Returns a cached or freshly normalized catalog for the policy.
     ///
-    /// Concurrent callers for the same policy share one in-flight task, so
-    /// the launch prefetch and the Settings pane cannot normalize the same
-    /// candidate set twice.
+    /// Stale-while-revalidate: an existing entry is returned immediately even
+    /// when it is older than `cacheTTL`; the refresh runs in the background and
+    /// notifies live subscribers. Only a policy with no entry at all waits for
+    /// normalization.
     func snapshot(for policy: AppDiscoveryPolicy) async -> AppCatalogSnapshot {
-        if let cached = cachedSnapshot(for: policy) {
-            DockyLog.write(.debug, "discovery", "snapshot cache hit \(policy.scope) \(cached.apps.count) apps")
-            return cached
+        if let entry = cache[policy] {
+            let age = Date().timeIntervalSince(entry.date)
+            if age >= Self.cacheTTL {
+                DockyLog.write(
+                    .debug,
+                    "discovery",
+                    "snapshot stale \(policy.scope) age=\(Int(age))s, refreshing"
+                )
+                refreshInBackground(for: policy)
+            } else {
+                DockyLog.write(
+                    .debug,
+                    "discovery",
+                    "snapshot cache hit \(policy.scope) \(entry.snapshot.apps.count) apps"
+                )
+            }
+            return entry.snapshot
         }
 
         if let inFlight = inFlight[policy] {
             DockyLog.write(.debug, "discovery", "snapshot awaits in-flight \(policy.scope)")
             return await inFlight.value
         }
+
         let startedAt = ContinuousClock.now
-        let task = Task { @MainActor [weak self] in
+        let task = makeSnapshotTask(for: policy)
+        inFlight[policy] = task
+        let snapshot = await task.value
+        inFlight.removeValue(forKey: policy)
+        cache[policy] = CachedSnapshot(snapshot: snapshot, date: Date())
+        persistIfStandard(policy, snapshot: snapshot)
+
+        let elapsed = startedAt.duration(to: .now)
+        DockyLog.timing(
+            "discovery",
+            "snapshot \(policy.scope) props=\(policy.requestedProperties.count) \(snapshot.apps.count) apps",
+            elapsed
+        )
+        return snapshot
+    }
+
+    /// Synchronous cache access for callers that cannot await.
+    ///
+    /// Returns the entry regardless of age: callers render immediately, and
+    /// `snapshot(for:)` triggers a background refresh when it is stale.
+    func cachedSnapshot(for policy: AppDiscoveryPolicy) -> AppCatalogSnapshot? {
+        cache[policy]?.snapshot
+    }
+
+    private func makeSnapshotTask(
+        for policy: AppDiscoveryPolicy
+    ) -> Task<AppCatalogSnapshot, Never> {
+        Task { @MainActor [weak self] in
             guard let self else {
                 return AppCatalogSnapshot(apps: [], generatedAt: Date())
             }
@@ -87,29 +157,72 @@ final class AppDiscoveryService: ObservableObject {
                 )
             }.value
         }
-        inFlight[policy] = task
-        let snapshot = await task.value
-        inFlight.removeValue(forKey: policy)
-        cache[policy] = CachedSnapshot(snapshot: snapshot, date: Date())
-
-        let elapsed = startedAt.duration(to: .now)
-        DockyLog.timing(
-            "discovery",
-            "snapshot \(policy.scope) props=\(policy.requestedProperties.count) \(snapshot.apps.count) apps",
-            elapsed
-        )
-        return snapshot
     }
 
-    /// Synchronous cache access for callers that cannot await.
-    func cachedSnapshot(for policy: AppDiscoveryPolicy) -> AppCatalogSnapshot? {
-        guard let entry = cache[policy] else { return nil }
-        guard Date().timeIntervalSince(entry.date) < Self.cacheTTL else {
-            cache.removeValue(forKey: policy)
+    private func refreshInBackground(for policy: AppDiscoveryPolicy) {
+        guard inFlight[policy] == nil else { return }
+        let startedAt = ContinuousClock.now
+        let task = makeSnapshotTask(for: policy)
+        inFlight[policy] = task
+
+        Task { @MainActor [weak self] in
+            let snapshot = await task.value
+            guard let self else { return }
+            self.inFlight.removeValue(forKey: policy)
+            self.cache[policy] = CachedSnapshot(snapshot: snapshot, date: Date())
+            self.persistIfStandard(policy, snapshot: snapshot)
+            let elapsed = startedAt.duration(to: .now)
+            DockyLog.timing(
+                "discovery",
+                "background refresh \(policy.scope) \(snapshot.apps.count) apps",
+                elapsed
+            )
+            self.notifySubscribers()
+        }
+    }
+
+    private func persistIfStandard(_ policy: AppDiscoveryPolicy, snapshot: AppCatalogSnapshot) {
+        guard policy == .standard else { return }
+        let payload = PersistedCatalog(
+            version: Self.persistedCatalogVersion,
+            generatedAt: snapshot.generatedAt,
+            apps: snapshot.apps
+        )
+        Task.detached(priority: .utility) {
+            guard let data = try? JSONEncoder().encode(payload) else { return }
+            let url = Self.persistedCatalogURL
+            try? FileManager.default.createDirectory(
+                at: url.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            try? data.write(to: url, options: .atomic)
+        }
+    }
+
+    private static func loadPersistedCatalog() -> PersistedCatalog? {
+        guard let data = try? Data(contentsOf: persistedCatalogURL),
+              let decoded = try? JSONDecoder().decode(PersistedCatalog.self, from: data),
+              decoded.version == persistedCatalogVersion,
+              Date().timeIntervalSince(decoded.generatedAt) < persistedCatalogMaxAge
+        else {
             return nil
         }
-        return entry.snapshot
+        return decoded
     }
+
+#if DEBUG
+    /// Probe hook: pretend the cache is older than it is, so the idle path
+    /// (cache present but past the TTL) is measurable without waiting.
+    func debugAgeCache(by seconds: TimeInterval) {
+        for (policy, entry) in cache {
+            cache[policy] = CachedSnapshot(
+                snapshot: entry.snapshot,
+                date: entry.date.addingTimeInterval(-seconds)
+            )
+        }
+        DockyLog.write(.debug, "discovery", "debug aged cache by \(Int(seconds))s")
+    }
+#endif
 
     /// Live snapshots for a policy. The current snapshot is yielded first.
     func updates(for policy: AppDiscoveryPolicy) -> AsyncStream<AppCatalogSnapshot> {
@@ -162,8 +275,12 @@ final class AppDiscoveryService: ObservableObject {
     }
 
     private func scannerDidChange() {
-        cache.removeAll()
-        DockyLog.write(.debug, "discovery", "scanner candidates changed")
+        // Keep the catalog and mark it stale: subscribers get an immediate
+        // answer while a background refresh normalizes the new candidates.
+        for (policy, entry) in cache {
+            cache[policy] = CachedSnapshot(snapshot: entry.snapshot, date: .distantPast)
+        }
+        DockyLog.write(.debug, "discovery", "scanner candidates changed; cache marked stale")
         notifySubscribers()
     }
 

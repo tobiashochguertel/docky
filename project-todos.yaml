@@ -1674,7 +1674,7 @@ todos:
         - "Cost: 5-74 s before any app list on a cold index"
         - "Want: last known catalog rendered immediately"
         - "Want: refresh state visible and eventually consistent"
-    status: todo
+    status: done
     priority: high
     tags: [performance, discovery, settings, launchpad, ux]
     created:
@@ -1694,6 +1694,10 @@ todos:
           The 74 s figure was measured before the Spotlight attribute reads were
           moved off the main actor; part of that total was blocked main-thread
           work. The remaining variable part is the system's own gathering time.
+    updated:
+      date: '2026-12-08'
+      time: 18:58:52
+      timezone: +01:00
   - id: ui-tests-run-in-isolated-vm
     title: Run the Settings UI suite in an isolated macOS VM
     description:

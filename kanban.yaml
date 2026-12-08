@@ -16,7 +16,6 @@ board:
         - discovery-coalesce-query-notifications
         - discovery-stop-reading-unused-kind-attribute
         - discovery-share-catalog-between-policies
-        - discovery-show-cached-catalog-before-first-result
         - ui-tests-run-in-isolated-vm
         - investigate-ax-window-enumeration-stall
         - guard-privileged-runs-from-foreign-signed-builds
@@ -66,5 +65,6 @@ board:
         - evaluate-pr-134-separable-features
         - integrate-mas-sandbox-infrastructure
         - verify-upstream-merge-full-suite
+        - discovery-show-cached-catalog-before-first-result
       started: true
       finished: true

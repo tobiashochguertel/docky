@@ -81,6 +81,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         // Kick off Spotlight-backed app discovery so subsequent
         // settings panes / Launchpad reads have data immediately.
         AppDiscoveryService.shared.start()
+        scheduleSettingsPrewarm()
 
         #if DEBUG
         if ProcessInfo.processInfo.environment["DOCKY_SETTINGS_PROBE"] == "1" {
@@ -392,7 +393,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     #if DEBUG
     private func startSettingsProbe() {
         DockyLog.write(.info, "settings", "probe start")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+        // After the 3 s prewarm window, so the probe measures the path a user
+        // gets after the app has settled.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4.0) { [weak self] in
             self?.showSettingsWindow(nil)
             // The window opens on .profiles; start with the next pane so every
             // measured switch is a real selection change.
@@ -412,9 +415,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
         let pane = panes[index]
         if pane == .appIcons {
-            // Force the catalog path the user hits after the cache TTL: the
-            // launch prefetch otherwise makes this a cache hit.
-            AppDiscoveryService.shared.invalidate()
+            // Simulate the idle path: cache present but past the TTL. With
+            // stale-while-revalidate the pane renders immediately and a
+            // background refresh logs its own duration.
+            AppDiscoveryService.shared.debugAgeCache(by: 3_600)
         }
         SettingsNavigator.shared.requestPane(id: pane.rawValue)
         // App Icons waits for the catalog; the other panes only need a frame.
@@ -425,24 +429,61 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
     #endif
 
+    /// Builds the Settings window ahead of the first click, once the launch
+    /// work has settled. Creating the hosting controller is the expensive
+    /// part of opening; doing it in the background keeps the click instant.
+    private func scheduleSettingsPrewarm() {
+        // Tests drive their own windows and should not get an extra one.
+        guard NSClassFromString("XCTestCase") == nil else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) { [weak self] in
+            self?.prewarmSettingsWindow()
+        }
+    }
+
+    private func prewarmSettingsWindow() {
+        guard settingsWindowController == nil else { return }
+        let startedAt = ContinuousClock.now
+        settingsWindowController = makeSettingsWindowController()
+        SettingsTrace.windowPrewarmed(duration: startedAt.duration(to: .now))
+    }
+
+    private func makeSettingsWindowController() -> SettingsWindowController {
+        let controller = SettingsWindowController()
+        controller.onClose = {
+            NSApp.setActivationPolicy(.accessory)
+            // Keep the controller: rebuilding it is the expensive part of the
+            // next open, so a close/reopen stays fast too.
+        }
+        return controller
+    }
+
     @objc func showSettingsWindow(_ sender: Any?) {
         let startedAt = ContinuousClock.now
         SettingsTrace.windowRequested()
         let created = settingsWindowController == nil
+
         NSApp.setActivationPolicy(.regular)
+        let policyAt = ContinuousClock.now
 
         if settingsWindowController == nil {
-            let controller = SettingsWindowController()
-            controller.onClose = { [weak self] in
-                NSApp.setActivationPolicy(.accessory)
-                self?.settingsWindowController = nil
-            }
-            settingsWindowController = controller
+            settingsWindowController = makeSettingsWindowController()
         }
+        let controllerAt = ContinuousClock.now
 
         settingsWindowController?.showWindow(sender)
+        let showAt = ContinuousClock.now
+
         settingsWindowController?.window?.makeKeyAndOrderFront(sender)
+        let keyAt = ContinuousClock.now
+
         NSApp.activate(ignoringOtherApps: true)
+        let activateAt = ContinuousClock.now
+
+        DockyLog.timing("settings", "window policy regular", startedAt.duration(to: policyAt))
+        DockyLog.timing("settings", "window controller", policyAt.duration(to: controllerAt))
+        DockyLog.timing("settings", "window order front", controllerAt.duration(to: showAt))
+        DockyLog.timing("settings", "window make key", showAt.duration(to: keyAt))
+        DockyLog.timing("settings", "window activate", keyAt.duration(to: activateAt))
         DockyLog.timing(
             "settings",
             "window shown created=\(created)",

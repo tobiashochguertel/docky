@@ -9,7 +9,7 @@
 import Foundation
 
 /// A normalized, user-presentable application.
-struct DiscoveredApp: Identifiable, Hashable, Sendable {
+struct DiscoveredApp: Identifiable, Hashable, Codable, Sendable {
     let bundleIdentifier: String
     let displayName: String
     let url: URL

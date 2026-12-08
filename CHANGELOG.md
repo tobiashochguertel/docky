@@ -7,6 +7,24 @@ stays put between releases.
 
 ## [Unreleased]
 
+## [0.12.5-fork.1] - 2026-12-08
+
+Version base: upstream 0.9.8. Fork bump: patch (Settings open and catalog latency).
+
+### Changed
+
+- The Settings window is prewarmed about 3 s after launch and kept after close. Measured click → key
+  is now 83–218 ms (was 392–606 ms); the 317–370 ms controller build moved off the click path.
+- The app catalog is persisted and uses stale-while-revalidate: "Other Apps" renders immediately
+  (0.5 ms) from cache while a background refresh completes in 3–5 s. The persisted catalog is
+  loaded at launch, so the first Settings open after a restart is instant too.
+
+### Fixed
+
+- Debug builds no longer fail `ValidateEmbeddedBinary` on consecutive builds: the embedded watchdog
+  and its sibling product are removed before `xcodebuild`, because the previous deep Developer ID
+  re-sign left a nested signature that the next ad-hoc build rejected.
+
 ## [0.12.4-fork.1] - 2026-12-08
 
 Version base: upstream 0.9.8. Fork bump: patch (Settings timing probe).

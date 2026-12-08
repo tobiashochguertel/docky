@@ -305,6 +305,19 @@ def build(
     build_settings: list[str] = []
     if config.lower() == "release":
         build_settings.append(f"CURRENT_PROJECT_VERSION={time.strftime('%Y%m%d%H%M')}")
+
+    # `sign_app` deep-signs the finished app, which includes the embedded
+    # watchdog. The next build validates that embedded copy against the
+    # app's own (ad-hoc) identity and fails with ValidateEmbeddedBinary.
+    # Drop the embedded copy and its sibling product so both are rebuilt
+    # with the build's identity; the watchdog target is tiny.
+    for stale in (
+        built_app(config) / "Contents/Library/LoginItems/DockyDockWatchdog.app",
+        BUILD_DIR / "Build" / "Products" / config / "DockyDockWatchdog.app",
+    ):
+        if stale.exists():
+            shutil.rmtree(stale)
+
     try:
         run([
             "xcodebuild", "build",
@@ -892,9 +905,10 @@ def build_settings_report(log_text: str) -> str:
     """Turn the probe's `settings` log lines into a Markdown report."""
     events: list[str] = []
     for line in log_text.splitlines():
-        marker = "[settings] "
-        if marker in line:
-            events.append(line.split(marker, 1)[1])
+        for marker in ("[settings] ", "[discovery] "):
+            if marker in line:
+                events.append(line.split(marker, 1)[1])
+                break
 
     def last(prefix: str) -> str | None:
         return next((message for message in reversed(events) if prefix in message), None)
@@ -914,7 +928,8 @@ def build_settings_report(log_text: str) -> str:
         "# Settings timing probe",
         "",
         f"- Generated: {time.strftime('%Y-%m-%d %H:%M:%S')}",
-        f"- First window shown: {next((m for m in events if 'window shown created=true' in m), 'not captured')}",
+        f"- First window shown: {next((m for m in events if 'window shown created=' in m), 'not captured')}",
+        f"- Window prewarmed: {last('window prewarmed') or 'not captured'}",
         f"- Window became key: {last('window became key') or 'not captured'}",
         "",
         "| Pane | Appear |",
@@ -939,6 +954,7 @@ def build_settings_report(log_text: str) -> str:
         f"- Theme map: {last('app icons theme map') or 'not captured'}",
         f"- Folder entries: {last('app icons folder entries') or 'not captured'}",
         f"- Snapshot: {last('app icons snapshot') or 'not captured'}",
+        f"- Background refresh: {last('background refresh') or 'not captured'}",
         f"- Task total: {last('app icons task total') or 'not captured'}",
         "",
     ]
@@ -974,34 +990,35 @@ def settings_probe(
     quit_docky()
     kill_strays()
 
-    environment = os.environ.copy()
-    environment["DOCKY_SETTINGS_PROBE"] = "1"
     stdout_path = BUILD_DIR / "settings-probe.stdout.log"
     stderr_path = BUILD_DIR / "settings-probe.stderr.log"
-    with stdout_path.open("w") as stdout, stderr_path.open("w") as stderr:
-        process = subprocess.Popen(
-            [str(app / "Contents/MacOS/Docky")],
-            env=environment,
-            stdout=stdout,
-            stderr=stderr,
-        )
+    # Launch through LaunchServices, like a real user: a directly executed
+    # binary never becomes the active app reliably, so activation timings are
+    # meaningless. `open --env` carries the probe flag.
+    subprocess.run(
+        ["open", "-n", "--env", "DOCKY_SETTINGS_PROBE=1", str(app)],
+        check=True,
+    )
 
+    probe_pid_pattern = str(app / "Contents/MacOS/Docky")
     deadline = time.monotonic() + timeout
     completed = False
     while time.monotonic() < deadline:
         if "probe complete" in log.read_text(errors="ignore"):
             completed = True
             break
-        if process.poll() is not None:
+        probe_running = subprocess.run(
+            ["pgrep", "-f", probe_pid_pattern],
+            text=True, capture_output=True, check=False,
+        ).stdout.strip()
+        if not probe_running:
             break
         time.sleep(0.5)
 
-    if process.poll() is None:
-        process.terminate()
-        try:
-            process.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            process.kill()
+    if completed:
+        # The probe terminates itself after logging completion; give it a beat.
+        time.sleep(1.0)
+    subprocess.run(["pkill", "-f", probe_pid_pattern], check=False)
 
     if not completed:
         logger.warning(

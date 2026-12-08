@@ -140,6 +140,11 @@ New MAS work should start from `main`; use `feat/mas-sandbox` only as a referenc
   automation; XCUITest drives the active GUI session and steals the pointer, keyboard and focus.
   Run it in a macOS VM (for example Tart) or on a dedicated Mac, or while away from the machine.
   `docky:test-all` runs both suites.
+- Settings prewarm: the controller is built ~3 s after launch and kept after close;
+  `showSettingsWindow` logs policy/controller/order/key/activate steps. Catalog reads use
+  stale-while-revalidate with a persisted standard snapshot at
+  `~/Library/Application Support/Docky/app-catalog-standard.json`; the Settings probe ages the
+  cache instead of invalidating it.
 - Settings instrumentation: `SettingsTrace` logs window request → became key, controller creation,
   root appear and pane request → appear for every pane (via `task(id: pane)`, since `onAppear`
   does not re-fire on a pane change); `AppIconsSettingsView` times entry build,
