@@ -1861,3 +1861,55 @@ todos:
           investigate-ax-window-enumeration-stall, which covers repeated 1 s
           enumeration timeouts for one app; this is the one-time observer install
           that can block much longer.
+  - id: investigate-test-helper-ax-visibility
+    title: Fix the flaky test-helper window visibility in the integration suite
+    description:
+      short: |
+        `IntegrationTests.helperRegisters` fails intermittently because the
+        WindowRegistry never sees the test helper's window, even though
+        WorkspaceService reports the helper running.
+      long: |
+        Observed on 2026-12-08: `docky:test` passed 74 of 75 tests; the failing
+        expectation was
+
+            WindowRegistry.shared.windows(forBundleIdentifier: helperBundleID)
+                .contains { $0.windowTitle == "Docky Test Helper" }
+
+        With debug logging enabled the registry logged
+
+            [registry] sync skipped pid=34441 policy=-1
+
+        so `NSRunningApplication(processIdentifier:)` returned nil when the
+        deferred sync ran, and the registry removed the app's windows. The helper
+        process itself was alive moments earlier (WorkspaceService saw it), and it
+        can be launched manually and stays running.
+
+        This is a test-environment/timing issue in the helper/AX path, not the
+        Settings instrumentation. The expected outcome is a deterministic test:
+        either the helper's window is reliably observed (fresh pid lookup and a
+        retry when the process is not yet visible), or the suite waits on a
+        signal that does not depend on AX timing.
+      bullets:
+        - "Symptom: 1 of 75 tests fails; the helper window is not in the registry"
+        - "Evidence: sync skipped pid=… policy=-1 right after the helper launch"
+        - "Want: deterministic helper visibility, or a non-AX readiness signal"
+    status: todo
+    priority: medium
+    tags: [testing, accessibility, window-registry, flaky]
+    created:
+      date: "2026-12-08"
+      time: "04:30:00"
+      timezone: "+01:00"
+    related_files:
+      - DockyTests/IntegrationTests.swift
+      - Docky/Services/WindowRegistry.swift
+      - DockyTestHelper/DockyTestHelperApp.swift
+    comments:
+      - date:
+          date: "2026-12-08"
+          time: "04:30:00"
+          timezone: "+01:00"
+        text: |
+          Found while adding the Settings timing probe. The suite was green before
+          this session; the failure reproduces with the pre-probe test code, so it
+          is independent of the probe changes.

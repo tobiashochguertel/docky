@@ -21,6 +21,7 @@ board:
         - investigate-ax-window-enumeration-stall
         - guard-privileged-runs-from-foreign-signed-builds
         - investigate-ax-observer-install-block
+        - investigate-test-helper-ax-visibility
     - name: next
       todos: []
       wip_limit: 4
