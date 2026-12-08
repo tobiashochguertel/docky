@@ -45,10 +45,31 @@ is cached and persisted so the pane does not rescan.
 So:
 
 - **Other Apps** is what you see in the pane: installed apps not in your dock.
-- **Catalog** was internal jargon for the full installed-app list. The docs use “app list” below;
-  the raw log name (`app icons snapshot`) is kept so it can be found in the log.
+- **Catalog** is the precise name for the full installed-app list. It stays in code, logs and this
+  glossary; the HUD says “Other Apps list” when it means the pane-specific view of it.
 
-## Metric glossary
+## Glossary
+
+| Term | Meaning |
+| --- | --- |
+| **Catalog** | The full, normalized, deduplicated list of installed apps discovered through Spotlight (`AppDiscoveryService`, `AppCatalogSnapshot`). Persisted at `~/Library/Application Support/Docky/app-catalog-standard.json`. The pane does not display it directly; it splits it into Overrides and Other Apps. |
+| **App list** | Plain-language name for the catalog in the HUD and in the prose above. Same thing. |
+| **Other Apps** | The App Icons section showing installed apps that are **not** in your dock. Equals the catalog minus the apps shown under Overrides. |
+| **Overrides** | The App Icons section for apps that are in your dock (plus saved app identifiers), where a custom icon can be assigned. |
+| **Snapshot** | A catalog value computed for one policy (which roots and which properties were requested). `app icons snapshot` is the time to return the Other Apps list from cache or normalization. |
+| **Normalize** | Filtering, enriching and deduplicating Spotlight candidates into a catalog. The log shows `normalize 666 -> 509 apps`. |
+| **Spotlight scan** | Reading metadata for installed app bundles. Feeds the catalog at launch and on refresh. |
+| **Prewarm** | Building the Settings window controller about 3 s after launch so the first click does not pay for it. |
+| **Stale-while-revalidate** | Return a cached catalog immediately, even past its freshness window, and refresh it in the background. The user reads the list while new data is computed. |
+| **SLOW / slow threshold** | Any measurement at or above 50 ms (`DockyLog.slowThreshold`). On the click path it means the user waited; on background work it means only that the background step was slow. |
+| **Click path** | The measurements the user waits for: click → usable, pane appears, and foreground data. |
+| **Background work** | Prewarm, catalog refresh, Spotlight scan and normalize. Not part of the click; the HUD draws it grey and labels it `BG`. |
+| **HUD** | The floating Performance panel (Settings → Debug) that lists measurements with these explanations. |
+
+**Catalog in one sentence:** it is the complete list of installed apps Docky discovered;
+Overrides is the part in your dock, Other Apps is the part that is not.
+
+## Measurement glossary
 
 All durations are milliseconds. `SLOW` means at or above the 50 ms threshold in `DockyLog`.
 
