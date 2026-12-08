@@ -114,6 +114,8 @@ window:
 - It also surfaces **slow** dock-side measurements (`icons`, `registry`, `ax`, `tiles`,
   `workspace`), so a click that stalls the dock appears in the panel. Fast per-window noise is
   filtered out.
+- For a real screen capture, Scry can capture the panel by window title (`Performance`). The
+  terminal's `screencapture` needs Screen Recording; Scry already has it.
 
 The HUD is fed by `DockyLog.measurementSink`, so it works even when the log level is `off` (the
 Release default). No file or unified log is required.

@@ -106,6 +106,11 @@ final class PerformanceHUDModel {
     private static func label(for name: String) -> String {
         if name.hasPrefix("window prewarmed") { return "Settings prewarm" }
         if name.hasPrefix("window shown") { return "Settings show (sync)" }
+        if name.hasPrefix("window policy regular") { return "Switch to regular app" }
+        if name.hasPrefix("window controller") { return "Create window controller" }
+        if name.hasPrefix("window order front") { return "Order window front" }
+        if name.hasPrefix("window make key") { return "Make window key" }
+        if name.hasPrefix("window activate") { return "Activate app" }
         if name.hasPrefix("window became key") { return "Click → usable" }
         if name.hasPrefix("window requested") { return "Window requested" }
         if name.hasPrefix("pane requested") { return "Pane requested" }
@@ -142,6 +147,23 @@ final class PerformanceHUDModel {
         }
         if name.hasPrefix("window requested") {
             return "The menu action was received; starts the click clock."
+        }
+        if name.hasPrefix("window policy regular") {
+            return "Docky switches from an accessory app to a regular app so Settings "
+                + "behaves like a normal window."
+        }
+        if name.hasPrefix("window controller") {
+            return "Builds the SwiftUI hosting controller and NSWindow. Prewarmed, so this "
+                + "is ~0 on the click."
+        }
+        if name.hasPrefix("window order front") {
+            return "Places the window on screen."
+        }
+        if name.hasPrefix("window make key") {
+            return "Makes the window the key window so it can receive keyboard input."
+        }
+        if name.hasPrefix("window activate") {
+            return "Brings Docky to the front."
         }
         if name.hasPrefix("pane requested") {
             return "Sidebar selection recorded; starts the pane switch clock."

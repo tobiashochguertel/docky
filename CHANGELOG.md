@@ -7,6 +7,17 @@ stays put between releases.
 
 ## [Unreleased]
 
+## [0.13.4-fork.1] - 2026-12-08
+
+Version base: upstream 0.9.8. Fork bump: patch (HUD step labels).
+
+### Changed
+
+- The Performance HUD labels the synchronous window sub-steps: *Switch to regular app*, *Create
+  window controller*, *Order window front*, *Make window key*, *Activate app*.
+- Documentation notes that Scry can capture the panel by window title (`Performance`) when the
+  terminal lacks Screen Recording.
+
 ## [0.13.3-fork.1] - 2026-12-08
 
 Version base: upstream 0.9.8. Fork bump: patch (HUD in the deployed app).

@@ -101,6 +101,29 @@ struct PerformanceHUDTests {
         #expect(row?.explanation.contains("full catalog minus") == true)
     }
 
+    @Test("Window sub-steps have plain labels")
+    func windowSteps() {
+        let model = PerformanceHUDModel()
+        for name in [
+            "window policy regular",
+            "window controller",
+            "window order front",
+            "window make key",
+            "window activate",
+        ] {
+            model.ingest(
+                DockyMeasurement(
+                    category: "settings",
+                    name: name,
+                    milliseconds: 5,
+                    isSlow: false
+                )
+            )
+        }
+        #expect(model.rows.first { $0.id == "window activate" }?.label == "Activate app")
+        #expect(model.rows.first { $0.id == "window order front" }?.label == "Order window front")
+    }
+
     @Test("Prewarm is background work")
     func prewarmIsBackground() {
         let model = PerformanceHUDModel()
