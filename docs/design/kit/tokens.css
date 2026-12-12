@@ -22,6 +22,9 @@
   --mac-tl-2: #3b82f6;
   --mac-tl-3: #8b5cf6;
   --mac-tl-bg: #6b7078;
+  --mac-slow: #e5484d;
+  --mac-slow-text: #f08a8e;
+  --mac-slow-soft: rgba(229, 72, 77, 0.16);
 
   /* type */
   --mac-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;

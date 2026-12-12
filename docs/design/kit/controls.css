@@ -94,7 +94,77 @@
   margin-top: 18px;
 }
 
+/* small status tag, e.g. SLOW */
+
+.mac-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 15px;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+}
+
+.mac-tag.is-slow {
+  color: #ffb4b6;
+  background: var(--mac-slow-soft);
+  border: 1px solid rgba(229, 72, 77, 0.30);
+}
+
+/* glossary popover, anchored to the footer */
+
+.mac-popover {
+  display: none;
+  position: absolute;
+  right: 0;
+  bottom: 28px;
+  z-index: 20;
+  width: 340px;
+  padding: 14px 16px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  background: rgba(27, 29, 34, 0.98);
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.60);
+}
+
+.mac-popover.is-visible {
+  display: block;
+}
+
+.mac-popover h3 {
+  margin: 0 0 10px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--mac-muted);
+}
+
+.mac-glossary-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.mac-glossary-list dt {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #e3e6ea;
+}
+
+.mac-glossary-list dd {
+  margin: 1px 0 0;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--mac-muted);
+}
+
 .mac-footer {
+  position: relative;
   margin-top: auto;
   padding-top: 16px;
   display: flex;

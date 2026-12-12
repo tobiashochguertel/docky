@@ -97,11 +97,24 @@ For the 138 ms report: `25.36 %`, `60.15 %`, `14.49 %`; cursor at `85.51 %` (118
 The background lane (`.tl-bg`) is deliberately separate and labelled “separate scale”, because a
 317 ms prewarm does not fit the 138 ms click axis.
 
+## States
+
+The kit styles the states; the consuming page decides when to apply them.
+
+| State | Markup |
+| --- | --- |
+| SLOW (≥ 50 ms, foreground only) | `.tl-row.is-slow` (stacked) or `.tl-seg.is-slow` + `.tl-lbl.is-slow` (waterfall), plus `<span class="mac-tag is-slow">Slow</span>` |
+| Hover detail | `.tl-tip` inside `.tl-plot`; add `.is-visible` to pin it for a screenshot |
+| Glossary | `.mac-popover` inside `.mac-footer`; add `.is-visible` to open it |
+
+The 50 ms threshold is a consumer rule. The kit only draws the state.
+
 ## Consumers
 
 - `docs/design/performance-inspector/mockup.html` — Open Settings report (complete).
 - `docs/design/performance-inspector/app-icons.html` — App Icons pane (running, background refresh).
-- `docs/design/performance-inspector/render.sh` — renders all four PNGs at 3200×2000.
+- `docs/design/performance-inspector/states.html` — SLOW, hover and glossary states.
+- `docs/design/performance-inspector/render.sh` — renders all seven PNGs at 3200×2000.
 
 ## Conventions
 

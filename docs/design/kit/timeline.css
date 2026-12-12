@@ -71,6 +71,34 @@
   color: #b9bec5;
 }
 
+/* SLOW: >= 50 ms on the foreground lane */
+
+.tl-row.is-slow .tl-bar {
+  background: var(--mac-slow);
+}
+
+.tl-row.is-slow .tl-dur {
+  color: var(--mac-slow-text);
+}
+
+.tl-row.is-slow .mac-tag {
+  display: inline-flex;
+}
+
+.tl-lbl .mac-tag {
+  display: none;
+}
+
+.tl-lbl.is-slow .mac-tag {
+  display: inline-flex;
+  margin-left: 5px;
+}
+
+.tl-lbl.is-slow em {
+  color: var(--mac-slow-text);
+}
+
+
 /* waterfall */
 
 .tl-labels {
@@ -163,6 +191,11 @@
   border-radius: 0 4px 4px 0;
 }
 
+.tl-seg.is-slow {
+  background: var(--mac-slow);
+  box-shadow: inset -1px 0 rgba(0, 0, 0, 0.25);
+}
+
 .tl-cursor {
   position: absolute;
   top: -8px;
@@ -224,4 +257,59 @@
   margin: 6px 0 0;
   font-size: 11.5px;
   color: var(--mac-dim);
+}
+
+/* Hover detail. Add .is-visible to pin it for a screenshot. */
+
+.tl-tip {
+  display: none;
+  position: absolute;
+  top: 34px;
+  z-index: 12;
+  width: 272px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  background: rgba(30, 32, 37, 0.98);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+  transform: translateX(-50%);
+  text-align: left;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--mac-muted);
+}
+
+.tl-tip.is-visible {
+  display: block;
+}
+
+.tl-tip::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -5px;
+  width: 9px;
+  height: 9px;
+  background: rgba(30, 32, 37, 0.98);
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.tl-tip b {
+  display: block;
+  font-size: 12px;
+  color: #f1f3f5;
+}
+
+.tl-tip .meta {
+  display: block;
+  margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tl-tip .def {
+  display: block;
+  margin-top: 6px;
+  color: #a8aeb5;
 }

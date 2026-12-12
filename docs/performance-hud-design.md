@@ -2,7 +2,7 @@
 
 Status: **proposal**. No application code has been changed for this design.
 
-The design is illustrated with five images:
+The design is illustrated with the concept and wireframe images below:
 
 ![AI-generated concept of the proposed Performance Inspector](assets/performance-inspector-ai-concept.png)
 
@@ -42,6 +42,20 @@ The process is documented in [design/README.md](design/README.md): explore one o
 session with the image model, record each turn's verdict in `session.yaml`, port the accepted idea to
 HTML/CSS where the geometry is exact, and feed the rendered wireframe back as a reference. The Image
 API is stateless; continuity comes from `--reference @N` plus the short recap, not server memory.
+
+### Interaction states
+
+The kit styles three states the report needs: SLOW (red, ≥ 50 ms on the foreground lane), the bar
+tooltip, and the glossary popover. Renders:
+[slow](assets/performance-inspector-state-slow.png) ·
+[hover](assets/performance-inspector-state-hover.png) ·
+[glossary](assets/performance-inspector-state-glossary.png).
+
+![Glossary popover over the steps table](assets/performance-inspector-state-glossary.png)
+
+*The glossary opens from the footer and overlays the table. The definitions match the glossary
+section below; the hover state shows the same terms for a single step. Source:
+[states.html](design/performance-inspector/states.html).*
 
 ## 1. What is wrong with the current HUD
 
