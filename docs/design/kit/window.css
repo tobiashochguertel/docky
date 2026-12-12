@@ -2,6 +2,9 @@
 
 .mac-page {
   margin: 0;
+  width: var(--mac-canvas-w);
+  height: var(--mac-canvas-h);
+  overflow: hidden;
   background: var(--mac-page);
   color: var(--mac-text);
   font-family: var(--mac-font);

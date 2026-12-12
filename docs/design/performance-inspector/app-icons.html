@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App Icons pane — wireframe</title>
+<link rel="stylesheet" href="../kit/kit.css">
+</head>
+<body class="mac-page">
+  <!--
+    Values from ~/Library/Logs/Docky/settings-perf-report.md (2026-12-08 18:58):
+    appIcons appear 33.44 ms, entries 17.88 ms, snapshot 0.56 ms,
+    background refresh 4675.77 ms. Pane appear is the derived remainder:
+    33.44 - (17.88 + 0.56) = 15.00 ms.
+  -->
+  <main class="mac-stage">
+    <section class="mac-window" aria-label="Performance Inspector">
+      <header class="mac-titlebar">
+        <div class="mac-lights" aria-hidden="true"><i class="red"></i><i class="yellow"></i><i class="green"></i></div>
+        <div class="mac-title">Performance Inspector</div>
+      </header>
+
+      <div class="mac-content">
+        <aside class="mac-sidebar">
+          <h2 class="mac-sidebar-title">Reports</h2>
+          <ul class="mac-reports">
+            <li><time>09:17:51</time><span>App launch</span></li>
+            <li><time>09:18:06</time><span>Open Settings</span></li>
+            <li class="is-selected"><time>09:18:12</time><span>App Icons pane</span></li>
+            <li><time>09:18:20</time><span>Appearance pane</span></li>
+          </ul>
+        </aside>
+
+        <section class="mac-pane">
+          <h1 class="mac-h1">App Icons pane</h1>
+
+          <p class="mac-context">
+            <span class="key">Context</span>
+            <span class="sep">·</span>
+            Docky Settings → sidebar → App Icons
+          </p>
+
+          <div class="mac-chips">
+            <span class="mac-chip">Started <b>09:18:12.004</b></span>
+            <span class="mac-chip">Total <b>33.44 ms</b></span>
+            <span class="mac-chip is-running"><i></i>Running</span>
+          </div>
+
+          <p class="mac-description">
+            This report measures: selecting App Icons until its list is installed. The catalog
+            refresh continues in the background.
+          </p>
+
+          <h2 class="mac-section">Foreground · what you waited for</h2>
+
+          <div class="tl">
+            <div class="tl-stacked" aria-label="Stacked timeline">
+              <div class="tl-row">
+                <span class="tl-step">Pane selected</span>
+                <div class="tl-track"><span class="tl-bar menu" style="left:0;width:0"></span></div>
+                <span class="tl-dur">0 ms</span>
+              </div>
+              <div class="tl-row">
+                <span class="tl-step">Entries built</span>
+                <div class="tl-track"><span class="tl-bar shown" style="left:0;width:53.47%"></span></div>
+                <span class="tl-dur">17.88 ms</span>
+              </div>
+              <div class="tl-row">
+                <span class="tl-step">Snapshot</span>
+                <div class="tl-track"><span class="tl-bar ready" style="left:53.47%;width:1.67%"></span></div>
+                <span class="tl-dur">0.56 ms</span>
+              </div>
+              <div class="tl-row">
+                <span class="tl-step">Pane appear</span>
+                <div class="tl-track"><span class="tl-bar pane" style="left:55.14%;width:44.86%"></span></div>
+                <span class="tl-dur">15.00 ms</span>
+              </div>
+            </div>
+
+            <div class="tl-waterfall" aria-label="Waterfall timeline">
+              <div class="tl-labels">
+                <span class="tl-lbl menu" style="left:0"><b>Pane selected</b><em>0 ms</em></span>
+                <span class="tl-lbl" style="left:26.74%"><b>Entries built</b><em>17.88 ms</em></span>
+                <span class="tl-lbl" style="left:54.30%"><b>Snapshot</b><em>0.56 ms</em></span>
+                <span class="tl-lbl" style="left:77.57%"><b>Pane appear</b><em>15.00 ms</em></span>
+              </div>
+              <div class="tl-plot">
+                <span class="tl-grid" style="left:29.90%"></span>
+                <span class="tl-grid" style="left:59.81%"></span>
+                <span class="tl-grid" style="left:89.71%"></span>
+                <span class="tl-marker" style="left:0"></span>
+                <span class="tl-seg shown" style="left:0;width:53.47%"></span>
+                <span class="tl-seg ready" style="left:53.47%;width:1.67%"></span>
+                <span class="tl-seg pane" style="left:55.14%;width:44.86%"></span>
+                <span class="tl-cursor" style="left:55.14%"></span>
+              </div>
+              <div class="tl-axis">
+                <span style="left:0">0</span>
+                <span style="left:29.90%">10</span>
+                <span style="left:59.81%">20</span>
+                <span style="left:89.71%">30</span>
+                <span class="last" style="left:100%">33.44 ms</span>
+              </div>
+            </div>
+          </div>
+
+          <h2 class="mac-section">Background · not part of the click</h2>
+          <div class="tl-bg"><span>Standard roots refresh&nbsp;&nbsp;<b>4,675.77 ms</b></span><span class="scale">separate scale</span></div>
+          <p class="tl-cause">Cause: catalog stale · 509 apps, 397 others</p>
+
+          <h2 class="mac-section mac-section--steps">Steps</h2>
+          <table class="mac-table">
+            <thead>
+              <tr><th>#</th><th>Step</th><th>Start</th><th>Duration</th><th>End</th><th>Lane</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="num">0</td><td class="name">Pane selected</td><td>09:18:12.004</td><td>0 ms</td><td>09:18:12.004</td><td class="lane">FG</td></tr>
+              <tr><td class="num">1</td><td class="name">Entries built</td><td>09:18:12.004</td><td>17.88 ms</td><td>09:18:12.022</td><td class="lane">FG</td></tr>
+              <tr><td class="num">2</td><td class="name">Snapshot</td><td>09:18:12.022</td><td>0.56 ms</td><td>09:18:12.022</td><td class="lane">FG</td></tr>
+              <tr><td class="num">3</td><td class="name">Pane appear</td><td>09:18:12.022</td><td>15.00 ms</td><td>09:18:12.037</td><td class="lane">FG</td></tr>
+            </tbody>
+          </table>
+
+          <footer class="mac-footer">
+            <span>Hover a bar for its definition and exact start/end.</span>
+            <span class="mac-legend"><i class="fg"></i>foreground <i class="bg"></i>background
+              <span class="mac-glossary">Glossary ›</span></span>
+          </footer>
+        </section>
+      </div>
+    </section>
+  </main>
+  <script>
+    if (new URLSearchParams(location.search).get("variant") === "waterfall") {
+      document.querySelector(".tl").classList.add("is-waterfall");
+    }
+  </script>
+</body>
+</html>

@@ -12,7 +12,7 @@ page computes from its own measurements.
 | --- | --- |
 | `tokens.css` | CSS variables, font stack, reset |
 | `window.css` | page, desktop stage, window, titlebar, traffic lights, sidebar, content pane |
-| `controls.css` | heading, context line, chips, description, section labels, footer, legend |
+| `controls.css` | heading, context line, chips (complete/running), description, section labels, footer, legend |
 | `table.css` | inset table with header band |
 | `timeline.css` | stacked and waterfall timelines, background lane |
 | `kit.css` | imports the five files above |
@@ -51,7 +51,7 @@ page computes from its own measurements.
 </body>
 ```
 
-Size the canvas and window with variables on `:root`:
+`.mac-page` already sizes the canvas and hides overflow. Override the geometry on `:root`:
 
 ```css
 :root {
@@ -96,6 +96,12 @@ For the 138 ms report: `25.36 %`, `60.15 %`, `14.49 %`; cursor at `85.51 %` (118
 
 The background lane (`.tl-bg`) is deliberately separate and labelled “separate scale”, because a
 317 ms prewarm does not fit the 138 ms click axis.
+
+## Consumers
+
+- `docs/design/performance-inspector/mockup.html` — Open Settings report (complete).
+- `docs/design/performance-inspector/app-icons.html` — App Icons pane (running, background refresh).
+- `docs/design/performance-inspector/render.sh` — renders all four PNGs at 3200×2000.
 
 ## Conventions
 

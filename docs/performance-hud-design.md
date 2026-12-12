@@ -2,7 +2,7 @@
 
 Status: **proposal**. No application code has been changed for this design.
 
-The design is illustrated with four images:
+The design is illustrated with five images:
 
 ![AI-generated concept of the proposed Performance Inspector](assets/performance-inspector-ai-concept.png)
 
@@ -17,10 +17,16 @@ illustrative.*
 ![Wireframe with the continuous waterfall timeline](assets/performance-inspector-mockup-waterfall.png)
 
 *The second timeline variant, rendered from the same committed
-[mockup.html](design/performance-inspector/mockup.html) and
-[mockup.css](design/performance-inspector/mockup.css) (`?variant=waterfall`). Boundaries are exact:
+[mockup.html](design/performance-inspector/mockup.html) and the shared
+[kit](design/kit/README.md) (`?variant=waterfall`). Boundaries are exact:
 0, 25.4 %, 85.5 % and 100 % of 138 ms; the cursor sits at 118 ms. Regenerate both images with
 [render.sh](design/performance-inspector/render.sh).*
+
+![The App Icons report assembled from the same kit](assets/performance-inspector-app-icons.png)
+
+*The second consumer of the kit: same window shell, different report. Values come from the settings
+probe; the background catalog refresh (4.7 s) stays on the separate lane while the report shows
+`Running`. Source: [app-icons.html](design/performance-inspector/app-icons.html).*
 
 ![Hybrid concept: mockup layout and text with the continuous timing graph](design/performance-inspector/turn-1.jpg)
 

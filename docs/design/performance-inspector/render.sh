@@ -19,3 +19,5 @@ render() {
 
 render "file://$PWD/mockup.html" "$OUT/performance-inspector-mockup.png"
 render "file://$PWD/mockup.html?variant=waterfall" "$OUT/performance-inspector-mockup-waterfall.png"
+render "file://$PWD/app-icons.html" "$OUT/performance-inspector-app-icons.png"
+render "file://$PWD/app-icons.html?variant=waterfall" "$OUT/performance-inspector-app-icons-waterfall.png"

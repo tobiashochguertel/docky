@@ -61,6 +61,19 @@
   background: #34c759;
 }
 
+.mac-chip.is-running {
+  color: #e8d3a6;
+  border-color: rgba(240, 180, 70, 0.28);
+  background: rgba(150, 100, 20, 0.10);
+}
+
+.mac-chip.is-running i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f0b446;
+}
+
 .mac-description {
   margin: 13px 0 0;
   font-size: 12.5px;
