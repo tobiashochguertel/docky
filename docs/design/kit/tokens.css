@@ -1,0 +1,44 @@
+/* macOS wireframe kit — design tokens and reset.
+ * Override any variable on :root or on a component scope.
+ */
+
+:root {
+  /* surfaces */
+  --mac-page: #07080b;
+  --mac-window: #15171b;
+  --mac-window-deep: #101215;
+  --mac-line: rgba(255, 255, 255, 0.075);
+  --mac-line-soft: rgba(255, 255, 255, 0.05);
+
+  /* text */
+  --mac-text: #e7e9ec;
+  --mac-text-2: #c9ced4;
+  --mac-muted: #9aa0a6;
+  --mac-dim: #737980;
+
+  /* accent and timeline lanes */
+  --mac-accent: #2f7cf6;
+  --mac-tl-1: #4a6fa5;
+  --mac-tl-2: #3b82f6;
+  --mac-tl-3: #8b5cf6;
+  --mac-tl-bg: #6b7078;
+
+  /* type */
+  --mac-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+
+  /* geometry */
+  --mac-canvas-w: 1600px;
+  --mac-canvas-h: 1000px;
+  --mac-window-w: 1280px;
+  --mac-window-h: 760px;
+  --mac-window-radius: 14px;
+  --mac-titlebar-h: 46px;
+  --mac-sidebar-w: 220px;
+  --mac-pane-pad: 28px 42px 22px 32px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}

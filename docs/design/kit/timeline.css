@@ -1,0 +1,227 @@
+/* macOS wireframe kit — timing visualizations.
+ *
+ * .tl                    wrapper; add .is-waterfall to switch variants
+ * .tl-stacked            offset rows, one per step
+ * .tl-waterfall          one continuous span with an axis and cursor
+ * .tl-bg / .tl-cause     background lane shown separately from the click path
+ *
+ * Bar positions are inline percentages supplied by the page, e.g.
+ * style="left:25.36%;width:60.15%".
+ */
+
+.tl-stacked {
+  display: block;
+}
+
+.tl.is-waterfall .tl-stacked {
+  display: none;
+}
+
+.tl-waterfall {
+  display: none;
+}
+
+.tl.is-waterfall .tl-waterfall {
+  display: block;
+}
+
+/* stacked rows */
+
+.tl-row {
+  display: grid;
+  grid-template-columns: 118px 1fr 52px;
+  align-items: center;
+  gap: 10px;
+  height: 23px;
+}
+
+.tl-step {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #dfe2e6;
+}
+
+.tl-track {
+  position: relative;
+  height: 12px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.tl-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 3px;
+}
+
+.tl-bar.menu {
+  width: 2px;
+  border-radius: 1px;
+  background: #8b9099;
+}
+
+.tl-bar.shown { background: var(--mac-tl-1); }
+.tl-bar.ready { background: var(--mac-tl-2); }
+.tl-bar.pane { background: var(--mac-tl-3); }
+
+.tl-dur {
+  text-align: right;
+  font-size: 11.5px;
+  color: #b9bec5;
+}
+
+/* waterfall */
+
+.tl-labels {
+  position: relative;
+  height: 48px;
+  margin-bottom: 2px;
+}
+
+.tl-lbl {
+  position: absolute;
+  top: 15px;
+  transform: translateX(-50%);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.tl-lbl.menu {
+  top: 0;
+  transform: none;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  text-align: left;
+}
+
+.tl-lbl.menu em {
+  margin-top: 0;
+}
+
+.tl-lbl b {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: #dfe2e6;
+}
+
+.tl-lbl em {
+  display: block;
+  margin-top: 1px;
+  font-style: normal;
+  font-size: 11px;
+  color: var(--mac-muted);
+}
+
+.tl-plot {
+  position: relative;
+  height: 16px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.tl-grid {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.tl-marker {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  border-radius: 1px;
+  background: #8b9099;
+  z-index: 3;
+}
+
+.tl-seg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+}
+
+.tl-seg.shown {
+  background: var(--mac-tl-1);
+  border-radius: 4px 0 0 4px;
+  box-shadow: inset -1px 0 rgba(0, 0, 0, 0.35);
+}
+
+.tl-seg.ready {
+  background: var(--mac-tl-2);
+  box-shadow: inset -1px 0 rgba(0, 0, 0, 0.25);
+}
+
+.tl-seg.pane {
+  background: var(--mac-tl-3);
+  border-radius: 0 4px 4px 0;
+}
+
+.tl-cursor {
+  position: absolute;
+  top: -8px;
+  bottom: -8px;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.72);
+  z-index: 4;
+}
+
+.tl-axis {
+  position: relative;
+  height: 24px;
+  margin-top: 4px;
+  font-size: 10.5px;
+  color: #8b9099;
+}
+
+.tl-axis span {
+  position: absolute;
+  top: 3px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.tl-axis span:first-child {
+  transform: none;
+}
+
+.tl-axis span.last {
+  transform: translateX(-100%);
+}
+
+/* background lane */
+
+.tl-bg {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 24px;
+  width: 100%;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 5px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.055));
+  font-size: 11.5px;
+  color: #cfd3d8;
+}
+
+.tl-bg .scale {
+  font-size: 10.5px;
+  color: #8b9099;
+}
+
+.tl-bg b {
+  font-weight: 500;
+}
+
+.tl-cause {
+  margin: 6px 0 0;
+  font-size: 11.5px;
+  color: var(--mac-dim);
+}

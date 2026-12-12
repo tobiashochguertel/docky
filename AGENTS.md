@@ -47,7 +47,8 @@ the normative artifact.
 
 1. Explore one open question per session with `openrouter-image`, recording every turn in
    `docs/design/<feature>/session.yaml`.
-2. Port the accepted idea to a committed HTML/CSS wireframe and render the PNG from it.
+2. Port the accepted idea to a committed HTML/CSS wireframe, using the shared parts in
+   `docs/design/kit/`, and render the PNG from it.
 3. Update the design doc with the decision and rejected alternatives.
 4. Do not write app code before the design is approved; implement from the wireframe, never from the
    generated image.

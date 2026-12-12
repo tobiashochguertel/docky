@@ -25,11 +25,14 @@ Those values first became reliable in the wireframe.
 | `docs/design/<feature>/session.yaml` | every turn: prompt, references, parameters, result, cost, note | the design conversation |
 | `docs/design/<feature>/turn-N.jpg` | raw model output | inspiration only |
 | `docs/design/<feature>/mockup.html` + `.css` | wireframe source | layout, text, geometry |
+| `docs/design/kit/` | shared window, controls, table and timeline CSS | reusable parts |
 | `docs/assets/<feature>-mockup.png` | rendered wireframe | review and handoff |
 | `docs/<feature>-design.md` | decisions, glossary, open questions | scope and rationale |
 
 Commit the HTML/CSS source. A mockup whose source exists only in `/tmp` cannot be revised, diffed or
-handed to the next agent.
+handed to the next agent. New wireframes link
+[`docs/design/kit/kit.css`](kit/README.md) instead of re-deriving window chrome, chips, tables or the
+timeline; the Performance Inspector is the reference consumer.
 
 ## 3. The loop
 

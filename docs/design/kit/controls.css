@@ -1,0 +1,113 @@
+/* macOS wireframe kit — content typography, context line, chips, section labels, footer. */
+
+.mac-h1 {
+  margin: 0;
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #f1f3f5;
+}
+
+.mac-context {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  color: var(--mac-text-2);
+}
+
+.mac-context .key {
+  font-weight: 600;
+  color: #dde1e6;
+}
+
+.mac-context .sep {
+  margin: 0 2px;
+  color: var(--mac-dim);
+}
+
+.mac-chips {
+  display: flex;
+  gap: 8px;
+  margin-top: 13px;
+}
+
+.mac-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 11px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  font-size: 11px;
+  color: var(--mac-muted);
+  white-space: nowrap;
+}
+
+.mac-chip b {
+  font-weight: 500;
+  color: #e2e5e9;
+}
+
+.mac-chip.is-complete {
+  color: #b9d7c1;
+  border-color: rgba(90, 200, 120, 0.22);
+  background: rgba(45, 130, 75, 0.10);
+}
+
+.mac-chip.is-complete i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #34c759;
+}
+
+.mac-description {
+  margin: 13px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #a8aeb5;
+}
+
+.mac-section {
+  margin: 21px 0 10px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #7c8289;
+}
+
+.mac-section--steps {
+  margin-top: 18px;
+}
+
+.mac-footer {
+  margin-top: auto;
+  padding-top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #7c8289;
+}
+
+.mac-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mac-legend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+.mac-legend i.fg { background: var(--mac-accent); }
+.mac-legend i.bg { background: var(--mac-tl-bg); margin-left: 10px; }
+
+.mac-glossary {
+  margin-left: 16px;
+  color: var(--mac-muted);
+}

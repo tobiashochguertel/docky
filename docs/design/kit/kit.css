@@ -1,0 +1,9 @@
+/* macOS wireframe kit — single entry point.
+ * Link this one file, then add page-specific CSS after it.
+ */
+
+@import url("./tokens.css");
+@import url("./window.css");
+@import url("./controls.css");
+@import url("./table.css");
+@import url("./timeline.css");
