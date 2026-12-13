@@ -80,10 +80,20 @@ final class WindowSwitcherOverlayWindowController: NSWindowController {
             .store(in: &cancellables)
     }
 
+    /// Resolve the panel the user is acting on. In `.allDisplays` the owner
+    /// panel is not necessarily the one with the tile; adoption keeps holds
+    /// and anchors on the interacted display.
+    private func adoptInteractionPanel() {
+        if let interaction = MainWindow.interactionWindow {
+            mainWindow = interaction
+        }
+    }
+
     private func presentOverlay() {
         guard let window else { return }
 
         guard showsOverlayUI else {
+        adoptInteractionPanel()
             configureHiddenWindowState()
             return
         }

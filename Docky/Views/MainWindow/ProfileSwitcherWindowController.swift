@@ -106,7 +106,17 @@ final class ProfileSwitcherWindowController: NSWindowController {
         return profileService.profiles.count > 1
     }
 
+    /// Resolve the panel the user is acting on. In `.allDisplays` the owner
+    /// panel is not necessarily the one with the tile; adoption keeps holds
+    /// and anchors on the interacted display.
+    private func adoptInteractionPanel() {
+        if let interaction = MainWindow.interactionWindow {
+            mainWindow = interaction
+        }
+    }
+
     private func applyStripVisibility(force: Bool = false) {
+        adoptInteractionPanel()
         guard let window else { return }
         let visible = shouldShowStrip()
         guard force || visible != isStripVisible else { return }

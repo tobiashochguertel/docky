@@ -305,10 +305,6 @@ final class MainWindow: NSPanel {
     private var hideWorkItem: DispatchWorkItem?
     private var fullscreenRecheckWorkItem: DispatchWorkItem?
     private var fullscreenRevealWorkItem: DispatchWorkItem?
-    private var globalPointerMonitor: Any?
-    private var localPointerMonitor: Any?
-    private var globalDragRevealMonitor: Any?
-    private var localDragRevealMonitor: Any?
     private var revealMonitorEvents: NSEvent.EventTypeMask = []
     private var postRevealPointerCheckWorkItem: DispatchWorkItem?
     private var revealTriggerZone: CGRect = .zero
@@ -463,13 +459,21 @@ final class MainWindow: NSPanel {
     /// back to the overlay owner (not whichever panel happens to be first).
     static var interactionWindow: MainWindow? {
         let windows = NSApp.windows.compactMap { $0 as? MainWindow }
-        let owner = windows.first { $0.ownsOverlays } ?? windows.first
-        if DockyPreferences.shared.windowDisplayTarget == .allDisplays {
-            let point = NSEvent.mouseLocation
-            return windows.first { $0.isVisible && $0.screen?.frame.contains(point) == true }
-                ?? owner
+        let candidates = windows.map {
+            DockPanelCandidate(
+                frame: $0.frame,
+                isVisible: $0.isVisible,
+                ownsOverlays: $0.ownsOverlays
+            )
         }
-        return owner
+        guard let index = DockInteractionRouter.pick(
+            point: NSEvent.mouseLocation,
+            candidates: candidates,
+            allDisplays: DockyPreferences.shared.windowDisplayTarget == .allDisplays
+        ) else {
+            return nil
+        }
+        return windows[index]
     }
 
     func refreshDisplayFrame() {
@@ -513,18 +517,6 @@ final class MainWindow: NSPanel {
         fullscreenRecheckWorkItem?.cancel()
         fullscreenRevealWorkItem?.cancel()
         postRevealPointerCheckWorkItem?.cancel()
-        if let globalPointerMonitor {
-            NSEvent.removeMonitor(globalPointerMonitor)
-        }
-        if let localPointerMonitor {
-            NSEvent.removeMonitor(localPointerMonitor)
-        }
-        if let globalDragRevealMonitor {
-            NSEvent.removeMonitor(globalDragRevealMonitor)
-        }
-        if let localDragRevealMonitor {
-            NSEvent.removeMonitor(localDragRevealMonitor)
-        }
     }
 
     override func order(_ place: NSWindow.OrderingMode, relativeTo otherWin: Int) {
@@ -713,26 +705,21 @@ final class MainWindow: NSPanel {
     }
 
     private func updatePointerScreenMonitoring() {
-        if let globalPointerMonitor {
-            NSEvent.removeMonitor(globalPointerMonitor)
-            self.globalPointerMonitor = nil
-        }
-        if let localPointerMonitor {
-            NSEvent.removeMonitor(localPointerMonitor)
-            self.localPointerMonitor = nil
+        guard preferences.windowDisplayTarget == .displayContainingPointer else {
+            DockPointerRouter.shared.setMask([], channel: .screenChange, for: self) { _ in }
+            return
         }
 
-        guard preferences.windowDisplayTarget == .displayContainingPointer else { return }
-
-        let pointerEvents: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged, .rightMouseDragged, .otherMouseDragged, .scrollWheel]
-        if PermissionsService.shared.accessibility == .granted {
-            globalPointerMonitor = NSEvent.addGlobalMonitorForEvents(matching: pointerEvents) { [weak self] _ in
-                self?.handlePointerScreenChangeIfNeeded()
-            }
-        }
-        localPointerMonitor = NSEvent.addLocalMonitorForEvents(matching: pointerEvents) { [weak self] event in
+        let pointerEvents: NSEvent.EventTypeMask = [
+            .mouseMoved, .leftMouseDragged, .rightMouseDragged,
+            .otherMouseDragged, .scrollWheel,
+        ]
+        DockPointerRouter.shared.setMask(
+            pointerEvents,
+            channel: .screenChange,
+            for: self
+        ) { [weak self] _ in
             self?.handlePointerScreenChangeIfNeeded()
-            return event
         }
     }
 
@@ -763,25 +750,9 @@ final class MainWindow: NSPanel {
         guard events != revealMonitorEvents else { return }
         revealMonitorEvents = events
 
-        if let globalDragRevealMonitor {
-            NSEvent.removeMonitor(globalDragRevealMonitor)
-            self.globalDragRevealMonitor = nil
-        }
-        if let localDragRevealMonitor {
-            NSEvent.removeMonitor(localDragRevealMonitor)
-            self.localDragRevealMonitor = nil
-        }
-
-        guard !events.isEmpty else { return }
-
-        globalDragRevealMonitor = NSEvent.addGlobalMonitorForEvents(matching: events) { [weak self] event in
-            DockyLog.write(.trace, "pointer", "revealMonitor(global) type=\(event.type.rawValue) mouse=\(NSEvent.mouseLocation)")
+        DockPointerRouter.shared.setMask(events, channel: .reveal, for: self) { [weak self] event in
+            DockyLog.write(.trace, "pointer", "revealMonitor type=\(event.type.rawValue) mouse=\(NSEvent.mouseLocation)")
             self?.syncPointerPresence()
-        }
-        localDragRevealMonitor = NSEvent.addLocalMonitorForEvents(matching: events) { [weak self] event in
-            DockyLog.write(.trace, "pointer", "revealMonitor(local) type=\(event.type.rawValue) mouse=\(NSEvent.mouseLocation)")
-            self?.syncPointerPresence()
-            return event
         }
     }
 

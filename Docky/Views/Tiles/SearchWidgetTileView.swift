@@ -20,6 +20,7 @@ import SwiftUI
 
 struct SearchWidgetTileView: View {
     @Environment(\.widgetTextScale) private var textScale
+    @State private var focusedPanel: MainWindow?
 
     let tile: WidgetTile
     let cornerRadius: CGFloat
@@ -54,12 +55,16 @@ struct SearchWidgetTileView: View {
             // current key window, it just gates future requests).
             MainWindow.allowsKeyWindow = focused
             DispatchQueue.main.async {
-                let target = focused ? MainWindow.interactionWindow : NSApp.keyWindow as? MainWindow
-                guard let window = target else { return }
                 if focused {
-                    window.makeKey()
+                    // Remember the panel that was made key so losing focus
+                    // resigns the same one, even if the pointer moved to
+                    // another display in between.
+                    let target = MainWindow.interactionWindow
+                    focusedPanel = target
+                    target?.makeKey()
                 } else {
-                    window.resignKey()
+                    focusedPanel?.resignKey()
+                    focusedPanel = nil
                 }
             }
         }
