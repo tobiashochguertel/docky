@@ -1770,6 +1770,16 @@ todos:
       - DockyUITests/DockyUITests.swift
       - mise.toml
       - AGENTS.md
+    comments:
+      - date:
+          date: '2026-12-13'
+          time: 15:24:18
+          timezone: +01:00
+        text: "Status: the runner the todo asks for now exists in the user tooling (pep723-scripts tart-uitest: 'tart-uitest run --scheme Docky --extra-arg -only-testing:DockyUITests' exports git archive HEAD, boots a clone headless, runs xcodebuild and streams the xcresult back). The golden image macos-uitest-golden now exists and boots (tart list/ip work). Blocker: tart exec cannot connect because the Tart Guest Agent is not running/installed in the image, and the guest admin password is unknown, so provisioning needs a manual VNC login. Also note 'tart run --dir=...' failed here with 'directory sharing device configuration is invalid', which tart-uitest depends on. Next step is guest-side: install tart-guest-agent and restore the password, then add a docky:test-vm mise task calling tart-uitest."
+    updated:
+      date: '2026-12-13'
+      time: 15:24:18
+      timezone: +01:00
   - id: investigate-ax-window-enumeration-stall
     title: Investigate 1 s AX window enumeration stalls
     description:
