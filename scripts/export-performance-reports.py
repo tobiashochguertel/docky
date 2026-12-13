@@ -28,7 +28,7 @@ from __future__ import annotations
 import json
 import subprocess
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -136,12 +136,38 @@ def report_icons(
     ]
 
 
-def icon_summary(items: list[dict[str, Any]]) -> str:
+def median(values: list[float]) -> float:
+    ordered = sorted(values)
+    return ordered[len(ordered) // 2]
+
+
+def wall_span(items: list[dict[str, Any]]) -> float:
+    """Wall time covered by overlapping measurements.
+
+    Measurements are recorded at completion, so each start is estimated as
+    `timestamp - milliseconds`. Summing durations double-counts work that ran
+    concurrently (for example behind the four-wide icon load gate); the wall
+    span is what a user actually waits through.
+    """
+    spans: list[tuple[datetime, datetime]] = []
+    for item in items:
+        end = parse_date(item.get("timestamp"))
+        if end is None:
+            continue
+        start = end - timedelta(milliseconds=float(item.get("milliseconds", 0)))
+        spans.append((start, end))
+    if not spans:
+        return 0.0
+    return (max(end for _, end in spans) - min(start for start, _ in spans)).total_seconds() * 1_000
+
+
+def icon_summary(items: list[dict[str, Any]], *, label: str = "loads") -> str:
     values = [float(item.get("milliseconds", 0)) for item in items]
     return (
-        f"{len(items)} loads, total {duration(sum(values))}, "
-        f"max {duration(max(values))}, "
-        f"{sum(1 for item in items if item.get('isSlow'))} SLOW"
+        f"{len(items)} {label}, wall {duration(wall_span(items))}, "
+        f"median {duration(median(values))}, max {duration(max(values))}, "
+        f"{sum(1 for item in items if item.get('isSlow'))} SLOW "
+        f"(summed spans {duration(sum(values))})"
     )
 
 
@@ -171,10 +197,27 @@ def findings(
         item
         for item in measurements
         if item.get("category") == "icons"
-        and str(item.get("name", "")).startswith("settings row")
+        and str(item.get("name", "")).startswith("settings row ")
+        and not str(item.get("name", "")).startswith(
+            ("settings row resolve ", "settings row await ")
+        )
+    ]
+    icon_work = [
+        item
+        for item in measurements
+        if item.get("category") == "icons"
+        and str(item.get("name", "")).startswith("async icon ")
     ]
     if icon_rows:
-        result.append(f"**App Icons row icons:** {icon_summary(icon_rows)}.")
+        result.append(
+            f"**App Icons row icons:** {icon_summary(icon_rows, label='rows')}. "
+            "Row spans include waiting for the four-wide load gate, so they "
+            "overlap; the wall column is the real wait."
+        )
+    if icon_work:
+        result.append(
+            f"**App Icons icon work:** {icon_summary(icon_work, label='loads')}."
+        )
 
     app_icons = next(
         (report for report in reports if "App Icons" in str(report.get("title", ""))),

@@ -2055,9 +2055,14 @@ todos:
           time: 14:31:05
           timezone: +01:00
         text: 'Paged the visible lists: 50 Override rows + 25 Other Apps rows, with Show more. Probe before: 191 unique loads / 79.9 s / 98 SLOW / max 1.41 s. After: 75 loads / 26.63 s / 41 SLOW / max 0.98 s. Remaining: lazy load on scroll and bounded prefetch.'
+      - date:
+          date: '2026-12-13'
+          time: 14:40:52
+          timezone: +01:00
+        text: "Split the row metric and corrected the diagnosis: override resolve is 0 ms, LaunchServices icon work is 9-14 ms median, and the 19-79 s 'total' was summed overlapping gate waits. The page's wall time is ~850 ms and the pane installs sub-millisecond. Added the known bundle URL to entries so each load skips a second LaunchServices lookup, raised the SLOW threshold for gate-limited row spans, and made the exporter print wall/median plus separate icon work. Paging reduced 191 to 75 loads."
     updated:
       date: '2026-12-13'
-      time: 14:31:06
+      time: 14:40:52
       timezone: +01:00
   - id: replace-helper-integration-launches
     title: Replace real helper launches in integration tests

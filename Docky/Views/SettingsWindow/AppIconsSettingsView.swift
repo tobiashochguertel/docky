@@ -206,7 +206,8 @@ struct AppIconsSettingsView: View {
             return AppIconSettingsEntry(
                 bundleIdentifier: bundleIdentifier,
                 displayName: displayName,
-                subtitle: subtitle
+                subtitle: subtitle,
+                url: appURL
             )
         }
         .sorted { lhs, rhs in
@@ -243,7 +244,8 @@ struct AppIconsSettingsView: View {
                 AppIconSettingsEntry(
                     bundleIdentifier: app.bundleIdentifier,
                     displayName: app.displayName,
-                    subtitle: app.bundleIdentifier
+                    subtitle: app.bundleIdentifier,
+                    url: app.url
                 )
             }
         otherAppsModel.update(entries: entries)
@@ -432,22 +434,40 @@ private struct AppIconOverrideRow: View {
     /// opening the pane never blocks on LaunchServices for hundreds of rows.
     private func loadPreviewImage() async -> NSImage {
         let startedAt = ContinuousClock.now
-        let image: NSImage
-
-        if let overrideURL = preferences.appIconOverride(
+        let overrideURL = preferences.appIconOverride(
             forBundleIdentifier: entry.bundleIdentifier
-        )?.effectiveIconURL,
+        )?.effectiveIconURL
+
+        let image: NSImage
+        if let overrideURL,
            let overrideImage = IconCacheService.shared.image(forImageFileURL: overrideURL) {
             image = overrideImage
         } else if let themeIconURL,
                   let themeImage = IconCacheService.shared.image(forImageFileURL: themeIconURL) {
             image = themeImage
         } else {
-            image = await IconCacheService.shared.loadIconAsync(forBundleIdentifier: entry.bundleIdentifier)
+            let awaitStart = ContinuousClock.now
+            image = await IconCacheService.shared.loadIconAsync(
+                forBundleIdentifier: entry.bundleIdentifier,
+                fileURL: entry.url
+            )
+            DockyLog.timing(
+                "icons",
+                "settings row await \(entry.bundleIdentifier)",
+                awaitStart.duration(to: .now),
+                level: .trace,
+                slowAfter: .seconds(2)
+            )
         }
 
         let elapsed = startedAt.duration(to: .now)
-        DockyLog.timing("icons", "settings row \(entry.bundleIdentifier)", elapsed, level: .trace)
+        DockyLog.timing(
+            "icons",
+            "settings row \(entry.bundleIdentifier)",
+            elapsed,
+            level: .trace,
+            slowAfter: .seconds(2)
+        )
         return image
     }
 
@@ -471,6 +491,21 @@ struct AppIconSettingsEntry: Identifiable, Sendable {
     let bundleIdentifier: String
     let displayName: String
     let subtitle: String
+    /// Known bundle location, when discovery already resolved it. Passing it
+    /// to the icon loader skips a second LaunchServices lookup per row.
+    let url: URL?
+
+    init(
+        bundleIdentifier: String,
+        displayName: String,
+        subtitle: String,
+        url: URL? = nil
+    ) {
+        self.bundleIdentifier = bundleIdentifier
+        self.displayName = displayName
+        self.subtitle = subtitle
+        self.url = url
+    }
 
     var id: String { bundleIdentifier }
 }

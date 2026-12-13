@@ -28,13 +28,13 @@ board:
     - name: in-progress
       todos:
         - headless-app-icons-pane-tests
-        - optimize-app-icons-row-icon-loading
       wip_limit: 4
       started: true
     - name: review
       todos:
         - split-headless-e2e-test-plans
         - headless-performance-inspector-tests
+        - optimize-app-icons-row-icon-loading
       started: true
       wip_limit: 2
     - name: done

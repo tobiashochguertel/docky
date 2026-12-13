@@ -85,15 +85,20 @@ nonisolated enum DockyLog {
     /// always emitted (as `SLOW`) regardless of the configured level, so a
     /// Release build — whose build default is `off` — still surfaces stalls
     /// in the unified log. Faster entries follow the normal level gate.
+    ///
+    /// `slowAfter` raises the threshold for one entry. Use it for spans that
+    /// legitimately wait on a shared gate: those durations overlap with other
+    /// work and do not mean the caller stalled.
     static func timing(
         _ category: String,
         _ name: @autoclosure () -> String,
         _ duration: Duration,
-        level: DockyLogLevel = .debug
+        level: DockyLogLevel = .debug,
+        slowAfter: Duration? = nil
     ) {
         let label = name()
         let ms = String(format: "%.2f ms", duration.milliseconds)
-        let isSlow = duration >= slowThreshold
+        let isSlow = duration >= (slowAfter ?? slowThreshold)
         measurementSink?(
             DockyMeasurement(
                 category: category,

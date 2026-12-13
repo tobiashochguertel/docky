@@ -175,7 +175,10 @@ final class IconCacheService {
     /// Loads the icon on a background priority and stores the result
     /// in the cache. NSWorkspace.icon is thread-safe and NSCache is
     /// thread-safe, so the load can run anywhere.
-    func loadIconAsync(forBundleIdentifier bundleIdentifier: String) async -> NSImage {
+    func loadIconAsync(
+        forBundleIdentifier bundleIdentifier: String,
+        fileURL: URL? = nil
+    ) async -> NSImage {
         _ = revision
         let key = "bundle:\(bundleIdentifier)" as NSString
         if let cached = cache.object(forKey: key) { return cached }
@@ -184,8 +187,9 @@ final class IconCacheService {
         let startedAt = ContinuousClock.now
         let image = await Task.detached(priority: .utility) { [cache] in
             let image: NSImage
-            if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier) {
-                image = Self.workspaceIcon(forFile: url.path)
+            if let path = fileURL?.path ?? NSWorkspace.shared
+                .urlForApplication(withBundleIdentifier: bundleIdentifier)?.path {
+                image = Self.workspaceIcon(forFile: path)
             } else {
                 image = NSImage(systemSymbolName: "app.fill", accessibilityDescription: nil) ?? NSImage()
             }

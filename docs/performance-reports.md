@@ -87,17 +87,30 @@ The full list is in the YAML under `measurements`.
 | Catalog refresh (background) | Stale-while-revalidate scan. Not part of the click total. |
 
 The pane pages both lists: 50 Override rows and 25 Other Apps rows initially; **Show more** adds
-another page. Before paging, a probe loaded 191 unique row icons (79.9 s total, 98 SLOW). After
-paging it loaded 75 (26.6 s, 41 SLOW) — fewer rows start their icon work, while the remaining cost is
-still LaunchServices per icon.
+another page. Before paging, a probe started 191 unique row icon loads. After paging it starts 75.
+
+Read the row metric as a queue, not a stall. Each `settings row <bundle>` span starts when the row
+asks for its icon and ends when SwiftUI applies it, so it includes waiting behind the four-wide load
+gate. Row spans therefore overlap:
+
+| Metric | Meaning | Measured |
+| --- | --- | --- |
+| `settings row <bundle>` | Request until the image is applied, gate wait included | 75 rows, wall 848 ms, median 0.01 ms (cached) |
+| `settings row await <bundle>` | The awaited load hop | 75 rows, gate-limited |
+| `async icon <bundle>` | The LaunchServices work itself, after the gate | 54 loads, wall 322 ms, median 9 ms, 4 SLOW |
+
+The exporter prints `wall` separately from the summed spans. Summing row spans double-counts
+concurrent waits: 75 rows summed to 24.39 s while the whole page finished in 848 ms. Row spans also
+use a 2 s `slowAfter`, so waiting on the shared gate is not reported as SLOW; only real icon work
+crosses the 50 ms threshold. The pane itself stays sub-millisecond (`Pane installed`), so this
+category explains slow icon population, not a slow dialog.
 
 Two things to check when the pane feels slow:
 
 1. **Snapshot > 1 s** — the catalog was cold or a launch scan was in flight. The new report waits for the
    data task, so this is visible instead of stopping at pane appearance.
-2. **`icons` category in the appendix** — each visible row loads its icon through LaunchServices,
-   gated at 4 concurrent loads. A high total or SLOW count here explains a dialog that appears quickly
-   but populates slowly.
+2. **`async icon` wall time** — the real LaunchServices cost. A high wall time with a low median means
+   many rows, not a slow icon; high medians mean LaunchServices itself is slow.
 
 A cold run can be reproduced without waiting for the seven-day cache expiry:
 
