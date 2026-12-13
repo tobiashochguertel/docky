@@ -24,11 +24,11 @@ board:
         - replace-helper-integration-launches
     - name: next
       todos:
-        - headless-app-icons-pane-tests
         - optimize-app-icons-row-icon-loading
       wip_limit: 4
     - name: in-progress
-      todos: []
+      todos:
+        - headless-app-icons-pane-tests
       wip_limit: 4
       started: true
     - name: review

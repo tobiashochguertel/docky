@@ -1995,7 +1995,7 @@ todos:
         - 'Want: filtering and row states tested without XCUITest'
         - 'Want: services injectable so tests use fakes'
         - 'Want: scroll/pointer behaviour left to the e2e slice'
-    status: todo
+    status: in-progress
     priority: high
     tags:
       - testing
@@ -2010,6 +2010,16 @@ todos:
       - Docky/Views/SettingsWindow/AppIconsSettingsView.swift
       - Docky/Services/AppDiscoveryService.swift
       - Docky/Services/IconCacheService.swift
+    comments:
+      - date:
+          date: '2026-12-13'
+          time: 14:25:26
+          timezone: +01:00
+        text: 'Extracted AppIconsFilter from the view and added 5 headless tests for empty/case-insensitive/bundle-id/no-match/paging behaviour. Remaining: injectable preferences/workspace/discovery/icon services and headless loading/empty/row-state view tests.'
+    updated:
+      date: '2026-12-13'
+      time: 14:25:27
+      timezone: +01:00
   - id: optimize-app-icons-row-icon-loading
     title: Reduce App Icons row icon loading cost
     description:

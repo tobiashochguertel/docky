@@ -261,16 +261,11 @@ struct AppIconsSettingsView: View {
     }
 
     private var filteredOtherApps: [AppIconSettingsEntry] {
-        let query = otherAppsSearch.trimmingCharacters(in: .whitespacesAndNewlines).localizedLowercase
-        guard !query.isEmpty else { return otherApps }
-        return otherApps.filter {
-            $0.displayName.localizedLowercase.contains(query)
-                || $0.bundleIdentifier.localizedLowercase.contains(query)
-        }
+        AppIconsFilter.filtered(otherApps, query: otherAppsSearch)
     }
 
     private var visibleOtherApps: [AppIconSettingsEntry] {
-        Array(filteredOtherApps.prefix(visibleOtherAppsCount))
+        AppIconsFilter.visible(filteredOtherApps, limit: visibleOtherAppsCount)
     }
 
     private var folderEntries: [FolderIconSettingsEntry] {
@@ -465,7 +460,7 @@ private struct AppIconOverrideRow: View {
     }
 }
 
-private struct AppIconSettingsEntry: Identifiable, Sendable {
+struct AppIconSettingsEntry: Identifiable, Sendable {
     let bundleIdentifier: String
     let displayName: String
     let subtitle: String
