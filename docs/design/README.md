@@ -122,6 +122,9 @@ The wireframe is where the design becomes reviewable and implementable.
 - The design document records the accepted direction, the rejected alternatives and why.
 - The rendered mockup becomes the reference for implementation; the session YAML stays as context,
   not as a specification.
+- Map the wireframe to native controls with
+  [swiftui-mapping.md](kit/swiftui-mapping.md) before implementation; it lists the native counterpart
+  for each part and what must not be drawn in the app.
 - No application code until the design is approved. Once approved, implementation follows the
   wireframe, never the generated image.
 

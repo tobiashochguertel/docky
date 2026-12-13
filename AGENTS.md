@@ -51,7 +51,7 @@ the normative artifact.
    `docs/design/kit/`, and render the PNG from it.
 3. Update the design doc with the decision and rejected alternatives.
 4. Do not write app code before the design is approved; implement from the wireframe, never from the
-   generated image.
+   generated image. Use the [SwiftUI mapping](docs/design/kit/swiftui-mapping.md) as the checklist.
 
 Full process, prompt contract and checklist: [docs/design/README.md](docs/design/README.md).
 

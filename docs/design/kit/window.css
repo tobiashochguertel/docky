@@ -143,3 +143,19 @@
   flex-direction: column;
   padding: var(--mac-pane-pad);
 }
+
+.mac-sidebar-empty {
+  margin: 4px 10px;
+  font-size: 11px;
+  color: var(--mac-dim);
+}
+
+.mac-reports li.is-failed::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--mac-slow);
+  margin-left: auto;
+  align-self: center;
+}

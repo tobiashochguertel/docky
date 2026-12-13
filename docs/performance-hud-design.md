@@ -45,17 +45,41 @@ API is stateless; continuity comes from `--reference @N` plus the short recap, n
 
 ### Interaction states
 
-The kit styles three states the report needs: SLOW (red, ≥ 50 ms on the foreground lane), the bar
-tooltip, and the glossary popover. Renders:
+The kit styles the report's interaction states: SLOW (red, ≥ 50 ms on the foreground lane), the bar
+tooltip, the glossary popover and keyboard focus. Renders:
 [slow](assets/performance-inspector-state-slow.png) ·
 [hover](assets/performance-inspector-state-hover.png) ·
-[glossary](assets/performance-inspector-state-glossary.png).
+[glossary](assets/performance-inspector-state-glossary.png) ·
+[focus](assets/performance-inspector-state-focus.png).
 
 ![Glossary popover over the steps table](assets/performance-inspector-state-glossary.png)
 
 *The glossary opens from the footer and overlays the table. The definitions match the glossary
 section below; the hover state shows the same terms for a single step. Source:
 [states.html](design/performance-inspector/states.html).*
+
+### Edge cases
+
+[Empty](assets/performance-inspector-empty.png) ·
+[failed](assets/performance-inspector-error.png).
+
+*The empty state offers “Open Settings…”. The failed state keeps the report header, marks the row and
+chip red, and offers “Try again” and “Copy details”. Source:
+[edge-cases.html](design/performance-inspector/edge-cases.html).*
+
+### Navigation alternative: tabs
+
+![Tabs instead of the sidebar](assets/performance-inspector-tabs.png)
+
+*Report tabs in place of the sidebar, with the running App Icons report marked by a dot. This is an
+alternative, not the agreed layout: the sidebar keeps times visible and matches Settings. Source:
+[tabs.html](design/performance-inspector/tabs.html).*
+
+### Implementation mapping
+
+Before writing app code, use the [SwiftUI mapping](design/kit/swiftui-mapping.md): it maps every kit
+part to a native control, fixes the 760×640 panel size, and lists what must not be drawn in the app
+(window chrome, focus rings, keycaps).
 
 ## 1. What is wrong with the current HUD
 

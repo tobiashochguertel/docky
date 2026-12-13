@@ -18,10 +18,10 @@
         <aside class="mac-sidebar">
           <h2 class="mac-sidebar-title">Reports</h2>
           <ul class="mac-reports">
-            <li><time>09:17:51</time><span>App launch</span></li>
-            <li class="is-selected"><time>09:18:06</time><span>Open Settings</span></li>
-            <li><time>09:18:12</time><span>App Icons pane</span></li>
-            <li><time>09:18:20</time><span>Appearance pane</span></li>
+            <li class="mac-focusable"><time>09:17:51</time><span>App launch</span></li>
+            <li class="mac-focusable is-selected"><time>09:18:06</time><span>Open Settings</span></li>
+            <li class="mac-focusable"><time>09:18:12</time><span>App Icons pane</span></li>
+            <li class="mac-focusable"><time>09:18:20</time><span>Appearance pane</span></li>
           </ul>
         </aside>
 
@@ -103,9 +103,11 @@
           </table>
 
           <footer class="mac-footer">
-            <span>Hover a bar for its definition and exact start/end.</span>
+            <span class="mac-footer-text">Hover a bar for its definition and exact start/end.</span>
+            <span class="mac-hint"><span class="mac-kbd">↑</span><span class="mac-kbd">↓</span> move
+              <span class="mac-kbd">↩</span> open <span class="mac-kbd">esc</span> close</span>
             <span class="mac-legend"><i class="fg"></i>foreground <i class="bg"></i>background
-              <span class="mac-glossary">Glossary ›</span></span>
+              <span class="mac-glossary mac-focusable">Glossary ›</span></span>
 
             <div class="mac-popover">
               <h3>Glossary</h3>
@@ -138,6 +140,10 @@
     }
     if (state === "glossary") {
       document.querySelector(".mac-popover").classList.add("is-visible");
+    }
+    if (state === "focus") {
+      document.body.classList.add("is-focus");
+      document.querySelector(".mac-reports li.is-selected").classList.add("is-focused");
     }
   </script>
 </body>

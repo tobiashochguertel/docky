@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Performance Inspector — edge cases</title>
+<link rel="stylesheet" href="../kit/kit.css">
+<style>
+  /* Page-local case switch; the kit supplies every visible part. */
+  .mac-case { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  body[data-case="empty"] .case-error { display: none; }
+  body[data-case="error"] .case-empty { display: none; }
+  /* The error keeps its report header, so its block starts below the chips instead of centring. */
+  .case-error .mac-empty { justify-content: flex-start; padding-top: 52px; }
+</style>
+</head>
+<body class="mac-page" data-case="empty">
+  <main class="mac-stage">
+    <section class="mac-window" aria-label="Performance Inspector">
+      <header class="mac-titlebar">
+        <div class="mac-lights" aria-hidden="true"><i class="red"></i><i class="yellow"></i><i class="green"></i></div>
+        <div class="mac-title">Performance Inspector</div>
+      </header>
+
+      <div class="mac-content">
+        <aside class="mac-sidebar">
+          <h2 class="mac-sidebar-title">Reports</h2>
+          <div class="case-empty">
+            <p class="mac-sidebar-empty">No reports yet</p>
+          </div>
+          <div class="case-error">
+            <ul class="mac-reports">
+              <li><time>09:17:51</time><span>App launch</span></li>
+              <li class="is-selected is-failed"><time>09:18:06</time><span>Open Settings</span></li>
+              <li><time>09:18:12</time><span>App Icons pane</span></li>
+              <li><time>09:18:20</time><span>Appearance pane</span></li>
+            </ul>
+          </div>
+        </aside>
+
+        <section class="mac-pane">
+          <div class="mac-empty case-empty">
+            <div class="mac-empty-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <circle cx="12" cy="12" r="8"></circle>
+                <path d="M12 8v4l3 2"></path>
+              </svg>
+            </div>
+            <h2 class="mac-empty-title">No reports yet</h2>
+            <p class="mac-empty-body">Open Settings from the Docky menu to record the first timing report.</p>
+            <div class="mac-empty-actions">
+              <button class="mac-button is-primary">Open Settings…</button>
+            </div>
+          </div>
+
+          <div class="mac-case case-error">
+            <h1 class="mac-h1">Open Settings</h1>
+
+            <p class="mac-context">
+              <span class="key">Context</span>
+              <span class="sep">·</span>
+              Docky dock bar → context menu → “Settings…”
+            </p>
+
+            <div class="mac-chips">
+              <span class="mac-chip">Started <b>09:18:06.120</b></span>
+              <span class="mac-chip is-failed"><i></i>Failed after 2.0 s</span>
+            </div>
+
+            <div class="mac-empty is-error">
+              <div class="mac-empty-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                  <path d="M12 4l9 16H3z"></path>
+                  <path d="M12 10v4"></path>
+                  <circle cx="12" cy="17" r="0.7" fill="currentColor" stroke="none"></circle>
+                </svg>
+              </div>
+              <h2 class="mac-empty-title">Report failed</h2>
+              <p class="mac-empty-body">The Settings window did not accept keyboard input within 2 seconds. The report stopped before the first pane was installed.</p>
+              <div class="mac-empty-actions">
+                <button class="mac-button is-primary">Try again</button>
+                <button class="mac-button">Copy details</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <script>
+    const mode = new URLSearchParams(location.search).get("case") || "empty";
+    document.body.dataset.case = mode === "error" ? "error" : "empty";
+  </script>
+</body>
+</html>
