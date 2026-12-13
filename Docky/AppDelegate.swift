@@ -619,23 +619,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     private func makeMainWindowController(screen: NSScreen? = nil) -> MainWindowController? {
-        var topLevelObjects: NSArray?
-        let didLoadNib = Bundle.main.loadNibNamed(
-            "MainWindow",
-            owner: nil,
-            topLevelObjects: &topLevelObjects
-        )
-
-        guard
-            didLoadNib,
-            let mainWindow = (topLevelObjects as? [Any])?.first(where: { $0 is MainWindow }) as? MainWindow
-        else {
-            assertionFailure("Failed to load MainWindow.xib")
-            return nil
-        }
-
         let ownsOverlays = screen == nil
-        if ownsOverlays { mainWindow.markAsOverlayOwner() }
+        let mainWindow = MainWindowFactory.make(ownsOverlays: ownsOverlays)
         if let screen { mainWindow.pin(to: screen) }
         return MainWindowController(window: mainWindow, includesOverlays: ownsOverlays)
     }

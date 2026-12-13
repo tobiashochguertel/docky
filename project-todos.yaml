@@ -2337,7 +2337,7 @@ todos:
   - id: alldisplays-panel-lifecycle
     title: Drive panel lifecycle from topology without reloading the nib per display
     description: 'P1 of ADR-0002. Create/pin/close panels from DisplayTopology; load MainWindow.xib once or construct extra panels programmatically so N displays always yield exactly N panels and no transient shared-metric drift. Acceptance: panel-count tests for create/remove/reorder; no duplicate panels when the menu-bar display changes.'
-    status: in-progress
+    status: done
     priority: high
     tags:
       - multi-display
@@ -2349,12 +2349,18 @@ todos:
       timezone: +01:00
     updated:
       date: '2026-12-13'
-      time: 17:56:40
+      time: 18:07:32
       timezone: +01:00
+    comments:
+      - date:
+          date: '2026-12-13'
+          time: 18:07:31
+          timezone: +01:00
+        text: 'Implemented: MainWindowFactory builds panels programmatically from the configuration the xib carried (borderless nonactivating panel, MainWindowContainerView, disallowed tabbing, non-restorable, tooltips/key-loop off, overlay ownership, first frame applied). AppDelegate no longer loads MainWindow.xib per display; the xib is deleted (the project uses synchronized groups, so no pbxproj edit). Four factory tests cover owner/extra flags, mask/content view, distinct instances and the absence of the nib. Settings probe still renders (window enumeration in the log). Panel create/close counts are covered by the P0 planner tests.'
   - id: alldisplays-overlay-router
     title: Route overlays to the source panel
     description: 'P2 of ADR-0002. Introduce DockInteractionRouter; the panel on the menu-bar display owns global overlays (Launchpad, window switcher, Start menu, editor, profile switcher), and every overlay resolves its source panel at presentation time instead of storing a MainWindow at init. Remove the NSApp.keyWindow fallback in SearchWidgetTileView. Acceptance: a tile on any display opens its overlay anchored to that display, including after a topology change.'
-    status: todo
+    status: in-progress
     priority: high
     tags:
       - multi-display
@@ -2363,6 +2369,10 @@ todos:
     created:
       date: '2026-12-13'
       time: 17:44:46
+      timezone: +01:00
+    updated:
+      date: '2026-12-13'
+      time: 18:07:34
       timezone: +01:00
   - id: alldisplays-pointer-router
     title: Consolidate pointer monitors into one router

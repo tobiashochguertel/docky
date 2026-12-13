@@ -427,11 +427,6 @@ final class MainWindow: NSPanel {
         performSetupIfNeeded()
     }
 
-    override func awakeFromNib() {
-        super.awakeFromNib()
-        applyCurrentFrame(animated: false)
-    }
-
     static func displayID(for screen: NSScreen) -> UInt32? {
         (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value
     }
