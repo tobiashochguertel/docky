@@ -174,6 +174,10 @@ New MAS work should start from `main`; use `feat/mas-sandbox` only as a referenc
   clears it afterwards, even when the run fails. LaunchServices occasionally refuses to start the
   helper (`procNotFound`), which is why it stays out of the daily suite. Registration, ordering and
   the quit decision are covered in process by `DockyTests/WorkspaceSnapshotTests.swift`.
+- If a display disappears during multi-display work, follow
+  [docs/displays/5k-display-reconnect.md](docs/displays/5k-display-reconnect.md). Never simulate an unplug with
+  `displayplacer "id:… enabled:false"`: it drops the display from enumeration and `enabled:true` cannot find it
+  again. Unplug the cable or use the Displays pane instead.
 - Two-screen tests live in `DockyTests/DualDisplayTests.swift`. With fewer than two screens they
   print the reason and return instead of failing, so a remote session on a single virtual display
   (Ferry) keeps the suite green. `mise run docky:test-dual-display` runs them;
