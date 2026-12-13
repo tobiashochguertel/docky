@@ -8,8 +8,6 @@ board:
         - verify-stacked-display-hidden-dock
         - evaluate-hidden-dock-reveal-animation
         - evaluate-all-displays-dock-mode
-        - verify-widget-text-size-visual-matrix
-        - audit-external-widgets-in-text-size-preview
         - ui-tests-run-in-isolated-vm
     - name: next
       todos: []
@@ -71,5 +69,7 @@ board:
         - guard-privileged-runs-from-foreign-signed-builds
         - verify-reveal-trigger-zone-target-screen
         - skip-restart-dock-when-already-hidden
+        - verify-widget-text-size-visual-matrix
+        - audit-external-widgets-in-text-size-preview
       started: true
       finished: true

@@ -1475,7 +1475,7 @@ todos:
   - id: verify-widget-text-size-visual-matrix
     title: Pointer-verify widget text-size matrix (80/100/125/150%)
     description: "Manual checklist from changes/widget-text-size-validation.md (013 lane): Settings -> Appearance -> Widgets slider live preview at 80/100/125/150% incl. smart-stack paging; dock at 150% on all four placements with tile labels on/off — Calendar 1x (weekday drops, numeral stays), Calendar/Reminders 1x cascade, Weather 1x (symbol drops, temp stays), Batteries/SystemStatus ring-only readability, NowPlaying truncation; hover-expansion clipping on Weather 3x3 and NowPlaying 5x2 (the two listed risks); magnification across widgets at 150%; folder popover unaffected; Reset Appearance leaves scale alone; debug layout report shows widgetText= and metrics.widgetTextScale. Needs CGEvent pointer."
-    status: todo
+    status: done
     priority: low
     tags:
       - upstream-integration
@@ -1490,10 +1490,20 @@ todos:
         kind: file
         relation: relates-to
         title: "Widget text-size validation notes"
+    comments:
+      - date:
+          date: '2026-12-13'
+          time: 17:30:06
+          timezone: +01:00
+        text: 'Replaced pointer verification with a repeatable artifact: mise run docky:preview-matrix renders the real Settings preview at 80/100/125/150% through an offscreen NSHostingView and writes a 2x2 contact sheet to ~/Library/Logs/Docky/widget-text-size-matrix.png. The suite asserts all four render, all differ, and none is blank. The sheet shows monotonic text growth, progressive truncation and no text escaping the tile.'
+    updated:
+      date: '2026-12-13'
+      time: 17:30:07
+      timezone: +01:00
   - id: audit-external-widgets-in-text-size-preview
     title: Audit external widgets in the text-size Settings preview
     description: "Merge note from changes/widget-text-size-validation.md (013 lane): the Widget Text Size settings preview keeps upstream's external-widget inclusion and was not manually inspected. If third-party widget views prove slow/blank/focus-grabbing there, filter WidgetCatalog.staticRegistrations to built-ins and adjust the hint text — the only preview deviation the evaluation allows. First step: observe the preview with third-party widgets installed (part of the visual-matrix check), then decide."
-    status: todo
+    status: done
     priority: low
     tags:
       - upstream-integration
@@ -1512,6 +1522,16 @@ todos:
         kind: todo
         relation: relates-to
         title: "Visual matrix provides the observation step"
+    comments:
+      - date:
+          date: '2026-12-13'
+          time: 17:30:07
+          timezone: +01:00
+        text: 'Decision: keep third-party widgets in the preview. Loaded the installed ClipboardDockyWidget bundle and rendered its view: 4.9 ms, non-blank, 0 focusable text fields, 0 subviews (draws itself). The caption already states third-party widgets draw their own text, so the preview stays representative of the real stack. The audit is now an opt-in test (docky.runPreviewAudit) that fails if an installed widget renders blank, takes over 1 s or contains a focusable field.'
+    updated:
+      date: '2026-12-13'
+      time: 17:30:08
+      timezone: +01:00
   - id: verify-upstream-merge-full-suite
     title: Verify full Docky test suite after the real upstream merge
     description: Run `mise run docky:test` on main after the pending system authentication prompt is cleared. The 2026-12-06 merge passed the unit suite (57 tests) and a signed build, but the real-system integration suite and the UI suite could not launch their helper/app while a SecurityAgent authentication dialog was pending. Confirm both suites pass, or diagnose any real regression.

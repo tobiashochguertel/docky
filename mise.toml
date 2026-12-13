@@ -74,6 +74,14 @@ run = "uv run --script scripts/docky.py redeploy"
 description = "Build and deploy the Release build (prefer docky:release, which also verifies)"
 run = "uv run --script scripts/docky.py redeploy --config Release"
 
+[tasks."docky:preview-matrix"]
+description = "Render the widget text-size matrix (80/100/125/150%) to ~/Library/Logs/Docky/widget-text-size-matrix.png"
+run = [
+  "defaults write gt.quintero.Docky docky.runPreviewAudit -bool YES",
+  "uv run --script scripts/docky.py test --only-testing DockyTests/WidgetTextSizeMatrixTests",
+  "defaults write gt.quintero.Docky docky.runPreviewAudit -bool NO",
+]
+
 [tasks."docky:restart"]
 description = "Quit and relaunch the installed app (no rebuild)"
 run = "uv run --script scripts/docky.py restart"

@@ -362,6 +362,11 @@ def test(
         "--only-ui",
         help="Run the opt-in e2e suites: XCUITest UI automation plus the real helper launch.",
     ),
+    only_testing: list[str] = typer.Option(
+        [],
+        "--only-testing",
+        help="Limit the run to a test identifier, e.g. DockyTests/WidgetTextSizeMatrixTests. Repeatable.",
+    ),
     ) -> None:
     """Build Docky and run the test suites in the app host.
 
@@ -400,7 +405,9 @@ def test(
         "-destination", "platform=macOS",
         "-derivedDataPath", str(BUILD_DIR),
     ]
-    if only_ui:
+    if only_testing:
+        test_args.extend(f"-only-testing:{identifier}" for identifier in only_testing)
+    elif only_ui:
         test_args.extend([
             "-only-testing:DockyUITests",
             "-only-testing:DockyTests/IntegrationTests",
