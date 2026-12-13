@@ -35,6 +35,16 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         // Must precede any other AX work — applies process-wide.
         AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), 1.0)
 
+        if SigningIdentityGuard.isForeignSigned {
+            DockyLog.write(
+                .info,
+                "signing",
+                "running a differently signed build; AX observation and permission "
+                    + "prompts are disabled so a grant cannot bind to another requirement. "
+                    + "Set DOCKY_ALLOW_FOREIGN_SIGNED_AX=1 to override."
+            )
+        }
+
         window?.orderOut(nil)
         NSApplication.shared.setActivationPolicy(.accessory)
 

@@ -1841,7 +1841,7 @@ todos:
         - "Gap: Xcode Run can still prompt for Accessibility under the same bundle id"
         - "Want: script-signed Debug/Release keep full functionality"
         - "Want: a foreign-signed run cannot change the stored grant requirement"
-    status: todo
+    status: done
     priority: medium
     tags: [permissions, tcc, signing, tooling, safety]
     created:
@@ -1861,6 +1861,15 @@ todos:
           Found while auditing every path that can change the app's code
           requirement. Manual copies and OS-level tccutil resets remain
           unguardable; the permissions snapshot detects those after the fact.
+      - date:
+          date: '2026-12-13'
+          time: 15:17:16
+          timezone: +01:00
+        text: 'Added SigningIdentityGuard: compares the running designated requirement with /Applications/Docky.app (skipped when absent or APP_STORE_SANDBOX) with a DOCKY_ALLOW_FOREIGN_SIGNED_AX=1 override. Foreign builds skip window observation, accessibility/screen-recording prompts and alerts, and the Full Disk Access probe. Verified with an ad-hoc copy: warning logged, 0 registry/AX lines; Developer ID build logs no warning and installs observers (29 completed, max 156 ms). Note: the ad-hoc test launch still flipped the stored FDA row to denied because the probe was not yet gated; that gap is now closed and the user must re-enable FDA once.'
+    updated:
+      date: '2026-12-13'
+      time: 15:17:17
+      timezone: +01:00
   - id: investigate-ax-observer-install-block
     title: Investigate main-thread blocks while installing AX observers
     description:

@@ -329,7 +329,17 @@ final class PermissionsService: ObservableObject {
 
     @discardableResult
     func requestAccessibilityPermission(prompt: Bool) -> Bool {
-        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: prompt] as CFDictionary
+        // A differently signed build shares Docky's bundle identifier, so a
+        // grant made here would bind to the wrong code requirement.
+        let shouldPrompt = prompt && !SigningIdentityGuard.isForeignSigned
+        if prompt, !shouldPrompt {
+            DockyLog.write(
+                .info,
+                "signing",
+                "accessibility prompt suppressed for a differently signed build"
+            )
+        }
+        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: shouldPrompt] as CFDictionary
         let granted = AXIsProcessTrustedWithOptions(options)
         refreshAccessibility()
         return granted
@@ -337,12 +347,32 @@ final class PermissionsService: ObservableObject {
 
     @discardableResult
     func requestScreenCapturePermission() -> Bool {
+        if SigningIdentityGuard.isForeignSigned {
+            DockyLog.write(
+                .info,
+                "signing",
+                "screen recording prompt suppressed for a differently signed build"
+            )
+            let granted = CGPreflightScreenCaptureAccess()
+            refreshScreenCapture()
+            return granted
+        }
         let granted = CGRequestScreenCaptureAccess()
         refreshScreenCapture()
         return granted
     }
 
     func presentPermissionAlert(for permission: Permission, actionTitle: String) {
+        if SigningIdentityGuard.isForeignSigned,
+           permission == .accessibility || permission == .screenCapture {
+            DockyLog.write(
+                .info,
+                "signing",
+                "permission alert for \(permission.rawValue) suppressed "
+                    + "(\(actionTitle)): this build is signed differently from the installed app"
+            )
+            return
+        }
         let alert = NSAlert()
         alert.messageText = permission.title + " is required"
         alert.informativeText = "Allow Docky in Privacy & Security so it can perform \(actionTitle.lowercased())."
@@ -475,6 +505,9 @@ final class PermissionsService: ObservableObject {
     // MARK: - Full Disk Access probe
 
     private func checkFullDiskAccess() -> Bool {
+        // Reading a protected path under a differently signed copy makes TCC
+        // evaluate (and can rebind) the installed app's grant. Never probe.
+        guard !SigningIdentityGuard.isForeignSigned else { return false }
         let probePath = FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Library/Containers/com.apple.stocks")
             .path

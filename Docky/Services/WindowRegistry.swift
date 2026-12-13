@@ -536,6 +536,16 @@ final class WindowRegistry: ObservableObject {
 
     private func startObservingIfNeeded() {
         guard !observationsActive else { return }
+        guard !SigningIdentityGuard.isForeignSigned else {
+            DockyLog.write(
+                .info,
+                "signing",
+                "window observation skipped: this build is signed differently "
+                    + "from \(SigningIdentityGuard.installedAppURL.path). "
+                    + "Set DOCKY_ALLOW_FOREIGN_SIGNED_AX=1 to override."
+            )
+            return
+        }
         observationsActive = true
 
         subscribeToWorkspaceLifecycle()
@@ -675,6 +685,7 @@ final class WindowRegistry: ObservableObject {
         let existing = applicationObservers[pid]
         let bundleIdentifier = app.bundleIdentifier ?? "?"
         let startedAt = ContinuousClock.now
+        DockyLog.write(.debug, "ax", "install observer start \(bundleIdentifier)")
 
         observerInstallQueue.async { [weak self] in
             guard let self else { return }
@@ -701,6 +712,9 @@ final class WindowRegistry: ObservableObject {
             // Creating an observer succeeds then, but its subscriptions fail.
             // Retain successful subscriptions and retry only this app.
             let appElement = AXUIElementCreateApplication(pid)
+            // Twelve subscriptions at the process-wide 1 s default could pin a
+            // lane for twelve seconds on a hung app.
+            AXUIElementSetMessagingTimeout(appElement, Self.enumerationTimeout)
             let context = Unmanaged.passUnretained(self).toOpaque()
             var needsRetry = false
             for name in Self.observerNotifications {
