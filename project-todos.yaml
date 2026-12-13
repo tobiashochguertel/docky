@@ -1796,7 +1796,7 @@ todos:
         - "Cost: ~1 s blocked per cycle, every ~13 s, per stalled app"
         - "Want: named cause (app-side or client-side)"
         - "Want: bounded cost and back-off for unresponsive apps"
-    status: todo
+    status: done
     priority: medium
     tags: [performance, accessibility, window-registry]
     created:
@@ -1805,6 +1805,16 @@ todos:
       timezone: "+01:00"
     related_files:
       - Docky/Services/WindowRegistry.swift
+    comments:
+      - date:
+          date: '2026-12-13'
+          time: 15:10:08
+          timezone: +01:00
+        text: "Diagnosis: the 1000 ms is Docky's own process-wide AX timeout set in AppDelegate (AXUIElementSetMessagingTimeout on the system-wide element); a hung app just hits that ceiling each pass. Fix: set a 0.5 s per-element timeout on the app element and each window element in enumerateWindows, and on .cannotComplete keep the app's last known windows and skip that pid for 3 s. Probe after: slowest enumeration 192 ms (Sublime), mail 90 ms; no timeout occurred in that run, so the back-off path was not exercised live."
+    updated:
+      date: '2026-12-13'
+      time: 15:10:09
+      timezone: +01:00
   - id: guard-privileged-runs-from-foreign-signed-builds
     title: Stop a differently signed development build from binding TCC grants
     description:

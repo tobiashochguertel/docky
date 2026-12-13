@@ -13,7 +13,6 @@ board:
         - verify-widget-text-size-visual-matrix
         - audit-external-widgets-in-text-size-preview
         - ui-tests-run-in-isolated-vm
-        - investigate-ax-window-enumeration-stall
         - guard-privileged-runs-from-foreign-signed-builds
         - investigate-test-helper-ax-visibility
     - name: next
@@ -71,5 +70,6 @@ board:
         - discovery-stop-reading-unused-kind-attribute
         - discovery-share-catalog-between-policies
         - investigate-ax-observer-install-block
+        - investigate-ax-window-enumeration-stall
       started: true
       finished: true

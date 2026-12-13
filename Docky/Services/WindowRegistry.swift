@@ -220,6 +220,12 @@ final class WindowRegistry: ObservableObject {
     )
     private let observerInstallLimit = DispatchSemaphore(value: 3)
     private var observerInstallsInFlight: Set<pid_t> = []
+    /// An app whose AX server does not answer within `enumerationTimeout` is
+    /// skipped for `enumerationBackoff` and keeps its last known windows,
+    /// so one hung app cannot cost a full timeout on every pass.
+    private var enumerationBackoffUntil: [pid_t: ContinuousClock.Instant] = [:]
+    private static let enumerationTimeout: Float = 0.5
+    private static let enumerationBackoff: Duration = .seconds(3)
     private static let observerNotifications: [CFString] = [
         kAXWindowCreatedNotification as CFString,
         kAXUIElementDestroyedNotification as CFString,
@@ -554,6 +560,7 @@ final class WindowRegistry: ObservableObject {
         }
         observerRetries.removeAll()
         observerInstallsInFlight.removeAll()
+        enumerationBackoffUntil.removeAll()
 
         for (_, observer) in applicationObservers {
             CFRunLoopRemoveSource(
@@ -750,6 +757,7 @@ final class WindowRegistry: ObservableObject {
     private func removeObserver(for pid: pid_t) {
         observerRetries.removeValue(forKey: pid)?.cancel()
         observedWindowClosures.removeValue(forKey: pid)
+        enumerationBackoffUntil.removeValue(forKey: pid)
         guard let observer = applicationObservers.removeValue(forKey: pid) else {
             return
         }
@@ -929,7 +937,16 @@ final class WindowRegistry: ObservableObject {
         let bundleID = app.bundleIdentifier ?? "pid:\(pid)"
         let displayName = app.localizedName ?? bundleID
 
+        let existingWindows = windows.filter { $0.processIdentifier == pid }
+        if let until = enumerationBackoffUntil[pid], ContinuousClock.now < until {
+            return existingWindows
+        }
+
         let appElement = AXUIElementCreateApplication(pid)
+        // AppDelegate sets a process-wide 1 s default. A shorter per-element
+        // timeout bounds a stalled app's cost without clipping focus or
+        // minimize calls elsewhere, which still get the second.
+        AXUIElementSetMessagingTimeout(appElement, Self.enumerationTimeout)
 
         return DockyLog.time("registry", "enumerateWindows \(bundleID)") {
             var rawWindows: CFArray?
@@ -937,12 +954,22 @@ final class WindowRegistry: ObservableObject {
                 AXUIElementCopyAttributeValues(appElement, kAXWindowsAttribute as CFString, 0, 256, &rawWindows)
             }
             guard status == .success, let elements = rawWindows as? [AXUIElement] else {
-                return []
+                if status == .cannotComplete {
+                    enumerationBackoffUntil[pid] = ContinuousClock.now.advanced(by: Self.enumerationBackoff)
+                    DockyLog.write(
+                        .debug,
+                        "registry",
+                        "enumerateWindows \(bundleID) timed out; keeping \(existingWindows.count) windows and backing off"
+                    )
+                }
+                return existingWindows
             }
 
             var seen = Set<WindowID>()
             var result: [AppWindow] = []
-            for element in elements where role(of: element) == kAXWindowRole as String {
+            for element in elements {
+                AXUIElementSetMessagingTimeout(element, Self.enumerationTimeout)
+                guard role(of: element) == kAXWindowRole as String else { continue }
                 let id = WindowID(element: element)
                 guard !seen.contains(id) else { continue }
                 seen.insert(id)
