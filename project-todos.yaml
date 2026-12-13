@@ -1586,7 +1586,7 @@ todos:
         - "Cost: two full scans at every launch, ~2-4 s of background CPU"
         - "Want: one scan per notification burst"
         - "Want: a trailing notification is not silently lost"
-    status: todo
+    status: done
     priority: high
     tags: [performance, discovery, spotlight]
     created:
@@ -1595,6 +1595,16 @@ todos:
       timezone: "+01:00"
     related_files:
       - Docky/Services/SpotlightAppScanner.swift
+    comments:
+      - date:
+          date: '2026-12-13'
+          time: 14:59:56
+          timezone: +01:00
+        text: 'Scanner now coalesces bursts and patches instead of re-reading everything: updates carry added/removed/changed items, patch reads only those, and an update with no items is dropped. Measured at launch: one full read (2.28 s) + a 15.6 ms patch that found no difference, replacing two full reads (~4.6 s) and a second catalog invalidation. A notification that arrives during a pass queues exactly one trailing patch, so it is not lost.'
+    updated:
+      date: '2026-12-13'
+      time: 14:59:57
+      timezone: +01:00
   - id: discovery-stop-reading-unused-kind-attribute
     title: Stop reading the unused kMDItemKind attribute per app
     description:

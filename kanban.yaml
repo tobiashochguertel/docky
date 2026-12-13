@@ -13,7 +13,6 @@ board:
         - verify-widget-text-size-visual-matrix
         - audit-external-widgets-in-text-size-preview
         - discovery-merge-changed-metadata-items
-        - discovery-coalesce-query-notifications
         - discovery-stop-reading-unused-kind-attribute
         - discovery-share-catalog-between-policies
         - ui-tests-run-in-isolated-vm
@@ -71,5 +70,6 @@ board:
         - headless-app-icons-pane-tests
         - optimize-app-icons-row-icon-loading
         - replace-helper-integration-launches
+        - discovery-coalesce-query-notifications
       started: true
       finished: true
