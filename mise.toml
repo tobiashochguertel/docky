@@ -90,6 +90,14 @@ run = [
   "defaults write gt.quintero.Docky docky.runFolderMatrix -bool NO",
 ]
 
+[tasks."docky:test-dual-display"]
+description = "Run the two-screen tests (auto-skip with fewer than 2 screens)"
+run = "uv run --script scripts/docky.py test --only-testing DockyTests/DualDisplayPreflightTests --only-testing DockyTests/DualDisplayTests"
+
+[tasks."docky:test-dual-display-strict"]
+description = "Run the two-screen tests and fail if fewer than 2 screens are attached"
+run = "defaults write gt.quintero.Docky docky.requireDualDisplayTests -bool YES; trap 'defaults write gt.quintero.Docky docky.requireDualDisplayTests -bool NO' EXIT; uv run --script scripts/docky.py test --only-testing DockyTests/DualDisplayPreflightTests --only-testing DockyTests/DualDisplayTests"
+
 [tasks."docky:restart"]
 description = "Quit and relaunch the installed app (no rebuild)"
 run = "uv run --script scripts/docky.py restart"

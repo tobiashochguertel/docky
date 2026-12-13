@@ -174,6 +174,12 @@ New MAS work should start from `main`; use `feat/mas-sandbox` only as a referenc
   clears it afterwards, even when the run fails. LaunchServices occasionally refuses to start the
   helper (`procNotFound`), which is why it stays out of the daily suite. Registration, ordering and
   the quit decision are covered in process by `DockyTests/WorkspaceSnapshotTests.swift`.
+- Two-screen tests live in `DockyTests/DualDisplayTests.swift`. With fewer than two screens they
+  print the reason and return instead of failing, so a remote session on a single virtual display
+  (Ferry) keeps the suite green. `mise run docky:test-dual-display` runs them;
+  `mise run docky:test-dual-display-strict` sets `docky.requireDualDisplayTests` so a missing screen
+  fails with "dual-display tests require at least 2 screens; found 1", then clears it.
+  `docky.skipDualDisplayTests` skips them even with two screens attached.
 - The system-Dock hide cycle is verified by
   `DockyTests/SystemDockVisibilityIntegrationTests.swift`: it writes the hidden values, restarts the
   Dock, proves a second `hide()` leaves the process alone, then restores the snapshot. It is opt-in
