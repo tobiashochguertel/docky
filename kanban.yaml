@@ -2,7 +2,6 @@ board:
   columns:
     - name: backlog
       todos:
-        - verify-folder-popover-visual-matrix
         - verify-icon-invalidation-live-repaint
         - verify-perf-prs-pointer-leftovers
         - verify-stacked-display-hidden-dock
@@ -71,5 +70,6 @@ board:
         - skip-restart-dock-when-already-hidden
         - verify-widget-text-size-visual-matrix
         - audit-external-widgets-in-text-size-preview
+        - verify-folder-popover-visual-matrix
       started: true
       finished: true

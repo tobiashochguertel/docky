@@ -44,7 +44,7 @@ struct WidgetTextSizeMatrixTests {
             }
         }
 
-        let sheet = try #require(contactSheet(rendered))
+        let sheet = try #require(ContactSheet.compose(rendered, columns: 2))
         let url = Self.outputURL
         try FileManager.default.createDirectory(
             at: url.deletingLastPathComponent(),
@@ -119,50 +119,4 @@ struct WidgetTextSizeMatrixTests {
         return rep
     }
 
-    private func contactSheet(
-        _ items: [(label: String, rep: NSBitmapImageRep)]
-    ) -> Data? {
-        let cellWidth = items.map(\.rep.pixelsWide).max() ?? 1_040
-        let cellHeight = items.map(\.rep.pixelsHigh).max() ?? 520
-        let columns = 2
-        let rows = (items.count + columns - 1) / columns
-        guard let sheet = NSBitmapImageRep(
-            bitmapDataPlanes: nil,
-            pixelsWide: cellWidth * columns,
-            pixelsHigh: cellHeight * rows,
-            bitsPerSample: 8,
-            samplesPerPixel: 4,
-            hasAlpha: true,
-            isPlanar: false,
-            colorSpaceName: .deviceRGB,
-            bytesPerRow: 0,
-            bitsPerPixel: 0
-        ) else {
-            return nil
-        }
-
-        NSGraphicsContext.saveGraphicsState()
-        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: sheet)
-        NSColor.windowBackgroundColor.setFill()
-        NSRect(x: 0, y: 0, width: sheet.pixelsWide, height: sheet.pixelsHigh).fill()
-
-        for (index, item) in items.enumerated() {
-            let column = index % columns
-            let row = index / columns
-            let x = column * cellWidth
-            let y = (rows - 1 - row) * cellHeight
-            item.rep.draw(in: NSRect(x: x, y: y, width: cellWidth, height: cellHeight))
-            let label = NSAttributedString(
-                string: item.label,
-                attributes: [
-                    .font: NSFont.systemFont(ofSize: 22, weight: .semibold),
-                    .foregroundColor: NSColor.labelColor,
-                ]
-            )
-            label.draw(at: NSPoint(x: x + 16, y: y + cellHeight - 36))
-        }
-
-        NSGraphicsContext.restoreGraphicsState()
-        return sheet.representation(using: .png, properties: [:])
-    }
 }

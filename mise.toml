@@ -82,6 +82,14 @@ run = [
   "defaults write gt.quintero.Docky docky.runPreviewAudit -bool NO",
 ]
 
+[tasks."docky:folder-matrix"]
+description = "Render the app-folder popover at 56/96/128 pt with labels above and below to ~/Library/Logs/Docky/folder-popover-matrix.png"
+run = [
+  "defaults write gt.quintero.Docky docky.runFolderMatrix -bool YES",
+  "uv run --script scripts/docky.py test --only-testing DockyTests/FolderPopoverMatrixTests",
+  "defaults write gt.quintero.Docky docky.runFolderMatrix -bool NO",
+]
+
 [tasks."docky:restart"]
 description = "Quit and relaunch the installed app (no rebuild)"
 run = "uv run --script scripts/docky.py restart"

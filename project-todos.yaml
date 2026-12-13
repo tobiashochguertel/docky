@@ -1312,7 +1312,7 @@ todos:
   - id: verify-folder-popover-visual-matrix
     title: Pointer-verify opened-folder popover across icon sizes
     description: "Manual checklist from changes/folder-icon-size-validation.md (015 lane): open a real app folder at 56/96/128 pt with labels off and on (below/above/leading/trailing) — icons centred, labels truncate not overflow, even row heights, last row unclipped; drag/reorder inside popover at 56 and 128 pt; spring-load drag-out; resize popover live while moving the settings slider; autohide/reveal while popover open; badges at 56 pt. Requires synthetic pointer (CGEvent) and hands-off mouse."
-    status: todo
+    status: done
     priority: low
     tags:
       - upstream-integration
@@ -1327,6 +1327,16 @@ todos:
         kind: file
         relation: relates-to
         title: "Folder icon-size validation notes"
+    comments:
+      - date:
+          date: '2026-12-13'
+          time: 17:38:04
+          timezone: +01:00
+        text: 'Static half verified without a pointer: 6 geometry tests pin width/rows/cell height/height cap at 56/96/128 with labels on and off, and mise run docky:folder-matrix renders the real popover at 3 sizes x labels above/below to ~/Library/Logs/Docky/folder-popover-matrix.png. The sheet shows centred icons, truncating labels, even rows and a fully visible last row at every size. Interaction checks moved to verify-folder-popover-interactions.'
+    updated:
+      date: '2026-12-13'
+      time: 17:38:05
+      timezone: +01:00
   - id: verify-icon-invalidation-live-repaint
     title: Pointer-verify live dock tile repaint after on-disk icon change
     description: "Manual checklist from changes/icon-cache-invalidation-validation.md (013 lane): put an app copy in the dock, change its icon via Finder Get Info (or NSWorkspace.setIcon), confirm the dock tile repaints without restart — with magnification and tile labels on, on horizontal and vertical dock. Also decide whether the 1 s throttle suffices or per-bundle FSEvents is needed. Requires synthetic pointer (CGEvent) and hands-off mouse."
