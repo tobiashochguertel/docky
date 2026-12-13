@@ -10,7 +10,6 @@ board:
         - grant-agent-host-screen-capture
     - name: next
       todos:
-        - alldisplays-dual-display-validation
         - investigate-launchpad-deeplink-presentation
       wip_limit: 4
     - name: in-progress
@@ -79,5 +78,6 @@ board:
         - alldisplays-panel-lifecycle
         - alldisplays-overlay-router
         - alldisplays-pointer-router
+        - alldisplays-dual-display-validation
       started: true
       finished: true

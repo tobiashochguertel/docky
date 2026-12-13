@@ -1,0 +1,229 @@
+//
+//  PointerProbe.swift
+//  Docky
+//
+//  Opt-in automation for the live pointer path: reveal on each panel's edge
+//  strip, hide when the pointer leaves, and hover/magnification on the panel
+//  itself. It posts real mouse moves with CGEvent and asserts the window
+//  alpha and DockMagnificationService state, so no human pointer is needed.
+//
+//  Launched with DOCKY_POINTER_PROBE=1 by `mise run docky:pointer-probe`.
+//
+
+import AppKit
+import CoreGraphics
+
+@MainActor
+final class PointerProbe {
+    static let shared = PointerProbe()
+
+    private static let reportURL: URL = FileManager.default
+        .homeDirectoryForCurrentUser
+        .appending(path: "Library/Logs/Docky", directoryHint: .isDirectory)
+        .appending(path: "pointer-probe.md", directoryHint: .notDirectory)
+
+    private var lines: [String] = []
+    private var failures = 0
+
+    private init() {}
+
+    func start() {
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(4))
+            await run()
+        }
+    }
+
+    private func run() async {
+        let preferences = DockyPreferences.shared
+        let originalAutohide = preferences.autohidesWindow
+        let originalTarget = preferences.windowDisplayTarget
+        let magnificationOn = DockSettingsService.shared.magnification
+
+        lines.append("# Docky pointer probe")
+        lines.append("")
+        lines.append("- screens: \(NSScreen.screens.count)")
+        lines.append("- system magnification: \(magnificationOn)")
+        lines.append("")
+
+        preferences.autohidesWindow = true
+        if NSScreen.screens.count > 1 {
+            preferences.windowDisplayTarget = .allDisplays
+        }
+        try? await Task.sleep(for: .seconds(1.5))
+
+        // Park the pointer away from every dock before asserting the hidden
+        // state, so a cursor left on an edge does not count as a reveal.
+        if let main = NSScreen.main {
+            await movePointer(to: NSPoint(x: main.frame.midX, y: main.frame.midY + 300))
+        }
+        try? await Task.sleep(for: .milliseconds(800))
+
+        let panels = NSApp.windows.compactMap { $0 as? MainWindow }
+        record(
+            "panel count matches screens",
+            panels.count == (preferences.windowDisplayTarget == .allDisplays ? NSScreen.screens.count : 1),
+            "panels=\(panels.count) screens=\(NSScreen.screens.count) target=\(preferences.windowDisplayTarget.rawValue)"
+        )
+
+        for (index, panel) in panels.enumerated() {
+            await test(panel, index: index, magnificationOn: magnificationOn)
+        }
+
+        preferences.autohidesWindow = originalAutohide
+        preferences.windowDisplayTarget = originalTarget
+        writeReport()
+        try? await Task.sleep(for: .milliseconds(300))
+        NSApp.terminate(nil)
+    }
+
+    private func test(_ panel: MainWindow, index: Int, magnificationOn: Bool) async {
+        guard let screen = panel.screen ?? NSScreen.screens.first(where: {
+            MainWindow.displayID(for: $0) == panel.assignedDisplayID
+        }) else {
+            record("panel \(index) has a screen", false, "no screen")
+            return
+        }
+        let position = DockyPreferences.shared.windowPosition.resolved(
+            systemOrientation: DockSettingsService.shared.orientation
+        )
+        let bounds = position.isVertical ? screen.visibleFrame : screen.frame
+        let zone = DockRevealTriggerGeometry.zone(
+            in: bounds,
+            frame: panel.frame,
+            position: position
+        )
+        let displayID = panel.assignedDisplayID.map(String.init) ?? "?"
+
+        record(
+            "panel \(index) starts hidden (display \(displayID))",
+            panel.alphaValue < 0.1,
+            "alpha=\(String(format: "%.2f", panel.alphaValue)) zone=\(zone)"
+        )
+
+        await movePointer(to: NSPoint(x: zone.midX, y: zone.midY))
+        try? await Task.sleep(for: .milliseconds(900))
+        if panel.alphaValue < 0.9 {
+            // The glide's first pass can land before the panel is ready; one
+            // repeat makes the reveal deterministic on a slow display.
+            await movePointer(to: NSPoint(x: zone.midX, y: zone.midY))
+            try? await Task.sleep(for: .milliseconds(900))
+        }
+        record(
+            "panel \(index) reveals from its edge strip",
+            panel.alphaValue > 0.9,
+            "alpha=\(String(format: "%.2f", panel.alphaValue))"
+        )
+
+        await movePointer(to: NSPoint(x: screen.frame.midX, y: screen.frame.midY + 300))
+        try? await Task.sleep(for: .milliseconds(900))
+        record(
+            "panel \(index) hides when the pointer leaves",
+            panel.alphaValue < 0.1,
+            "alpha=\(String(format: "%.2f", panel.alphaValue))"
+        )
+
+        // Reveal again, then hover the panel body for magnification. The
+        // reveal must be confirmed first: while hidden, only the edge strip
+        // counts, so moving into the body would never show the panel.
+        await movePointer(to: NSPoint(x: zone.midX, y: zone.midY))
+        try? await Task.sleep(for: .milliseconds(800))
+        if panel.alphaValue < 0.9 {
+            await movePointer(to: NSPoint(x: zone.midX, y: zone.midY))
+            try? await Task.sleep(for: .milliseconds(800))
+        }
+        let visibleForHover = panel.alphaValue > 0.9
+        record(
+            "panel \(index) is visible before the hover",
+            visibleForHover,
+            "alpha=\(String(format: "%.2f", panel.alphaValue))"
+        )
+        if visibleForHover {
+            let hoverPoint = NSPoint(x: panel.frame.midX, y: panel.frame.midY)
+            let hitNumber = NSWindow.windowNumber(
+                at: hoverPoint,
+                belowWindowWithWindowNumber: 0
+            )
+            record(
+                "panel \(index) receives the hover point",
+                hitNumber == panel.windowNumber,
+                "hit=\(hitNumber) panel=\(panel.windowNumber) "
+                    + "point=\(Int(hoverPoint.x)),\(Int(hoverPoint.y)) "
+                    + "frame=\(Int(panel.frame.minX)),\(Int(panel.frame.minY)) "
+                    + "\(Int(panel.frame.width))x\(Int(panel.frame.height))"
+            )
+            await movePointer(to: hoverPoint)
+            try? await Task.sleep(for: .milliseconds(900))
+        }
+        // Extra panels own a separate DockWindowContext, so their pointer
+        // state lives on that context's magnification service, not .shared.
+        let magnification = panel.dockContext.magnification
+        record(
+            "panel \(index) tracks the hovering pointer",
+            magnification.isTrackingPointer,
+            "tracking=\(magnification.isTrackingPointer)"
+        )
+        if magnificationOn {
+            record(
+                "panel \(index) magnifies under the pointer",
+                magnification.strength > 0.5,
+                "strength=\(String(format: "%.2f", magnification.strength))"
+            )
+        } else {
+            lines.append("- magnified strength: skipped (system magnification is off)")
+        }
+
+        await movePointer(to: NSPoint(x: screen.frame.midX, y: screen.frame.midY + 300))
+        try? await Task.sleep(for: .milliseconds(800))
+        if magnificationOn {
+            record(
+                "panel \(index) releases magnification",
+                magnification.strength < 0.1,
+                "strength=\(String(format: "%.2f", magnification.strength))"
+            )
+        }
+    }
+
+    /// Glide like the swift-scripts `mouse-move` tool: a single teleport can
+    /// be dropped by the window server, while a short stepped stream produces
+    /// the same continuous mouse-moved events a hand does.
+    private func movePointer(to point: NSPoint, steps: Int = 8) async {
+        let mainMaxY = NSScreen.screens.first?.frame.maxY ?? 0
+        let target = CGPoint(x: point.x, y: mainMaxY - point.y)
+        let start = CGEvent(source: nil)?.location ?? target
+        for step in 1...steps {
+            let t = CGFloat(step) / CGFloat(steps)
+            let eased = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t
+            let p = CGPoint(
+                x: start.x + (target.x - start.x) * eased,
+                y: start.y + (target.y - start.y) * eased
+            )
+            CGEvent(
+                mouseEventSource: nil,
+                mouseType: .mouseMoved,
+                mouseCursorPosition: p,
+                mouseButton: .left
+            )?.post(tap: .cghidEventTap)
+            try? await Task.sleep(for: .milliseconds(12))
+        }
+    }
+
+    private func record(_ name: String, _ passed: Bool, _ detail: String) {
+        if !passed { failures += 1 }
+        lines.append("- [\(passed ? "PASS" : "FAIL")] \(name) — \(detail)")
+    }
+
+    private func writeReport() {
+        lines.append("")
+        lines.append(failures == 0 ? "POINTER_PROBE_RESULT: PASS" : "POINTER_PROBE_RESULT: FAIL (\(failures))")
+        try? FileManager.default.createDirectory(
+            at: Self.reportURL.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        try? lines.joined(separator: "\n").appending("\n").write(
+            to: Self.reportURL,
+            atomically: true,
+            encoding: .utf8
+        )
+    }
+}

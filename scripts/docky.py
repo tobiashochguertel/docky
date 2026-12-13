@@ -347,6 +347,56 @@ def build(
     logger.info("Build ready at {}", app_path)
 
 
+@app.command("pointer-probe")
+def pointer_probe(
+    config: str = typer.Option("Debug", help="Xcode build configuration."),
+    timeout: int = typer.Option(90, help="Seconds to wait for the probe report."),
+) -> None:
+    """Automate reveal, hide and hover/magnification on every dock panel.
+
+    Launches the local app with DOCKY_POINTER_PROBE=1; the app posts real mouse
+    moves and writes ~/Library/Logs/Docky/pointer-probe.md.
+    """
+    build(config=config, identity=DEFAULT_IDENTITY, clean=False)
+    app = built_app(config)
+    run([
+        "defaults", "write", BUNDLE_ID,
+        "docky.applicationInstallPromptDeferredPath", str(app),
+    ])
+    quit_docky()
+    subprocess.run(["pkill", "-f", "Docky.app/Contents/MacOS/Docky"], check=False)
+    time.sleep(1)
+    report = Path.home() / "Library/Logs/Docky/pointer-probe.md"
+    report.unlink(missing_ok=True)
+    caffeinate = subprocess.Popen(["caffeinate", "-d", "-u", "-t", str(timeout)])
+    try:
+        subprocess.run(
+            ["open", "-n", "--env", "DOCKY_POINTER_PROBE=1", str(app)],
+            check=True,
+        )
+        deadline = time.time() + timeout
+        text = ""
+        while time.time() < deadline:
+            if report.exists():
+                text = report.read_text()
+                if "POINTER_PROBE_RESULT" in text:
+                    break
+            time.sleep(1)
+        else:
+            raise typer.Exit("pointer probe timed out; see the app log")
+        print(text)
+        if "POINTER_PROBE_RESULT: PASS" not in text:
+            raise typer.Exit(1)
+    finally:
+        caffeinate.terminate()
+        subprocess.run(["pkill", "-f", f"{app}/Contents/MacOS/Docky"], check=False)
+        run([
+            "defaults", "write", BUNDLE_ID,
+            "docky.applicationInstallPromptDeferredPath", str(INSTALLED_APP),
+        ])
+        launch_and_confirm()
+
+
 @app.command("run")
 def run_app(
     config: str = typer.Option("Debug", help="Xcode build configuration."),

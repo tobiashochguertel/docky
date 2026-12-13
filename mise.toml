@@ -98,6 +98,10 @@ run = "uv run --script scripts/docky.py test --only-testing DockyTests/DualDispl
 description = "Run the two-screen tests and fail if fewer than 2 screens are attached"
 run = "defaults write gt.quintero.Docky docky.requireDualDisplayTests -bool YES; trap 'defaults write gt.quintero.Docky docky.requireDualDisplayTests -bool NO' EXIT; uv run --script scripts/docky.py test --only-testing DockyTests/DualDisplayPreflightTests --only-testing DockyTests/DualDisplayTests"
 
+[tasks."docky:pointer-probe"]
+description = "Automate reveal/hide and hover/magnification on every dock panel (posts real mouse moves)"
+run = "uv run --script scripts/docky.py pointer-probe"
+
 [tasks."docky:run-debug"]
 description = "Build and launch the local Debug app without installing (sets the install-prompt deferral)"
 run = "uv run --script scripts/docky.py run --config Debug"

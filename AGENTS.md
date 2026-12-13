@@ -181,6 +181,11 @@ New MAS work should start from `main`; use `feat/mas-sandbox` only as a referenc
 - `screencapture` from the agent shell triggers the shell's Screen Capture consent (macOS 26 also shows the
   picker-bypass prompt for the responsible app). It is not a Docky grant. Prefer Quartz
   `CGWindowListCopyWindowInfo` and Docky logs for panel checks, or grant the shell app once.
+- `mise run docky:pointer-probe` launches the local app with `DOCKY_POINTER_PROBE=1` and automates reveal,
+  hide, hover tracking and magnification on every panel by posting stepped mouse moves (the app is
+  Accessibility-trusted; no shell grant needed). Report: `~/Library/Logs/Docky/pointer-probe.md`. Keep displays
+  awake (the runner runs `caffeinate`). Extra panels own a separate `DockWindowContext` and
+  `DockMagnificationService`, so the probe reads `panel.dockContext`.
 - Two-screen tests live in `DockyTests/DualDisplayTests.swift`. With fewer than two screens they
   print the reason and return instead of failing, so a remote session on a single virtual display
   (Ferry) keeps the suite green. `mise run docky:test-dual-display` runs them;

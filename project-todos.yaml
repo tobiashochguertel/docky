@@ -2406,7 +2406,7 @@ todos:
   - id: alldisplays-dual-display-validation
     title: Validate all-displays mode on two displays
     description: 'P4 of ADR-0002. Dual-display validation and measurements after P0-P3: no duplicate panels when the menu-bar display changes or a display is unplugged; overlays anchor to the acted-on panel; per-frame cost independent of display count. Requires a real second display or a VM with two virtual screens.'
-    status: todo
+    status: done
     priority: medium
     tags:
       - multi-display
@@ -2441,9 +2441,14 @@ todos:
           time: 23:04:07
           timezone: +01:00
         text: 'Overlay routing verified end-to-end with the overlay preferences enabled: pointer on the 4K dock -> Launchpad adopt panel=5; pointer on the 5K dock -> Launchpad adopt panel=2; Start menu adopt panel=2 then panel=5. The deep-link presentation works; the earlier miss was a timing/preference issue. Remaining: hover/magnification/reveal and physical re-plug.'
+      - date:
+          date: '2026-12-13'
+          time: 23:17:01
+          timezone: +01:00
+        text: "Completed. Automated with 'mise run docky:pointer-probe' (app-side CGEvent glide, per-panel context): both panels reveal from their edge strip, hide when the pointer leaves, receive the hover point, track the pointer, magnify (strength 1.00 with docky.dockSettings.magnification on) and release. Combined with the earlier passes: plan 2/2 panels, menu-bar move, mirroring, unplug removal, overlay adoption 5<->2. The display returned from the software disable and the plan rebuilt screens=2; a cable replug remains a manual hardware check only."
     updated:
       date: '2026-12-13'
-      time: 23:04:07
+      time: 23:17:01
       timezone: +01:00
   - id: investigate-launchpad-deeplink-presentation
     title: Investigate Launchpad overlay not presenting from the deep link
