@@ -641,10 +641,11 @@ final class WorkspaceService: ObservableObject {
         _ = runningApp
         _ = force
         #else
-        if force {
-            runningApp.forceTerminate()
-        } else {
+        switch WorkspaceQuitAction.action(force: force) {
+        case .terminate:
             runningApp.terminate()
+        case .forceTerminate:
+            runningApp.forceTerminate()
         }
         #endif
     }
@@ -659,24 +660,24 @@ final class WorkspaceService: ObservableObject {
         // grouped running apps in folders, etc.) without needing per-site
         // exclusions. Matched by bundle ID so debug launches from Xcode
         // are filtered too.
-        let dockyBundleID = Bundle.main.bundleIdentifier
-        let regular = NSWorkspace.shared.runningApplications.filter {
-            $0.activationPolicy == .regular && $0.bundleIdentifier != dockyBundleID
-        }
-        var newMap: [String: RunningApp] = [:]
-        for app in regular {
-            guard let bundleID = app.bundleIdentifier else { continue }
-            newMap[bundleID] = RunningApp(
-                bundleIdentifier: bundleID,
-                localizedName: app.localizedName ?? bundleID,
-                processIdentifier: app.processIdentifier,
-                bundleURL: app.bundleURL,
-                launchDate: app.launchDate,
-                isHidden: app.isHidden
+        let observed = NSWorkspace.shared.runningApplications.map {
+            WorkspaceRunningApp(
+                bundleIdentifier: $0.bundleIdentifier,
+                localizedName: $0.localizedName,
+                processIdentifier: $0.processIdentifier,
+                bundleURL: $0.bundleURL,
+                launchDate: $0.launchDate,
+                isHidden: $0.isHidden,
+                activationPolicy: $0.activationPolicy
             )
         }
-
-        let ordered = newMap.values.sorted(by: Self.byLaunchDate)
+        let ordered = WorkspaceSnapshot.runningApps(
+            from: observed,
+            excludingBundleIdentifier: Bundle.main.bundleIdentifier
+        )
+        let newMap = Dictionary(
+            uniqueKeysWithValues: ordered.map { ($0.bundleIdentifier, $0) }
+        )
 
         let removed = Set(runningByBundleID.keys).subtracting(newMap.keys)
         runningByBundleID = newMap
@@ -685,21 +686,6 @@ final class WorkspaceService: ObservableObject {
             runningApps = ordered
         }
         refreshWindowDerivedState()
-    }
-
-    /// Oldest → newest. Apps without a launchDate (rare; system apps launched
-    /// before our process) are treated as oldest. Bundle identifier is used
-    /// as a deterministic tiebreaker.
-    nonisolated private static func byLaunchDate(_ lhs: RunningApp, _ rhs: RunningApp) -> Bool {
-        switch (lhs.launchDate, rhs.launchDate) {
-        case let (l?, r?):
-            return l == r
-                ? lhs.bundleIdentifier < rhs.bundleIdentifier
-                : l < r
-        case (nil, _?): return true
-        case (_?, nil): return false
-        case (nil, nil): return lhs.bundleIdentifier < rhs.bundleIdentifier
-        }
     }
 
     private func subscribe() {

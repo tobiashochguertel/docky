@@ -99,8 +99,8 @@ description = "Build Docky and run unit + integration tests (no UI automation)"
 run = "uv run --script scripts/docky.py test"
 
 [tasks."docky:test-e2e"]
-description = "Run the opt-in XCUITest e2e suite (takes over the active GUI session; use a VM or run while away)"
-run = "uv run --script scripts/docky.py test --only-ui"
+description = "Run the opt-in e2e suites: XCUITest plus the real helper launch (takes over the GUI; use a VM or run while away)"
+run = "uv run --script scripts/docky.py test --e2e"
 
 [tasks."docky:test-ui"]
 description = "Deprecated alias for docky:test-e2e"

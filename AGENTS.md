@@ -162,10 +162,18 @@ New MAS work should start from `main`; use `feat/mas-sandbox` only as a referenc
 - **Always run tests via `mise run docky:test`** — it re-signs the test bundle first. Running
   `xcodebuild test-without-building` directly after `mise run docky:build` hangs the test runner
   because `docky:build` re-signs without `get-task-allow`.
-- `docky:test` runs unit and integration tests only. `docky:test-e2e` (formerly
-  `docky:test-ui`) runs the Settings XCUITest suite; XCUITest drives the active GUI session and
-  steals the pointer, keyboard and focus. Run it in a macOS VM (for example Tart) or on a dedicated
-  Mac, or while away from the machine. `docky:test-all` runs both suites.
+- `docky:test` runs unit tests and the headless UI suites. It skips XCUITest and the one test
+  that launches `DockyTestHelper`, so the daily run never starts a second app. `docky:test-e2e`
+  (formerly `docky:test-ui`) runs the Settings XCUITest suite plus that helper lifecycle test;
+  XCUITest drives the active GUI session and steals the pointer, keyboard and focus. Run it in a
+  macOS VM (for example Tart) or on a dedicated Mac, or while away from the machine.
+  `docky:test-all` runs everything.
+- The helper test is opt-in through the app's defaults domain
+  (`docky.runHelperIntegration`), not an environment variable: the test host does not inherit the
+  runner's environment. `scripts/docky.py test --ui/--e2e` writes the flag before the run and
+  clears it afterwards, even when the run fails. LaunchServices occasionally refuses to start the
+  helper (`procNotFound`), which is why it stays out of the daily suite. Registration, ordering and
+  the quit decision are covered in process by `DockyTests/WorkspaceSnapshotTests.swift`.
 - Headless UI coverage: `DockyTests/PerformanceInspectorViewTests.swift` renders the real
   Performance Inspector through an offscreen `NSHostingView` (complete, running, failed, empty,
   background/SLOW, exact timeline geometry). These run inside `docky:test` without a window,

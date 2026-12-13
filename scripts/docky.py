@@ -358,15 +358,17 @@ def test(
     ),
     only_ui: bool = typer.Option(
         False,
+        "--e2e",
         "--only-ui",
-        help="Run only the UI automation suite.",
+        help="Run the opt-in e2e suites: XCUITest UI automation plus the real helper launch.",
     ),
     ) -> None:
     """Build Docky and run the test suites in the app host.
 
-    Unit and integration tests run by default. The UI suite is opt-in
-    because XCUITest drives the active GUI session and steals the pointer,
-    keyboard and focus; run it in a macOS VM or while away from the Mac.
+    Unit tests run by default, including the in-process workspace and
+    App Icons suites. The e2e suites are opt-in because they drive the
+    active GUI session and launch a second app; run them in a macOS VM or
+    while away from the Mac.
 
     The host app is re-signed with the stable identity between build and
     test, so Accessibility/Screen Recording permissions granted to the
@@ -399,10 +401,25 @@ def test(
         "-derivedDataPath", str(BUILD_DIR),
     ]
     if only_ui:
-        test_args.append("-only-testing:DockyUITests")
+        test_args.extend([
+            "-only-testing:DockyUITests",
+            "-only-testing:DockyTests/IntegrationTests",
+        ])
     elif not ui:
-        test_args.append("-skip-testing:DockyUITests")
-    run(test_args)
+        test_args.extend([
+            "-skip-testing:DockyUITests",
+            "-skip-testing:DockyTests/IntegrationTests",
+        ])
+    # IntegrationTests launches DockyTestHelper, which LaunchServices
+    # occasionally refuses to start. The test host does not inherit the
+    # runner's environment, so the opt-in travels through the app's defaults
+    # domain and is cleared again even when the run fails.
+    helper_flag = ["defaults", "write", BUNDLE_ID, "docky.runHelperIntegration", "-bool"]
+    run([*helper_flag, "YES" if (ui or only_ui) else "NO"])
+    try:
+        run(test_args)
+    finally:
+        run([*helper_flag, "NO"])
     logger.info("Tests passed")
 
 

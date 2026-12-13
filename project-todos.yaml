@@ -2078,7 +2078,7 @@ todos:
         - 'Want: deterministic registration/quit tests'
         - 'Want: no DockyTestHelper launch in the daily suite'
         - 'Want: one real launch check in e2e'
-    status: in-progress
+    status: done
     priority: medium
     tags:
       - testing
@@ -2094,5 +2094,11 @@ todos:
       - DockyHelper
     updated:
       date: '2026-12-13'
-      time: 14:43:26
+      time: 14:51:45
       timezone: +01:00
+    comments:
+      - date:
+          date: '2026-12-13'
+          time: 14:51:45
+          timezone: +01:00
+        text: Registration, ordering, filtering and the quit decision now run in process in WorkspaceSnapshotTests (7 tests). The two real helper launches were merged into one lifecycle test and gated on the app's defaults key docky.runHelperIntegration, because the test host does not inherit the runner environment. docky:test skips DockyUITests and DockyTests/IntegrationTests; docky:test-e2e (--e2e) runs XCUITest plus the one helper launch and writes/clears the flag.

@@ -25,8 +25,7 @@ board:
       todos: []
       wip_limit: 4
     - name: in-progress
-      todos:
-        - replace-helper-integration-launches
+      todos: []
       wip_limit: 4
       started: true
     - name: review
@@ -71,5 +70,6 @@ board:
         - headless-performance-inspector-tests
         - headless-app-icons-pane-tests
         - optimize-app-icons-row-icon-loading
+        - replace-helper-integration-launches
       started: true
       finished: true
