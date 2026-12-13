@@ -1944,8 +1944,14 @@ todos:
       - docs/performance-reports.md
     updated:
       date: '2026-12-13'
-      time: 14:11:12
+      time: 14:19:02
       timezone: +01:00
+    comments:
+      - date:
+          date: '2026-12-13'
+          time: 14:19:02
+          timezone: +01:00
+        text: Added docky:test-e2e (with docky:test-ui as alias), documented the GUI boundary, and landed the first headless UI suite in DockyTests. App Icons functional coverage remains in headless-app-icons-pane-tests.
   - id: headless-performance-inspector-tests
     title: Add headless tests for the Performance Inspector view
     description:
@@ -1955,7 +1961,7 @@ todos:
         - 'Want: headless assertions for every report state'
         - 'Want: timeline geometry and lane rules covered'
         - 'Want: no app launch, window, pointer or keyboard use'
-    status: todo
+    status: in-progress
     priority: high
     tags:
       - testing
@@ -1970,6 +1976,16 @@ todos:
       - Docky/Views/PerformanceHUD/PerformanceInspectorView.swift
       - Docky/Services/PerformanceReportStore.swift
       - DockyTests/PerformanceHUDTests.swift
+    comments:
+      - date:
+          date: '2026-12-13'
+          time: 14:19:02
+          timezone: +01:00
+        text: 'Added 7 offscreen NSHostingView tests: complete/running/failed/empty renders, state-difference checks, background/SLOW rendering, and exact 35/83/20 ms timeline geometry. Hover/glossary interaction checks remain in the e2e/manual pass.'
+    updated:
+      date: '2026-12-13'
+      time: 14:19:03
+      timezone: +01:00
   - id: headless-app-icons-pane-tests
     title: Make App Icons UI tests run without a GUI session
     description:

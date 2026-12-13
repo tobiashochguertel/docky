@@ -307,6 +307,22 @@ private struct ReportDetailView: View {
 
 // MARK: - Timeline
 
+/// Pure geometry for the stacked timeline. Kept out of the view so exact
+/// offsets and widths can be tested without rendering.
+enum PerformanceTimelineGeometry {
+    static func frame(
+        for step: PerformanceStep,
+        reportStartedAt: Date,
+        totalMilliseconds: Double,
+        availableWidth: Double
+    ) -> (x: Double, width: Double) {
+        let total = max(totalMilliseconds, 1)
+        let x = step.start.timeIntervalSince(reportStartedAt) * 1_000 / total * availableWidth
+        let rawWidth = step.durationMilliseconds / total * availableWidth
+        return (x, min(max(2, rawWidth), max(2, availableWidth - x)))
+    }
+}
+
 private struct StackedTimelineView: View {
     let report: PerformanceReport
     @Binding var hoveredStepID: UUID?
@@ -340,15 +356,20 @@ private struct StackedTimelineView: View {
             .frame(width: 132, alignment: .leading)
 
             GeometryReader { geometry in
-                let x = geometry.size.width * offset(step)
-                let rawWidth = geometry.size.width * step.durationMilliseconds / total
+                let frame = PerformanceTimelineGeometry.frame(
+                    for: step,
+                    reportStartedAt: report.startedAt,
+                    totalMilliseconds: total,
+                    availableWidth: geometry.size.width
+                )
+                let x = frame.x
                 ZStack(alignment: .topLeading) {
                     ZStack(alignment: .leading) {
                         RoundedRectangle(cornerRadius: 3)
                             .fill(.quaternary)
                         RoundedRectangle(cornerRadius: 3)
                             .fill(color(step))
-                            .frame(width: min(max(2, rawWidth), max(2, geometry.size.width - x)))
+                            .frame(width: frame.width)
                             .offset(x: x)
                     }
 
@@ -380,10 +401,6 @@ private struct StackedTimelineView: View {
                 hoveredStepID = nil
             }
         }
-    }
-
-    private func offset(_ step: PerformanceStep) -> Double {
-        step.start.timeIntervalSince(report.startedAt) * 1_000 / total
     }
 
     private func color(_ step: PerformanceStep) -> Color {

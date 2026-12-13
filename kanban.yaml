@@ -24,17 +24,17 @@ board:
         - replace-helper-integration-launches
     - name: next
       todos:
-        - headless-performance-inspector-tests
         - headless-app-icons-pane-tests
         - optimize-app-icons-row-icon-loading
       wip_limit: 4
     - name: in-progress
-      todos:
-        - split-headless-e2e-test-plans
+      todos: []
       wip_limit: 4
       started: true
     - name: review
-      todos: []
+      todos:
+        - split-headless-e2e-test-plans
+        - headless-performance-inspector-tests
       started: true
       wip_limit: 2
     - name: done

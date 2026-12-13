@@ -166,6 +166,11 @@ New MAS work should start from `main`; use `feat/mas-sandbox` only as a referenc
   `docky:test-ui`) runs the Settings XCUITest suite; XCUITest drives the active GUI session and
   steals the pointer, keyboard and focus. Run it in a macOS VM (for example Tart) or on a dedicated
   Mac, or while away from the machine. `docky:test-all` runs both suites.
+- Headless UI coverage: `DockyTests/PerformanceInspectorViewTests.swift` renders the real
+  Performance Inspector through an offscreen `NSHostingView` (complete, running, failed, empty,
+  background/SLOW, exact timeline geometry). These run inside `docky:test` without a window,
+  pointer or focus. Add state and layout coverage there; reserve XCUITest for activation, real
+  keyboard/mouse and scroll gestures.
 - Settings prewarm: the controller is built ~3 s after launch and kept after close;
   `showSettingsWindow` logs policy/controller/order/key/activate steps. App-list reads use
   stale-while-revalidate with a persisted standard app list at
