@@ -573,7 +573,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private func showMainWindow() {
         mainWindowController = makeMainWindowController()
         mainWindowController?.showWindow(self)
-        synchronizeDisplayWindows()
+        // `observeChanges` runs the action once on install, so this also
+        // applies the initial display plan without a duplicate sync.
         observeChanges { [weak self] in
             _ = DockyPreferences.shared.windowDisplayTarget
             self?.synchronizeDisplayWindows()
