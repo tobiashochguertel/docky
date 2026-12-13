@@ -465,6 +465,15 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         return controller
     }
 
+    /// Rebuilds the Settings window for a failed report. Closing alone keeps
+    /// the old root view and its selection, so the controller is discarded to
+    /// guarantee a fresh pane request and a new report.
+    func retrySettingsReport() {
+        settingsWindowController?.close()
+        settingsWindowController = nil
+        showSettingsWindow(nil)
+    }
+
     @objc func showSettingsWindow(_ sender: Any?) {
         let startedAt = ContinuousClock.now
         // Pane navigation reuses showSettingsWindow to surface the window.

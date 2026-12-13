@@ -178,7 +178,8 @@ raise the threshold to 3 s rather than removing the state.
 ### Decided
 
 **A — 2 s watchdog (2026-12-13).** Implemented: the watchdog cancels on success, closes before
-ready also fail, and the failed UI explains the timeout.
+ready also fail, and the failed UI explains the timeout. **Try again** now performs a true reset: it
+closes and discards the Settings controller, then reopens a fresh window and report.
 
 ---
 
@@ -222,12 +223,16 @@ These were decided by the first implementation. Confirm them or record a change.
 | Navigation | Sidebar | Tabs remain kit-only comparisons |
 | Timeline | Stacked rows | Waterfall remains a kit-only comparison |
 | Report order | Newest first | `beginReport` inserts at index 0 and selects |
-| Retention | 20 in memory, cleared on quit | `PerformanceReportStore.maximumReports` |
+| Retention | 40 in memory, cleared on quit | Covers a full pane sweep (26 panes + launch + Open Settings) |
 | Window | 760×640, resizable, min 640×480, frame remembered | `NSPanel` autosave |
 | Terms | Report, Step, Foreground, Background, Window ready, Catalog, Other Apps, SLOW | Glossary in the app and design doc |
 | Background association | Attached to the causing report | Prewarm → App launch |
 
 ## Implementation status
+
+**Post-run export (2026-12-13):** the app persists the newest 40 reports to JSON; `mise run
+docky:reports` renders YAML and a readable Markdown document. See
+[performance reports](../../performance-reports.md).
 
 | Decision | Work | Status |
 | --- | --- | --- |

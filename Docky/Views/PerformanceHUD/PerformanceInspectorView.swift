@@ -211,7 +211,7 @@ private struct ReportDetailView: View {
 
             HStack(spacing: 8) {
                 Button("Try again") {
-                    (NSApp.delegate as? AppDelegate)?.showSettingsWindow(nil)
+                    (NSApp.delegate as? AppDelegate)?.retrySettingsReport()
                 }
                 .buttonStyle(.borderedProminent)
 

@@ -105,6 +105,12 @@ footer.*
 *App Icons: entries, snapshot and pane installed form one contiguous 37 ms report; the 5.3 s catalog
 refresh stays on the background lane and does not inflate the click total.*
 
+### Report export
+
+Collected reports are written to JSON by the app and exported to YAML and Markdown with
+`mise run docky:reports`. See [performance reports](performance-reports.md) for the paths, the
+Markdown layout and the post-build workflow.
+
 ### Implementation mapping
 
 Before writing app code, use the [SwiftUI mapping](design/kit/swiftui-mapping.md): it maps every kit
@@ -234,7 +240,7 @@ Settings click.
 - Left column, ordered by opening time (newest first is proposed).
 - Label: `HH:mm:ss` + short title (`Open Settings`, `App Icons pane`).
 - The selected report is highlighted; the right side shows its context, timeline and steps.
-- Reports live in memory, cap at 20, cleared on quit (proposed).
+- Reports live in memory, cap at 40, cleared on quit (a full pane sweep fits).
 - A report can be `running` (timeline grows) or `complete`.
 
 ### Glossary

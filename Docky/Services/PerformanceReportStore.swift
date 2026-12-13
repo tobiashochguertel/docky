@@ -66,11 +66,13 @@ struct PerformanceReport: Identifiable, Sendable {
 @Observable
 final class PerformanceReportStore {
     static let shared = PerformanceReportStore()
-    static let maximumReports = 20
+    static let maximumReports = 40
     static let failureThreshold: Duration = .seconds(2)
 
     private(set) var reports: [PerformanceReport] = []
     var selectedID: UUID?
+
+    private let sessionStartedAt = Date()
 
     var selectedReport: PerformanceReport? {
         guard let selectedID else { return reports.first }
@@ -101,6 +103,7 @@ final class PerformanceReportStore {
             reports.removeLast(reports.count - Self.maximumReports)
         }
         selectedID = report.id
+        persist()
         return report.id
     }
 
@@ -149,6 +152,7 @@ final class PerformanceReportStore {
             reports[index].totalMilliseconds,
             date.timeIntervalSince(reports[index].startedAt) * 1_000
         )
+        persist()
     }
 
     func fail(_ reportID: UUID, at date: Date = Date()) {
@@ -159,11 +163,13 @@ final class PerformanceReportStore {
             reports[index].totalMilliseconds,
             date.timeIntervalSince(reports[index].startedAt) * 1_000
         )
+        persist()
     }
 
     func clear() {
         reports.removeAll()
         selectedID = nil
+        persist()
     }
 
     func select(_ id: UUID?) {
@@ -207,5 +213,13 @@ final class PerformanceReportStore {
                 step.end.timeIntervalSince(reports[index].startedAt) * 1_000
             )
         }
+        persist()
+    }
+
+    private func persist() {
+        PerformanceReportPersistence.save(
+            reports: reports,
+            sessionStartedAt: sessionStartedAt
+        )
     }
 }

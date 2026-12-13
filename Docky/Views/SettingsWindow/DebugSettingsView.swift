@@ -3,6 +3,7 @@
 //  Docky
 //
 
+import AppKit
 import SwiftUI
 
 struct DebugSettingsView: View {
@@ -56,6 +57,11 @@ struct DebugSettingsView: View {
                         }
                         Button("Clear Reports") {
                             PerformanceHUDController.shared.clear()
+                        }
+                        Button("Reveal Report Data") {
+                            NSWorkspace.shared.activateFileViewerSelecting([
+                                PerformanceReportPersistence.fileURL,
+                            ])
                         }
                     }
                 }

@@ -82,6 +82,14 @@ run = [
   "npx -y likec4@1.60.0 build -o ../../build/architecture",
 ]
 
+[tasks."docky:reports"]
+description = "Export Performance Inspector reports to YAML and Markdown"
+run = "uv run --script scripts/export-performance-reports.py"
+
+[tasks."docky:reports-open"]
+description = "Export performance reports and open the Markdown"
+run = "uv run --script scripts/export-performance-reports.py --open"
+
 [tasks."docky:test"]
 description = "Build Docky and run unit + integration tests (no UI automation)"
 run = "uv run --script scripts/docky.py test"
