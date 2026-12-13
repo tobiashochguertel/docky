@@ -174,6 +174,11 @@ New MAS work should start from `main`; use `feat/mas-sandbox` only as a referenc
   clears it afterwards, even when the run fails. LaunchServices occasionally refuses to start the
   helper (`procNotFound`), which is why it stays out of the daily suite. Registration, ordering and
   the quit decision are covered in process by `DockyTests/WorkspaceSnapshotTests.swift`.
+- The system-Dock hide cycle is verified by
+  `DockyTests/SystemDockVisibilityIntegrationTests.swift`: it writes the hidden values, restarts the
+  Dock, proves a second `hide()` leaves the process alone, then restores the snapshot. It is opt-in
+  via `docky.runSystemDockIntegration` (the Dock visibly restarts twice); enable it for one run with
+  `defaults write gt.quintero.Docky docky.runSystemDockIntegration -bool YES` and disable it after.
 - Headless UI coverage: `DockyTests/PerformanceInspectorViewTests.swift` renders the real
   Performance Inspector through an offscreen `NSHostingView` (complete, running, failed, empty,
   background/SLOW, exact timeline geometry). These run inside `docky:test` without a window,

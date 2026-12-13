@@ -74,8 +74,15 @@ final class SystemDockVisibilityService {
         let snapshot = defaults.dictionary(forKey: Self.snapshotKey) ?? captureSnapshot()
         writeActiveState(snapshot: snapshot)
         startWatchdogIfNeeded()
-        applyHiddenValues()
-        restartDock()
+        if applyHiddenValues() {
+            restartDock()
+        } else {
+            DockyLog.write(
+                .debug,
+                "systemdock",
+                "hide found the Dock preferences already hidden; restart skipped"
+            )
+        }
     }
 
     func setOrientation(_ orientation: DockSettingsService.Orientation) {
@@ -116,16 +123,29 @@ final class SystemDockVisibilityService {
         return snapshot
     }
 
-    private func applyHiddenValues() {
-        #if !APP_STORE_SANDBOX
+    /// Writes the hidden values and reports whether any of them actually
+    /// changed. The caller restarts the Dock only on a real change, so a
+    /// repeated hide() cannot restart it again for values already in place.
+    @discardableResult
+    private func applyHiddenValues() -> Bool {
+        #if APP_STORE_SANDBOX
         // Sandboxed apps cannot write to another app's prefs domain
         // (`com.apple.dock`). The MAS build's "Hide system Dock"
         // toggle is hidden in Settings entirely; if this is reached
         // somehow it's a silent no-op.
+        return false
+        #else
+        let needsRestart = SystemDockHiddenPreferences.needsDockRestart(
+            desired: Self.hiddenValues,
+            current: { key in
+                CFPreferencesCopyAppValue(key as CFString, Self.dockDomain)
+            }
+        )
         for (key, value) in Self.hiddenValues {
             CFPreferencesSetAppValue(key as CFString, value, Self.dockDomain)
         }
         CFPreferencesAppSynchronize(Self.dockDomain)
+        return needsRestart
         #endif
     }
 

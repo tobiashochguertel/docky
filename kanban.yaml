@@ -2,7 +2,6 @@ board:
   columns:
     - name: backlog
       todos:
-        - skip-restart-dock-when-already-hidden
         - verify-folder-popover-visual-matrix
         - verify-icon-invalidation-live-repaint
         - verify-perf-prs-pointer-leftovers
@@ -71,5 +70,6 @@ board:
         - investigate-test-helper-ax-visibility
         - guard-privileged-runs-from-foreign-signed-builds
         - verify-reveal-trigger-zone-target-screen
+        - skip-restart-dock-when-already-hidden
       started: true
       finished: true
