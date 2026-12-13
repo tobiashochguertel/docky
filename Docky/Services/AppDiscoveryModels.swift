@@ -127,7 +127,6 @@ struct SpotlightAppCandidate: Hashable, Sendable {
     let path: String
     let displayName: String?
     let bundleIdentifier: String?
-    let kind: String?
     let createdAt: Date?
     let modifiedAt: Date?
     let lastUsedAt: Date?

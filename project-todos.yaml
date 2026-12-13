@@ -1548,7 +1548,7 @@ todos:
         - "Want: only changed items are re-read"
         - "Want: unchanged apps keep their already-read metadata"
         - "Want: same candidate list as a full re-read"
-    status: todo
+    status: done
     priority: high
     tags: [performance, discovery, spotlight, settings]
     created:
@@ -1565,6 +1565,15 @@ todos:
         text: |
           Measured while investigating the Settings → App Icons slowness. The
           main-thread stall was fixed separately; this is the remaining CPU cost.
+      - date:
+          date: '2026-12-13'
+          time: 15:01:49
+          timezone: +01:00
+        text: 'Implemented with the coalescing change: updates are applied as a patch that reads only the added/changed items and removes the named paths. Probe: a changed item costs 9-35 ms instead of a 1.8-2.3 s full pass, and the candidate list is rebuilt from the patched map.'
+    updated:
+      date: '2026-12-13'
+      time: 15:01:50
+      timezone: +01:00
   - id: discovery-coalesce-query-notifications
     title: Coalesce back-to-back Spotlight query notifications
     description:
@@ -1622,7 +1631,7 @@ todos:
       bullets:
         - "Cost: one of seven metadata lookups per app"
         - "Want: no metadata read without a consumer"
-    status: todo
+    status: done
     priority: medium
     tags: [performance, discovery, spotlight, cleanup]
     created:
@@ -1632,6 +1641,16 @@ todos:
     related_files:
       - Docky/Services/SpotlightAppScanner.swift
       - Docky/Services/AppDiscoveryModels.swift
+    comments:
+      - date:
+          date: '2026-12-13'
+          time: 15:01:50
+          timezone: +01:00
+        text: 'Removed SpotlightAppCandidate.kind and the kMDItemKind read; no consumer existed. Probe: the full 700-candidate read fell from 2.28 s to 1.83 s (6 of 7 attribute reads). ADR updated.'
+    updated:
+      date: '2026-12-13'
+      time: 15:01:51
+      timezone: +01:00
   - id: discovery-share-catalog-between-policies
     title: Avoid normalizing the same catalog twice for different policies
     description:

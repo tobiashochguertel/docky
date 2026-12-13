@@ -306,7 +306,6 @@ final class SpotlightAppScanner {
             path: path,
             displayName: item.value(forAttribute: NSMetadataItemDisplayNameKey) as? String,
             bundleIdentifier: item.value(forAttribute: "kMDItemCFBundleIdentifier") as? String,
-            kind: item.value(forAttribute: "kMDItemKind") as? String,
             createdAt: item.value(forAttribute: "kMDItemFSCreationDate") as? Date,
             modifiedAt: item.value(forAttribute: "kMDItemContentModificationDate") as? Date,
             lastUsedAt: item.value(forAttribute: "kMDItemLastUsedDate") as? Date

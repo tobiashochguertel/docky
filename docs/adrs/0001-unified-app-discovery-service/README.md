@@ -358,7 +358,6 @@ they do not discover new candidates.
   - `NSMetadataItemDisplayNameKey`
   - `kMDItemCFBundleIdentifier`
   - `kMDItemContentType`
-  - `kMDItemKind`
   - `kMDItemFSCreationDate`
   - `kMDItemContentModificationDate`
   - `kMDItemLastUsedDate`
@@ -767,8 +766,8 @@ Spotlight metadata checks used for this ADR:
 - `mdfind "kMDItemCFBundleIdentifier == 'gt.quintero.Docky'"` returns `/Applications/Docky.app`.
 - `mdfind "kMDItemCFBundleIdentifier == 'com.apple.Safari'"` returns `/Applications/Safari.app`.
 - `mdls` exposes `kMDItemCFBundleIdentifier`, `kMDItemDisplayName`, `kMDItemPath`,
-  `kMDItemContentType`, `kMDItemKind`, `kMDItemFSCreationDate`, `kMDItemContentModificationDate`
-  and `kMDItemLastUsedDate`.
+  `kMDItemContentType`, `kMDItemFSCreationDate`, `kMDItemContentModificationDate` and
+  `kMDItemLastUsedDate`. `kMDItemKind` exists but has no consumer, so the scanner does not read it.
 - `kMDItemLSUIElement` and `kMDItemLSBackgroundOnly` are null for Docky and other apps;
   `BundleMetadataStrategy` (Developer ID) and `SandboxMetadataStrategy` (MAS) read those keys from
   `Info.plist`.

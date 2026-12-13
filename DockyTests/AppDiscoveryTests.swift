@@ -55,7 +55,6 @@ struct AppDiscoveryTests {
             path: "/Applications/Example.app",
             displayName: nil,
             bundleIdentifier: nil,
-            kind: nil,
             createdAt: nil,
             modifiedAt: nil,
             lastUsedAt: nil
@@ -103,8 +102,7 @@ struct AppDiscoveryTests {
                 path: url.path,
                 displayName: nil,
                 bundleIdentifier: nil,
-                kind: nil,
-                createdAt: nil,
+                    createdAt: nil,
                 modifiedAt: nil,
                 lastUsedAt: nil
             )
