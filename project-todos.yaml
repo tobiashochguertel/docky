@@ -2016,9 +2016,14 @@ todos:
           time: 14:25:26
           timezone: +01:00
         text: 'Extracted AppIconsFilter from the view and added 5 headless tests for empty/case-insensitive/bundle-id/no-match/paging behaviour. Remaining: injectable preferences/workspace/discovery/icon services and headless loading/empty/row-state view tests.'
+      - date:
+          date: '2026-12-13'
+          time: 14:28:05
+          timezone: +01:00
+        text: 'Added AppIconsOtherAppsModel and 5 headless state tests (loading, empty, noMatches, rows, paging); the view now uses the model and shows a no-match message. Remaining: row/service injection and offscreen row-state tests.'
     updated:
       date: '2026-12-13'
-      time: 14:25:27
+      time: 14:28:05
       timezone: +01:00
   - id: optimize-app-icons-row-icon-loading
     title: Reduce App Icons row icon loading cost

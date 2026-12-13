@@ -11,11 +11,8 @@ struct AppIconsSettingsView: View {
     @Bindable private var preferences = DockyPreferences.shared
     @ObservedObject private var workspace = WorkspaceService.shared
     @State private var appEntries: [AppIconSettingsEntry] = []
-    @State private var otherApps: [AppIconSettingsEntry] = []
-    @State private var otherAppsLoaded = false
+    @State private var otherAppsModel = AppIconsOtherAppsModel()
     @State private var themeIconURLs: [String: URL] = [:]
-    @State private var otherAppsSearch = ""
-    @State private var visibleOtherAppsCount = 50
 
     var body: some View {
         #if DEBUG
@@ -92,25 +89,24 @@ struct AppIconsSettingsView: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
 
-                if !otherAppsLoaded {
+                switch otherAppsModel.state {
+                case .loading:
                     HStack(spacing: 8) {
                         ProgressView()
                             .controlSize(.small)
                         Text("Scanning…")
                             .foregroundStyle(.secondary)
                     }
-                } else if otherApps.isEmpty {
+                case .empty:
                     Text("No other apps found in the configured Spotlight roots.")
                         .foregroundStyle(.secondary)
-                } else {
-                    TextField("Search apps", text: $otherAppsSearch)
-                        .textFieldStyle(.roundedBorder)
-                        .accessibilityIdentifier("appIcons.search")
-                        .onChange(of: otherAppsSearch) { _, _ in
-                            visibleOtherAppsCount = 50
-                        }
-
-                    ForEach(visibleOtherApps) { entry in
+                case .noMatches:
+                    otherAppsSearchField
+                    Text("No apps match “\(otherAppsModel.query)”.")
+                        .foregroundStyle(.secondary)
+                case .rows:
+                    otherAppsSearchField
+                    ForEach(otherAppsModel.visible) { entry in
                         AppIconOverrideRow(
                             entry: entry,
                             themeIconURL: themeIconURLs[entry.bundleIdentifier]
@@ -118,10 +114,9 @@ struct AppIconsSettingsView: View {
                         .accessibilityIdentifier("appIcons.row.\(entry.bundleIdentifier)")
                         .padding(.vertical, 4)
                     }
-
-                    if filteredOtherApps.count > visibleOtherApps.count {
-                        Button("Show more (\(filteredOtherApps.count - visibleOtherApps.count) remaining)") {
-                            visibleOtherAppsCount += 50
+                    if otherAppsModel.hasMore {
+                        Button("Show more (\(otherAppsModel.remaining) remaining)") {
+                            otherAppsModel.showMore()
                         }
                     }
                 }
@@ -151,8 +146,8 @@ struct AppIconsSettingsView: View {
                 .debug,
                 "settings",
                 "app icons task done overrides=\(appEntries.count) "
-                    + "folders=\(folderEntries.count) others=\(otherApps.count) "
-                    + "loaded=\(otherAppsLoaded)"
+                    + "folders=\(folderEntries.count) others=\(otherAppsModel.entries.count) "
+                    + "loaded=\(otherAppsModel.isLoaded)"
             )
             let taskTotal = taskStart.duration(to: .now)
             DockyLog.timing("settings", "app icons task total", taskTotal)
@@ -235,7 +230,7 @@ struct AppIconsSettingsView: View {
         let excluded = Set(appEntries.map(\.bundleIdentifier))
         let snapshot = await AppDiscoveryService.shared.snapshot(for: .standard)
         let mapStart = ContinuousClock.now
-        otherApps = snapshot.apps
+        let entries = snapshot.apps
             .filter { !excluded.contains($0.bundleIdentifier) }
             .map { app in
                 AppIconSettingsEntry(
@@ -244,28 +239,29 @@ struct AppIconsSettingsView: View {
                     subtitle: app.bundleIdentifier
                 )
             }
-        otherAppsLoaded = true
+        otherAppsModel.update(entries: entries)
         DockyLog.timing(
             "settings",
-            "app icons other apps map \(otherApps.count) rows",
+            "app icons other apps map \(entries.count) rows",
             mapStart.duration(to: .now)
         )
 
         let elapsed = startedAt.duration(to: .now)
         DockyLog.timing(
             "settings",
-            "app icons snapshot \(snapshot.apps.count) apps, \(otherApps.count) others",
+            "app icons snapshot \(snapshot.apps.count) apps, \(otherAppsModel.entries.count) others",
             elapsed
         )
         SettingsTrace.recordAppIconsSnapshot(duration: elapsed)
     }
 
-    private var filteredOtherApps: [AppIconSettingsEntry] {
-        AppIconsFilter.filtered(otherApps, query: otherAppsSearch)
-    }
-
-    private var visibleOtherApps: [AppIconSettingsEntry] {
-        AppIconsFilter.visible(filteredOtherApps, limit: visibleOtherAppsCount)
+    private var otherAppsSearchField: some View {
+        TextField("Search apps", text: $otherAppsModel.query)
+            .textFieldStyle(.roundedBorder)
+            .accessibilityIdentifier("appIcons.search")
+            .onChange(of: otherAppsModel.query) { _, _ in
+                otherAppsModel.resetPaging()
+            }
     }
 
     private var folderEntries: [FolderIconSettingsEntry] {
