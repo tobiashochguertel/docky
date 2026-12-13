@@ -2,6 +2,10 @@
 
 Status: **proposal**. No application code has been changed for this design.
 
+**Implementation target: sidebar navigation and the stacked timeline.** The waterfall timeline and
+tabs navigation are supported by the kit and rendered for comparison, but they are not part of the
+first implementation. The stacked/sidebar render below is the reference for text, order and spacing.
+
 The design is illustrated with the concept and wireframe images below:
 
 ![AI-generated concept of the proposed Performance Inspector](assets/performance-inspector-ai-concept.png)
@@ -12,11 +16,12 @@ illustrative.*
 
 ![Precise rendered mockup of the proposed Performance Inspector window](assets/performance-inspector-mockup.png)
 
-*Pixel-accurate HTML/CSS render of the proposed layout. This is the reference for the text and spacing.*
+*Implementation reference: sidebar navigation and the stacked timeline. This is the normative render
+for text, order and spacing.*
 
 ![Wireframe with the continuous waterfall timeline](assets/performance-inspector-mockup-waterfall.png)
 
-*The second timeline variant, rendered from the same committed
+*Alternative timeline: the waterfall, rendered from the same committed
 [mockup.html](design/performance-inspector/mockup.html) and the shared
 [kit](design/kit/README.md) (`?variant=waterfall`). Boundaries are exact:
 0, 25.4 %, 85.5 % and 100 % of 138 ms; the cursor sits at 118 ms. Regenerate both images with
@@ -69,11 +74,12 @@ chip red, and offers “Try again” and “Copy details”. Source:
 
 ### Navigation alternative: tabs
 
-![Tabs instead of the sidebar](assets/performance-inspector-tabs.png)
+![Tabs and waterfall combined](assets/performance-inspector-tabs-waterfall.png)
 
-*Report tabs in place of the sidebar, with the running App Icons report marked by a dot. This is an
-alternative, not the agreed layout: the sidebar keeps times visible and matches Settings. Source:
-[tabs.html](design/performance-inspector/tabs.html).*
+*The same report with tabs and the waterfall together (`?nav=tabs&variant=waterfall`). Navigation and
+timeline are independent kit states, so all four combinations come from one source: sidebar or tabs,
+stacked or waterfall. The [tabs + stacked render](assets/performance-inspector-tabs.png) is the fourth.
+Source: [mockup.html](design/performance-inspector/mockup.html).*
 
 ### Implementation mapping
 

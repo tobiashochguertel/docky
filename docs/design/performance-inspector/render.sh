@@ -32,6 +32,8 @@ render() {
 
 render "file://$PWD/mockup.html" "$OUT/performance-inspector-mockup.png"
 render "file://$PWD/mockup.html?variant=waterfall" "$OUT/performance-inspector-mockup-waterfall.png"
+render "file://$PWD/mockup.html?nav=tabs" "$OUT/performance-inspector-tabs.png"
+render "file://$PWD/mockup.html?nav=tabs&variant=waterfall" "$OUT/performance-inspector-tabs-waterfall.png"
 render "file://$PWD/app-icons.html" "$OUT/performance-inspector-app-icons.png"
 render "file://$PWD/app-icons.html?variant=waterfall" "$OUT/performance-inspector-app-icons-waterfall.png"
 render "file://$PWD/states.html?state=slow" "$OUT/performance-inspector-state-slow.png"
@@ -40,4 +42,3 @@ render "file://$PWD/states.html?state=glossary" "$OUT/performance-inspector-stat
 render "file://$PWD/states.html?state=focus" "$OUT/performance-inspector-state-focus.png"
 render "file://$PWD/edge-cases.html?case=empty" "$OUT/performance-inspector-empty.png"
 render "file://$PWD/edge-cases.html?case=error" "$OUT/performance-inspector-error.png"
-render "file://$PWD/tabs.html" "$OUT/performance-inspector-tabs.png"

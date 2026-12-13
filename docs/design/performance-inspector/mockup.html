@@ -14,6 +14,14 @@
         <div class="mac-title">Performance Inspector</div>
       </header>
 
+      <nav class="mac-tabs" aria-label="Reports">
+        <span class="mac-tab">App launch</span>
+        <span class="mac-tab is-selected">Open Settings</span>
+        <span class="mac-tab"><i class="dot is-running"></i>App Icons pane</span>
+        <span class="mac-tab">Appearance pane</span>
+        <span class="mac-tab-add">+</span>
+      </nav>
+
       <div class="mac-content">
         <aside class="mac-sidebar">
           <h2 class="mac-sidebar-title">Reports</h2>
@@ -129,8 +137,12 @@
     </section>
   </main>
   <script>
-    if (new URLSearchParams(location.search).get("variant") === "waterfall") {
+    const params = new URLSearchParams(location.search);
+    if (params.get("variant") === "waterfall") {
       document.querySelector(".tl").classList.add("is-waterfall");
+    }
+    if (params.get("nav") === "tabs") {
+      document.querySelector(".mac-window").classList.add("is-tabs");
     }
   </script>
 </body>

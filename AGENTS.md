@@ -53,6 +53,9 @@ the normative artifact.
 4. Do not write app code before the design is approved; implement from the wireframe, never from the
    generated image. Use the [SwiftUI mapping](docs/design/kit/swiftui-mapping.md) as the checklist.
 
+The Performance Inspector implementation target is sidebar + stacked; waterfall and tabs are
+comparison variants, not part of the first implementation.
+
 Full process, prompt contract and checklist: [docs/design/README.md](docs/design/README.md).
 
 ## Upstream Sync Policy

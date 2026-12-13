@@ -112,14 +112,30 @@ The kit styles the states; the consuming page decides when to apply them.
 
 The 50 ms threshold is a consumer rule. The kit only draws the state.
 
+## Navigation
+
+Both navigations are kit parts and can coexist in one window:
+
+- sidebar: `.mac-sidebar` + `.mac-reports` (default)
+- tabs: `.mac-tabs` + `.mac-tab`, shown when `.mac-window` has `.is-tabs`
+
+The timeline state is independent (`.tl.is-waterfall`), so one page supports four combinations:
+
+```text
+?nav=sidebar|tabs  ×  ?variant=stacked|waterfall
+```
+
+Stacked and sidebar are the defaults. `mockup.html` and `app-icons.html` implement both axes. The
+Performance Inspector implementation target is **sidebar + stacked**; the other combinations stay for
+comparison and are not wired into the first implementation.
+
 ## Consumers
 
 - `docs/design/performance-inspector/mockup.html` — Open Settings report (complete).
 - `docs/design/performance-inspector/app-icons.html` — App Icons pane (running, background refresh).
 - `docs/design/performance-inspector/states.html` — SLOW, hover, glossary and focus states.
 - `docs/design/performance-inspector/edge-cases.html` — empty and failed reports.
-- `docs/design/performance-inspector/tabs.html` — tabs navigation alternative.
-- `docs/design/performance-inspector/render.sh` — renders all eleven PNGs at 3200×2000.
+- `docs/design/performance-inspector/render.sh` — renders all twelve PNGs at 3200×2000.
 - [`swiftui-mapping.md`](swiftui-mapping.md) — native implementation checklist.
 
 ## Conventions

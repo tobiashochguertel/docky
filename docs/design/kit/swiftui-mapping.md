@@ -4,6 +4,9 @@ How to implement the wireframe natively. The kit is the visual contract for text
 proportions. Native window chrome, materials, focus rings and motion come from the platform, not from
 the CSS.
 
+**Target:** sidebar navigation (`NavigationSplitView` + `List`) and the stacked timeline. The waterfall
+and tabs remain kit variants for comparison; do not wire them into the first implementation.
+
 ## Rules first
 
 1. **Do not draw the window.** Use a real `NSWindow` or `NSPanel`. The stage, titlebar and traffic
@@ -33,12 +36,12 @@ the CSS.
 | `.mac-table` | `Table` (macOS 12+) | native selection, sorting and accessibility; use `Grid` only if exact column widths matter |
 | `.mac-table td.lane` | column with `Text("FG"/"BG")` | tint FG accent, BG secondary |
 | `.tl-stacked` | `Canvas` or `ZStack` + `GeometryReader` | one row per step; track + bar + duration |
-| `.tl-waterfall` | `Canvas` | one filled span, segment widths from durations, axis ticks and cursor layered as overlay `Text` |
+| `.tl-waterfall` | `Canvas` | comparison variant only; one filled span, segment widths from durations, axis ticks and cursor as overlay `Text` |
 | `.tl-tip` | `.onHover` + overlay, or `.popover` | `.help()` is a plain delayed tooltip and cannot carry the range/definition layout |
 | `.mac-popover` glossary | `.popover(isPresented:arrowEdge:)` | attach to the Glossary button; `VStack`/`Grid` of term + definition |
 | `.mac-button` | `Button` + `.buttonStyle(.borderedProminent)` / `.bordered` | `.controlSize(.small)` |
 | `.mac-empty` | `ContentUnavailableView` (macOS 14+) | label, description, actions; custom `VStack` on older targets |
-| `.mac-tabs` | `Picker(selection:)` + `.pickerStyle(.segmented)` | custom `HStack` only if the add button and overflow are required |
+| `.mac-tabs` | `Picker(selection:)` + `.pickerStyle(.segmented)` | comparison variant only; the target uses the sidebar. Custom `HStack` only if the add button and overflow are required |
 | `.mac-kbd` | `Button` + `.keyboardShortcut` | do not draw keycaps as controls; show shortcuts in menus |
 | `.mac-focusable`, `.is-focused` | `@FocusState` and native focus ring | never draw the blue outline manually |
 | `.mac-tag.is-slow` | small `Text` with capsule background | or `Label` with `exclamationmark.triangle`; keep the text |
@@ -99,7 +102,7 @@ PerformanceInspectorView
 │   ├── ReportListView            (List(selection:))
 │   └── ReportDetailView
 │       ├── ReportHeaderView      (title, context, chips)
-│       ├── TimelineView          (Canvas: stacked or waterfall)
+│       ├── TimelineView          (Canvas: stacked rows; waterfall is a comparison variant)
 │       ├── BackgroundLaneView
 │       ├── StepsTable            (Table)
 │       └── ReportFooterView      (legend, Glossary button + popover)
@@ -144,6 +147,7 @@ Suggested files: `PerformanceHUD.swift` (panel), `ReportListView.swift`, `Report
 ## Checklist
 
 - [ ] Text and order match `mockup.html` / `app-icons.html`.
+- [ ] Implementation uses sidebar + stacked; waterfall and tabs are not wired.
 - [ ] Timeline widths are computed from durations.
 - [ ] SLOW, running, failed, empty and focus states exist.
 - [ ] Native window chrome, materials and focus ring; nothing drawn twice.

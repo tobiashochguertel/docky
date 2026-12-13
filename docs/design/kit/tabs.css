@@ -1,4 +1,22 @@
-/* macOS wireframe kit — horizontal report tabs (alternative to the sidebar). */
+/* macOS wireframe kit — horizontal report tabs (alternative to the sidebar).
+ *
+ * Both navigations can live in one window:
+ *   .mac-window             -> sidebar visible (default)
+ *   .mac-window.is-tabs     -> tabs visible, sidebar hidden
+ * The timeline state is independent (.tl.is-waterfall).
+ */
+
+.mac-window .mac-tabs {
+  display: none;
+}
+
+.mac-window.is-tabs .mac-tabs {
+  display: flex;
+}
+
+.mac-window.is-tabs .mac-sidebar {
+  display: none;
+}
 
 .mac-tabs {
   display: flex;
