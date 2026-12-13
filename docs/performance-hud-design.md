@@ -127,7 +127,7 @@ lane. Reports accumulate as tabs, in the order they were opened.
 | **Action** | A user action that starts a report: the “Settings…” menu item, or selecting a Settings sidebar pane. | Settings flows first; more contexts later. |
 | **Report** | Everything measured for one action: context, steps, background work, total. | One tab per report. |
 | **Step** | One measured span inside a report, with an index, start time, duration and end time. | Foreground unless marked background. |
-| **Window ready** | The Settings window has become the key window and accepts keyboard input. Replaces the ambiguous “usable”. | Settings window only. |
+| **Window ready** | The Settings window accepts keyboard input and its root view is ready for the first pane. Starts after “Window shown”; ends when the first pane request begins. Replaces the ambiguous “usable”. | Settings window only. |
 | **Settings pane** | An entry in the Settings sidebar: Profiles, Appearance, App Icons, Behaviour, … Not an arbitrary widget. | Settings window only. |
 | **Foreground** | Work the user waits for: menu action, window shown, window ready, pane installed, pane data that blocks. | Drawn as normal bars. |
 | **Background** | Work that is not on the click path: launch prewarm, catalog refresh, Spotlight scan, normalize. | Drawn grey in a second lane; labelled `BG`. |
@@ -137,8 +137,8 @@ lane. Reports accumulate as tabs, in the order they were opened.
 
 ### The phrase that currently confuses: “Click → usable”
 
-It means: **from the moment the “Settings…” menu item is invoked until the Settings window becomes
-the key window**. “Key” means it accepts keyboard input. It is not “the app is visible” and not
+It means: **from the moment the “Settings…” menu item is invoked until the Settings window accepts
+keyboard input and its root view is ready for the first pane**. It is not “the app is visible” and not
 “the first pane has loaded”.
 
 The new label is **Window ready**, inside a report titled *Open Settings*, with the context line
