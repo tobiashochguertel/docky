@@ -2034,7 +2034,7 @@ todos:
         - 'Want: rows usable before all icons finish'
         - 'Want: fewer redundant LaunchServices loads'
         - 'Want: before/after numbers from the report tool'
-    status: todo
+    status: in-progress
     priority: high
     tags:
       - performance
@@ -2049,6 +2049,16 @@ todos:
       - Docky/Views/SettingsWindow/AppIconsSettingsView.swift
       - Docky/Services/IconCacheService.swift
       - docs/performance-reports.md
+    comments:
+      - date:
+          date: '2026-12-13'
+          time: 14:31:05
+          timezone: +01:00
+        text: 'Paged the visible lists: 50 Override rows + 25 Other Apps rows, with Show more. Probe before: 191 unique loads / 79.9 s / 98 SLOW / max 1.41 s. After: 75 loads / 26.63 s / 41 SLOW / max 0.98 s. Remaining: lazy load on scroll and bounded prefetch.'
+    updated:
+      date: '2026-12-13'
+      time: 14:31:06
+      timezone: +01:00
   - id: replace-helper-integration-launches
     title: Replace real helper launches in integration tests
     description:

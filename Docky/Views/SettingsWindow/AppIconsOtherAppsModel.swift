@@ -10,8 +10,8 @@
 import Foundation
 
 struct AppIconsOtherAppsModel {
-    static let initialVisibleCount = 50
-    static let pageSize = 50
+    static let initialVisibleCount = 25
+    static let pageSize = 25
 
     private(set) var entries: [AppIconSettingsEntry] = []
     private(set) var isLoaded = false

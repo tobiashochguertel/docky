@@ -86,6 +86,11 @@ The full list is in the YAML under `measurements`.
 | Pane installed | The remainder after the data task. |
 | Catalog refresh (background) | Stale-while-revalidate scan. Not part of the click total. |
 
+The pane pages both lists: 50 Override rows and 25 Other Apps rows initially; **Show more** adds
+another page. Before paging, a probe loaded 191 unique row icons (79.9 s total, 98 SLOW). After
+paging it loaded 75 (26.6 s, 41 SLOW) — fewer rows start their icon work, while the remaining cost is
+still LaunchServices per icon.
+
 Two things to check when the pane feels slow:
 
 1. **Snapshot > 1 s** — the catalog was cold or a launch scan was in flight. The new report waits for the

@@ -51,10 +51,13 @@ struct AppIconsOtherAppsModelTests {
         model.update(entries: (0..<120).map(entry))
         #expect(model.visible.count == AppIconsOtherAppsModel.initialVisibleCount)
         #expect(model.hasMore)
-        #expect(model.remaining == 70)
+        #expect(model.remaining == 120 - AppIconsOtherAppsModel.initialVisibleCount)
 
         model.showMore()
-        #expect(model.visible.count == 100)
+        #expect(
+            model.visible.count
+                == AppIconsOtherAppsModel.initialVisibleCount + AppIconsOtherAppsModel.pageSize
+        )
 
         model.resetPaging()
         #expect(model.visible.count == AppIconsOtherAppsModel.initialVisibleCount)

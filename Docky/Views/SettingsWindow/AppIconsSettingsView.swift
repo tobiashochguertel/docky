@@ -12,6 +12,7 @@ struct AppIconsSettingsView: View {
     @ObservedObject private var workspace = WorkspaceService.shared
     @State private var appEntries: [AppIconSettingsEntry] = []
     @State private var otherAppsModel = AppIconsOtherAppsModel()
+    @State private var visibleAppEntriesCount = 50
     @State private var themeIconURLs: [String: URL] = [:]
 
     var body: some View {
@@ -74,12 +75,17 @@ struct AppIconsSettingsView: View {
                     Text("No apps are currently available for icon overrides.")
                         .foregroundStyle(.secondary)
                 } else {
-                    ForEach(appEntries) { entry in
+                    ForEach(visibleAppEntries) { entry in
                         AppIconOverrideRow(
                             entry: entry,
                             themeIconURL: themeIconURLs[entry.bundleIdentifier]
                         )
                         .padding(.vertical, 4)
+                    }
+                    if appEntries.count > visibleAppEntries.count {
+                        Button("Show more (\(appEntries.count - visibleAppEntries.count) remaining)") {
+                            visibleAppEntriesCount += 50
+                        }
                     }
                 }
             }
@@ -135,6 +141,7 @@ struct AppIconsSettingsView: View {
             appEntries = DockyLog.time("settings", "app icons build entries") {
                 buildAppEntries()
             }
+            visibleAppEntriesCount = 50
             SettingsTrace.recordAppIconsEntries(
                 duration: entriesStart.duration(to: .now)
             )
@@ -253,6 +260,10 @@ struct AppIconsSettingsView: View {
             elapsed
         )
         SettingsTrace.recordAppIconsSnapshot(duration: elapsed)
+    }
+
+    private var visibleAppEntries: [AppIconSettingsEntry] {
+        Array(appEntries.prefix(max(0, visibleAppEntriesCount)))
     }
 
     private var otherAppsSearchField: some View {

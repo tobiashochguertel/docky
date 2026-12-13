@@ -23,12 +23,12 @@ board:
         - investigate-test-helper-ax-visibility
         - replace-helper-integration-launches
     - name: next
-      todos:
-        - optimize-app-icons-row-icon-loading
+      todos: []
       wip_limit: 4
     - name: in-progress
       todos:
         - headless-app-icons-pane-tests
+        - optimize-app-icons-row-icon-loading
       wip_limit: 4
       started: true
     - name: review
