@@ -440,7 +440,10 @@ final class MainWindow: NSPanel {
         DockyLog.write(
             .debug,
             "displays",
-            "pin id=\(assignedDisplayID.map(String.init) ?? "?") ownsOverlays=\(ownsOverlays)"
+            "pin id=\(assignedDisplayID.map(String.init) ?? "?") "
+                + "screen=\(Int(screen.frame.width))x\(Int(screen.frame.height)) "
+                + "origin=\(Int(screen.frame.minX)),\(Int(screen.frame.minY)) "
+                + "ownsOverlays=\(ownsOverlays)"
         )
         updatePointerScreenMonitoring()
         refreshDisplayFrame()
