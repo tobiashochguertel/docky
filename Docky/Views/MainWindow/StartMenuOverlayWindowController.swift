@@ -109,6 +109,11 @@ final class StartMenuOverlayWindowController: NSWindowController {
 
     private func present() {
         mainWindow = MainWindow.interactionWindow
+        DockyLog.write(
+            .debug,
+            "overlays",
+            "adopt StartMenuOverlayWindowController panel=\(mainWindow?.assignedDisplayID.map(String.init) ?? "?")"
+        )
         guard let panel = window as? StartMenuPanel, let main = mainWindow else { return }
         updateFrame()
         beginMainInteraction()

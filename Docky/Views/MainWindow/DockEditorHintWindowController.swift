@@ -111,6 +111,11 @@ final class DockEditorHintWindowController: NSWindowController {
     private func adoptInteractionPanel() {
         if let interaction = MainWindow.interactionWindow {
             mainWindow = interaction
+            DockyLog.write(
+                .debug,
+                "overlays",
+                "adopt \(type(of: self)) panel=\(interaction.assignedDisplayID.map(String.init) ?? "?")"
+            )
         }
     }
 
