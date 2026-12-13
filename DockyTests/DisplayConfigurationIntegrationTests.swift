@@ -43,6 +43,19 @@ enum DisplayE2ESupport {
     }
 }
 
+@MainActor
+private func waitUntil(
+    seconds: TimeInterval = 6,
+    _ condition: () -> Bool
+) async -> Bool {
+    let deadline = Date().addingTimeInterval(seconds)
+    while Date() < deadline {
+        if condition() { return true }
+        try? await Task.sleep(for: .milliseconds(100))
+    }
+    return condition()
+}
+
 @Suite("Display configuration E2E")
 @MainActor
 struct DisplayConfigurationIntegrationTests {
@@ -70,6 +83,34 @@ struct DisplayConfigurationIntegrationTests {
             "menu bar did not return to display \(originalMain)"
         )
         #expect(NSScreen.screens.count == screens.count)
+    }
+
+    @Test("Displays stack vertically and restore")
+    func stackedDisplays() async throws {
+        guard let screens = DisplayE2ESupport.screensOrExplain() else { return }
+        let displays = DisplayTestController.currentDisplays()
+        guard let main = displays.first(where: { $0.isMain })?.id else {
+            Issue.record("expected a main display")
+            return
+        }
+        let snapshot = DisplayTestController.capture()
+        defer { try? DisplayTestController.restore(snapshot) }
+
+        try DisplayTestController.stackVertically(menuBarID: main)
+        let stacked = await waitUntil(seconds: 6) {
+            let frames = NSScreen.screens.map(\.frame)
+            guard frames.count == displays.count else { return false }
+            let sorted = frames.sorted { $0.minY < $1.minY }
+            return sorted.dropFirst().indices.allSatisfy { index in
+                abs(sorted[index - 1].maxY - sorted[index].minY) < 1
+                    && abs(sorted[index - 1].minX - sorted[index].minX) < 1
+            }
+        }
+        #expect(stacked, "displays are not stacked vertically")
+        #expect(await DisplayTestController.waitForScreens(count: screens.count))
+
+        try DisplayTestController.restore(snapshot)
+        #expect(await DisplayTestController.waitForScreens(count: screens.count))
     }
 
     @Test("Mirroring collapses to one screen and unmirror restores both")

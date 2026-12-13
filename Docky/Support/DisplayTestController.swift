@@ -57,6 +57,22 @@ enum DisplayLayoutPlanner {
         }
         return result
     }
+
+    /// Stacked arrangement with `menuBarID` on top at (0,0); the others are
+    /// placed below it at cumulative heights.
+    static func verticalOrigins(
+        displays: [(id: CGDirectDisplayID, height: CGFloat)],
+        menuBarID: CGDirectDisplayID
+    ) -> [CGDirectDisplayID: CGPoint] {
+        guard displays.contains(where: { $0.id == menuBarID }) else { return [:] }
+        var result: [CGDirectDisplayID: CGPoint] = [menuBarID: .zero]
+        var y = displays.first(where: { $0.id == menuBarID })?.height ?? 0
+        for display in displays where display.id != menuBarID {
+            result[display.id] = CGPoint(x: 0, y: y)
+            y += display.height
+        }
+        return result
+    }
 }
 
 @MainActor
@@ -132,6 +148,29 @@ enum DisplayTestController {
             displays: displays.map { ($0.id, $0.width) },
             menuBarID: targetID
         )
+        try apply(origins: origins, displays: displays)
+    }
+
+    /// Stack the displays vertically below the menu-bar display.
+    static func stackVertically(menuBarID: CGDirectDisplayID? = nil) throws {
+        let displays = currentDisplays().filter { !$0.isSlave }
+        guard let target = menuBarID ?? displays.first(where: { $0.isMain })?.id else {
+            throw DisplayTestError.configurationFailed
+        }
+        guard displays.contains(where: { $0.id == target }) else {
+            throw DisplayTestError.unknownDisplay(target)
+        }
+        let origins = DisplayLayoutPlanner.verticalOrigins(
+            displays: displays.map { ($0.id, $0.height) },
+            menuBarID: target
+        )
+        try apply(origins: origins, displays: displays)
+    }
+
+    private static func apply(
+        origins: [CGDirectDisplayID: CGPoint],
+        displays: [DisplayDescriptor]
+    ) throws {
         guard let config = beginConfiguration() else { throw DisplayTestError.configurationFailed }
         defer { CGCompleteDisplayConfiguration(config, .forSession) }
         for display in displays {

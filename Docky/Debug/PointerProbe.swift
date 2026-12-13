@@ -41,7 +41,10 @@ final class PointerProbe {
         defer { try? DisplayTestController.restore(displaySnapshot) }
         let originalAutohide = preferences.autohidesWindow
         let originalTarget = preferences.windowDisplayTarget
-        let magnificationOn = DockSettingsService.shared.magnification
+        let originalMagnification = DockSettingsService.shared.magnification
+        // The strength assertions need magnification on; own it for the run.
+        DockSettingsService.shared.setMagnification(true)
+        let magnificationOn = true
 
         lines.append("# Docky pointer probe")
         lines.append("")
@@ -72,8 +75,10 @@ final class PointerProbe {
         for (index, panel) in panels.enumerated() {
             await test(panel, index: index, magnificationOn: magnificationOn)
         }
-        await testDisplayTransitions()
+        await testDisplayTransitions(displaySnapshot)
+        await testStackedDisplays(displaySnapshot)
 
+        DockSettingsService.shared.setMagnification(originalMagnification)
         preferences.autohidesWindow = originalAutohide
         preferences.windowDisplayTarget = originalTarget
         writeReport()
@@ -196,7 +201,7 @@ final class PointerProbe {
             .filter { $0.isVisible }
     }
 
-    private func testDisplayTransitions() async {
+    private func testDisplayTransitions(_ snapshot: DisplayConfigSnapshot) async {
         let displays = DisplayTestController.currentDisplays()
         guard displays.count >= 2,
               let main = displays.first(where: { $0.isMain })?.id,
@@ -247,6 +252,70 @@ final class PointerProbe {
             )
         } catch {
             record("mirror display transition", false, "\(error)")
+        }
+
+        try? DisplayTestController.restore(snapshot)
+        _ = await waitUntil(seconds: 6) {
+            self.livePanels().count == NSScreen.screens.count
+        }
+    }
+
+    private func testStackedDisplays(_ snapshot: DisplayConfigSnapshot) async {
+        let displays = DisplayTestController.currentDisplays()
+        guard displays.count >= 2,
+              let main = displays.first(where: { $0.isMain })?.id else {
+            lines.append("- stacked displays: skipped (need 2 displays)")
+            return
+        }
+
+        do {
+            try DisplayTestController.stackVertically(menuBarID: main)
+            let stacked = await waitUntil(seconds: 6) {
+                let panels = self.livePanels()
+                let panelIDs = Set(panels.compactMap(\.assignedDisplayID))
+                let screenIDs = Set(NSScreen.screens.compactMap(MainWindow.displayID(for:)))
+                return panels.count == NSScreen.screens.count && panelIDs == screenIDs
+            }
+            record(
+                "stacked arrangement keeps one panel per screen",
+                stacked,
+                "panels=\(livePanels().map { $0.assignedDisplayID.map(String.init) ?? "?" }) "
+                    + "screens=\(NSScreen.screens.compactMap(MainWindow.displayID(for:)))"
+            )
+
+            if stacked {
+                for panel in livePanels() {
+                    guard let screen = panel.screen else { continue }
+                    let position = DockyPreferences.shared.windowPosition.resolved(
+                        systemOrientation: DockSettingsService.shared.orientation
+                    )
+                    let bounds = position.isVertical ? screen.visibleFrame : screen.frame
+                    let zone = DockRevealTriggerGeometry.zone(
+                        in: bounds,
+                        frame: panel.frame,
+                        position: position
+                    )
+                    let away = NSPoint(x: screen.frame.midX, y: screen.frame.midY)
+                    await movePointer(to: away)
+                    try? await Task.sleep(for: .milliseconds(600))
+                    await movePointer(to: NSPoint(x: zone.midX, y: zone.midY))
+                    try? await Task.sleep(for: .milliseconds(800))
+                    let visible = livePanels().filter { $0.alphaValue > 0.9 }
+                    record(
+                        "stacked: only the panel at this edge reveals",
+                        visible.count == 1 && visible.first === panel,
+                        "visible=\(visible.compactMap { $0.assignedDisplayID.map(String.init) }) "
+                            + "edge=\(panel.assignedDisplayID.map(String.init) ?? "?")"
+                    )
+                }
+            }
+        } catch {
+            record("stacked display arrangement", false, "\(error)")
+        }
+
+        try? DisplayTestController.restore(snapshot)
+        _ = await waitUntil(seconds: 6) {
+            self.livePanels().count == NSScreen.screens.count
         }
     }
 

@@ -183,8 +183,9 @@ New MAS work should start from `main`; use `feat/mas-sandbox` only as a referenc
   `CGWindowListCopyWindowInfo` and Docky logs for panel checks, or grant the shell app once.
 - `mise run docky:test-display-e2e` runs real display reconfiguration tests (menu-bar move, mirror/unmirror) through
   `Docky/Support/DisplayTestController.swift`, which snapshots and restores the CoreGraphics arrangement. It is
-  opt-in (`docky.runDisplayE2E`) and visibly changes the displays while it runs. The app-side
-  `docky:pointer-probe` also drives menu-bar/mirror transitions, overlays, reveal, hover and magnification end to end.
+  opt-in (`docky.runDisplayE2E`) and visibly changes the displays while it runs. It covers menu-bar move,
+  mirror/unmirror and vertical stacking. The app-side `docky:pointer-probe` also drives those transitions and the
+  stacked reveal per panel, plus overlays, hover and magnification end to end.
 - `mise run docky:pointer-probe` launches the local app with `DOCKY_POINTER_PROBE=1` and automates reveal,
   hide, hover tracking and magnification on every panel by posting stepped mouse moves (the app is
   Accessibility-trusted; no shell grant needed). Report: `~/Library/Logs/Docky/pointer-probe.md`. Keep displays

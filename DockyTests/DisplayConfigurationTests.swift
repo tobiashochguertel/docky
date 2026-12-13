@@ -39,6 +39,26 @@ struct DisplayConfigurationTests {
         #expect(origins.isEmpty)
     }
 
+    @Test("Vertical stacking places displays below the menu-bar one")
+    func verticalStack() {
+        let origins = DisplayLayoutPlanner.verticalOrigins(
+            displays: [(1, 2160), (2, 1440)],
+            menuBarID: 1
+        )
+        #expect(origins[1] == .zero)
+        #expect(origins[2] == CGPoint(x: 0, y: 2160))
+    }
+
+    @Test("Vertical stacking with the target second keeps the target on top")
+    func verticalStackTargetSecond() {
+        let origins = DisplayLayoutPlanner.verticalOrigins(
+            displays: [(1, 2160), (2, 1440)],
+            menuBarID: 2
+        )
+        #expect(origins[2] == .zero)
+        #expect(origins[1] == CGPoint(x: 0, y: 1440))
+    }
+
     @Test("A single display stays at the origin")
     func singleDisplay() {
         let origins = DisplayLayoutPlanner.origins(

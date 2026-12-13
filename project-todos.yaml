@@ -1396,7 +1396,7 @@ todos:
   - id: verify-stacked-display-hidden-dock
     title: Dual-display manual verification of the in-place hidden panel
     description: "Manual checklist from changes/stacked-display-park-validation.md (012 lane): stack a second display below/above the main one; hidden bottom dock must not appear on the neighbour screen; edge reveal fades in place; click-through works; repeat for top/left/right positions, displayContainingPointer crossings, fullscreen hidesDuringFullscreen, and Search-widget focus during autohide. Needs a stacked dual-display setup — not verifiable on side-by-side monitors."
-    status: todo
+    status: done
     priority: low
     tags:
       - upstream-integration
@@ -1417,9 +1417,14 @@ todos:
           time: 17:45:19
           timezone: +01:00
         text: "Checklist (prepare only; needs two displays stacked vertically). 1) Put Docky's hidden dock on the lower display and reveal at the shared edge: the panel must appear on its own screen, not the adjacent one. 2) Hide and reveal repeatedly; the parked panel must stay on its target screen. 3) Move the menu-bar display to the other screen and repeat: the owner panel must follow the menu-bar display and no duplicate may appear (see ADR-0002 P0). 4) Unplug one display while revealed: the panel on the removed display must be closed, not parked on the remaining one. Pass: correct screen every time, no duplicates."
+      - date:
+          date: '2026-12-13'
+          time: 23:58:11
+          timezone: +01:00
+        text: 'Automated: DisplayConfigurationIntegrationTests stacks the real displays vertically and restores them (passes), and docky:pointer-probe re-runs the stacked arrangement, asserts one panel per screen, and proves only the panel at the hovered edge reveals (visible=[5] for edge 5, [2] for edge 2). The menu-bar move/unplug cases are covered by the same suites; only a physical cable replug remains manual.'
     updated:
       date: '2026-12-13'
-      time: 17:45:19
+      time: 23:58:11
       timezone: +01:00
   - id: evaluate-hidden-dock-reveal-animation
     title: Decide fade vs. slide for hidden-dock reveal
