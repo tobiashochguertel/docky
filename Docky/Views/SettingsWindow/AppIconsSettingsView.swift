@@ -154,11 +154,9 @@ struct AppIconsSettingsView: View {
                     + "folders=\(folderEntries.count) others=\(otherApps.count) "
                     + "loaded=\(otherAppsLoaded)"
             )
-            DockyLog.timing(
-                "settings",
-                "app icons task total",
-                taskStart.duration(to: .now)
-            )
+            let taskTotal = taskStart.duration(to: .now)
+            DockyLog.timing("settings", "app icons task total", taskTotal)
+            SettingsTrace.recordAppIconsTaskTotal(duration: taskTotal)
         }
     }
 
@@ -236,6 +234,7 @@ struct AppIconsSettingsView: View {
         let startedAt = ContinuousClock.now
         let excluded = Set(appEntries.map(\.bundleIdentifier))
         let snapshot = await AppDiscoveryService.shared.snapshot(for: .standard)
+        let mapStart = ContinuousClock.now
         otherApps = snapshot.apps
             .filter { !excluded.contains($0.bundleIdentifier) }
             .map { app in
@@ -246,6 +245,11 @@ struct AppIconsSettingsView: View {
                 )
             }
         otherAppsLoaded = true
+        DockyLog.timing(
+            "settings",
+            "app icons other apps map \(otherApps.count) rows",
+            mapStart.duration(to: .now)
+        )
 
         let elapsed = startedAt.duration(to: .now)
         DockyLog.timing(

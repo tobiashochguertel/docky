@@ -169,6 +169,7 @@ final class PerformanceReportStore {
     func clear() {
         reports.removeAll()
         selectedID = nil
+        PerformanceMeasurementStore.shared.reset()
         persist()
     }
 
@@ -216,9 +217,14 @@ final class PerformanceReportStore {
         persist()
     }
 
+    func persistNow() {
+        persist()
+    }
+
     private func persist() {
         PerformanceReportPersistence.save(
             reports: reports,
+            measurements: PerformanceMeasurementStore.shared.measurements,
             sessionStartedAt: sessionStartedAt
         )
     }

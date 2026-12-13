@@ -65,6 +65,47 @@ Example row:
 | 09:18:06.120 | Open Settings | Complete | 210 ms | 2 | 0 |
 ```
 
+## Measurements appendix
+
+Every `DockyLog.timing` is captured, including trace-level per-icon loads. The Markdown appendix has:
+
+- **By category** — count, total, max and SLOW count for `discovery`, `icons`, `settings`, `registry`,
+  `ax`, and the rest.
+- **Icon loads** — count, total, max and SLOW count for `settings row …` timings.
+- **Slowest 25** — the individual timings most likely to explain a stall.
+
+The full list is in the YAML under `measurements`.
+
+## Reading an App Icons report
+
+| Step | What it means |
+| --- | --- |
+| Pane requested | The sidebar selection; the clock starts. |
+| Entries built | Dock/override rows. Usually tens of milliseconds. |
+| Snapshot | The Other Apps catalog. Warm cache: <1 ms. Cold or in-flight catalog: seconds; this is the wait the old report hid. |
+| Pane installed | The remainder after the data task. |
+| Catalog refresh (background) | Stale-while-revalidate scan. Not part of the click total. |
+
+Two things to check when the pane feels slow:
+
+1. **Snapshot > 1 s** — the catalog was cold or a launch scan was in flight. The new report waits for the
+   data task, so this is visible instead of stopping at pane appearance.
+2. **`icons` category in the appendix** — each visible row loads its icon through LaunchServices,
+   gated at 4 concurrent loads. A high total or SLOW count here explains a dialog that appears quickly
+   but populates slowly.
+
+A cold run can be reproduced without waiting for the seven-day cache expiry:
+
+```bash
+CAT="$HOME/Library/Application Support/Docky/app-catalog-standard.json"
+cp "$CAT" /tmp/app-catalog-standard.backup.json
+rm "$CAT"
+mise run docky:settings-probe
+mise run docky:reports
+# restore the previous cache if desired
+cp /tmp/app-catalog-standard.backup.json "$CAT"
+```
+
 ## After a build, probe or test run
 
 - **Build**: run the app, exercise Settings, then `mise run docky:reports`.

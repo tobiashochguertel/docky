@@ -24,7 +24,11 @@ enum PerformanceReportPersistence {
         return base.appendingPathComponent("Docky/performance-reports.json")
     }
 
-    static func save(reports: [PerformanceReport], sessionStartedAt: Date) {
+    static func save(
+        reports: [PerformanceReport],
+        measurements: [PerformanceMeasurementRecord],
+        sessionStartedAt: Date
+    ) {
         // Unit tests create stores; do not overwrite the user's report file.
         let environment = ProcessInfo.processInfo.environment
         let isTestHost = environment["XCTestBundlePath"] != nil
@@ -45,7 +49,8 @@ enum PerformanceReportPersistence {
                 forInfoDictionaryKey: "DockyGitSHA"
             ) as? String,
             osVersion: ProcessInfo.processInfo.operatingSystemVersionString,
-            reports: reports.map(Report.init)
+            reports: reports.map(Report.init),
+            measurements: measurements.map(Measurement.init)
         )
 
         do {
@@ -80,6 +85,7 @@ enum PerformanceReportPersistence {
         let gitSHA: String?
         let osVersion: String
         let reports: [Report]
+        let measurements: [Measurement]
     }
 
     private struct Report: Encodable {
@@ -105,6 +111,22 @@ enum PerformanceReportPersistence {
             completedAt = report.completedAt
             steps = report.steps.map(Step.init)
             background = report.background.map(Step.init)
+        }
+    }
+
+    private struct Measurement: Encodable {
+        let timestamp: Date
+        let category: String
+        let name: String
+        let milliseconds: Double
+        let isSlow: Bool
+
+        init(_ measurement: PerformanceMeasurementRecord) {
+            timestamp = measurement.timestamp
+            category = measurement.category
+            name = measurement.name
+            milliseconds = measurement.milliseconds
+            isSlow = measurement.isSlow
         }
     }
 

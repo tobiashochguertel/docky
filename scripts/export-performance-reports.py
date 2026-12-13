@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
 from typing import Annotated, Any
@@ -87,8 +88,183 @@ def report_slow_names(report: dict[str, Any]) -> list[str]:
     ]
 
 
+def step_by_name(report: dict[str, Any], name: str) -> dict[str, Any] | None:
+    for step in report.get("steps", []):
+        if step.get("name") == name:
+            return step
+    return None
+
+
+def report_icons(
+    report: dict[str, Any],
+    reports: list[dict[str, Any]],
+    measurements: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    start = parse_date(report.get("startedAt"))
+    if start is None:
+        return []
+
+    ordered = sorted(
+        reports,
+        key=lambda item: parse_date(item.get("startedAt"))
+        or datetime.fromtimestamp(0).astimezone(),
+    )
+    try:
+        index = ordered.index(report)
+        next_start = (
+            parse_date(ordered[index + 1].get("startedAt"))
+            if index + 1 < len(ordered)
+            else None
+        )
+    except ValueError:
+        next_start = None
+
+    timestamps = [
+        parse_date(item.get("timestamp"))
+        for item in measurements
+        if parse_date(item.get("timestamp")) is not None
+    ]
+    end = next_start or (max(timestamps) if timestamps else start)
+
+    return [
+        item
+        for item in measurements
+        if item.get("category") == "icons"
+        and str(item.get("name", "")).startswith("settings row")
+        and (timestamp := parse_date(item.get("timestamp"))) is not None
+        and start <= timestamp < end
+    ]
+
+
+def icon_summary(items: list[dict[str, Any]]) -> str:
+    values = [float(item.get("milliseconds", 0)) for item in items]
+    return (
+        f"{len(items)} loads, total {duration(sum(values))}, "
+        f"max {duration(max(values))}, "
+        f"{sum(1 for item in items if item.get('isSlow'))} SLOW"
+    )
+
+
+def duplicate_standard_scans(
+    measurements: list[dict[str, Any]],
+) -> list[tuple[str, float]]:
+    scans: dict[str, float] = {}
+    for item in measurements:
+        if item.get("category") != "discovery":
+            continue
+        name = str(item.get("name", ""))
+        if not name.startswith("snapshot standardRoots props="):
+            continue
+        props = name.split("props=", 1)[1].split(" ", 1)[0]
+        milliseconds = float(item.get("milliseconds", 0))
+        if milliseconds >= 1_000:
+            scans[props] = max(scans.get(props, 0), milliseconds)
+    return sorted(scans.items(), key=lambda pair: pair[0])
+
+
+def findings(
+    reports: list[dict[str, Any]],
+    measurements: list[dict[str, Any]],
+) -> list[str]:
+    result: list[str] = []
+    icon_rows = [
+        item
+        for item in measurements
+        if item.get("category") == "icons"
+        and str(item.get("name", "")).startswith("settings row")
+    ]
+    if icon_rows:
+        result.append(f"**App Icons row icons:** {icon_summary(icon_rows)}.")
+
+    app_icons = next(
+        (report for report in reports if "App Icons" in str(report.get("title", ""))),
+        None,
+    )
+    if app_icons is not None:
+        snapshot = step_by_name(app_icons, "Snapshot")
+        if snapshot and float(snapshot.get("durationMilliseconds", 0)) >= 1_000:
+            result.append(
+                "**Cold catalog wait:** the App Icons Snapshot took "
+                f"{duration(snapshot.get('durationMilliseconds'))}; the catalog was cold or a "
+                "launch scan was in flight."
+            )
+
+    scans = duplicate_standard_scans(measurements)
+    if len(scans) > 1:
+        detail = ", ".join(f"props={props} {duration(ms)}" for props, ms in scans)
+        result.append(
+            f"**Duplicate standard-root scans:** {detail}. Both scanned the same ~523 apps."
+        )
+
+    settings = next(
+        (report for report in reports if "Open Settings" in str(report.get("title", ""))),
+        None,
+    )
+    if settings is not None:
+        ready = step_by_name(settings, "Window ready")
+        if ready and float(ready.get("durationMilliseconds", 0)) >= 1_000:
+            result.append(
+                "**Settings window ready:** "
+                f"{duration(ready.get('durationMilliseconds'))}; check launch registry/AX/icon "
+                "contention and the discovery scans above."
+            )
+
+    slowest = max(
+        reports,
+        key=lambda report: float(report.get("totalMilliseconds", 0)),
+        default=None,
+    )
+    if slowest is not None:
+        slowest_step = max(
+            slowest.get("steps", []),
+            key=lambda step: float(step.get("durationMilliseconds", 0)),
+            default=None,
+        )
+        detail = ""
+        if slowest_step is not None:
+            detail = (
+                f" — {slowest_step.get('name')} "
+                f"{duration(slowest_step.get('durationMilliseconds'))}"
+            )
+        result.append(
+            f"**Slowest report:** {slowest.get('title')} "
+            f"{duration(slowest.get('totalMilliseconds'))}{detail}."
+        )
+
+    return result[:6]
+
+
+def report_diagnosis(
+    report: dict[str, Any],
+    reports: list[dict[str, Any]],
+    measurements: list[dict[str, Any]],
+) -> list[str]:
+    result: list[str] = []
+    snapshot = step_by_name(report, "Snapshot")
+    if snapshot and float(snapshot.get("durationMilliseconds", 0)) >= 1_000:
+        result.append(
+            f"Cold catalog wait: Snapshot {duration(snapshot.get('durationMilliseconds'))}."
+        )
+
+    if "App Icons" in str(report.get("title", "")):
+        icons = report_icons(report, reports, measurements)
+        if icons:
+            result.append(f"Row icons: {icon_summary(icons)}.")
+
+    ready = step_by_name(report, "Window ready")
+    if ready and float(ready.get("durationMilliseconds", 0)) >= 1_000:
+        result.append(
+            f"Window ready: {duration(ready.get('durationMilliseconds'))}."
+        )
+
+    return result
+
+
 def render_markdown(payload: dict[str, Any], source: Path) -> str:
     reports = payload.get("reports", [])
+    measurements = [
+        item for item in payload.get("measurements", []) if isinstance(item, dict)
+    ]
     generated = parse_date(payload.get("generatedAt"))
     session = parse_date(payload.get("sessionStartedAt"))
     git = payload.get("gitSHA") or "—"
@@ -131,6 +307,12 @@ def render_markdown(payload: dict[str, Any], source: Path) -> str:
             )
         )
     lines.append("")
+
+    report_findings = findings(reports, measurements)
+    if report_findings:
+        lines += ["## Findings", ""]
+        lines += [f"- {item}" for item in report_findings]
+        lines.append("")
 
     for report in reports:
         started = parse_date(report.get("startedAt"))
@@ -198,6 +380,81 @@ def render_markdown(payload: dict[str, Any], source: Path) -> str:
             for name, definition in definitions:
                 lines.append(f"- **{cell(name)}** — {cell(definition)}")
             lines.append("")
+
+        diagnosis = report_diagnosis(report, reports, measurements)
+        if diagnosis:
+            lines += ["### Diagnosis", ""]
+            lines += [f"- {item}" for item in diagnosis]
+            lines.append("")
+
+    if measurements:
+        lines += [
+            "## Measurements",
+            "",
+            f"{len(measurements)} raw timings collected in this session. "
+            "The full list is in the YAML; the slowest are below.",
+            "",
+        ]
+
+        grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        for item in measurements:
+            grouped[str(item.get("category", "—"))].append(item)
+
+        lines += [
+            "### By category",
+            "",
+            "| Category | Count | Total | Max | SLOW |",
+            "| --- | ---: | ---: | ---: | ---: |",
+        ]
+        for category, items in sorted(
+            grouped.items(),
+            key=lambda pair: sum(float(item.get("milliseconds", 0)) for item in pair[1]),
+            reverse=True,
+        ):
+            values = [float(item.get("milliseconds", 0)) for item in items]
+            lines.append(
+                "| {category} | {count} | {total} | {max} | {slow} |".format(
+                    category=cell(category),
+                    count=len(items),
+                    total=duration(sum(values)),
+                    max=duration(max(values)),
+                    slow=sum(1 for item in items if item.get("isSlow")),
+                )
+            )
+        lines.append("")
+
+        icon_measurements = grouped.get("icons", [])
+        if icon_measurements:
+            values = [float(item.get("milliseconds", 0)) for item in icon_measurements]
+            lines += [
+                f"**Icon loads:** {len(icon_measurements)} timings, "
+                f"total {duration(sum(values))}, max {duration(max(values))}, "
+                f"{sum(1 for item in icon_measurements if item.get('isSlow'))} SLOW.",
+                "",
+            ]
+
+        slowest = sorted(
+            measurements,
+            key=lambda item: float(item.get("milliseconds", 0)),
+            reverse=True,
+        )[:25]
+        lines += [
+            "### Slowest 25",
+            "",
+            "| Time | Category | Name | Duration | SLOW |",
+            "| --- | --- | --- | ---: | --- |",
+        ]
+        for item in slowest:
+            lines.append(
+                "| {time} | {category} | {name} | {duration} | {slow} |".format(
+                    time=clock(parse_date(item.get("timestamp"))),
+                    category=cell(item.get("category", "—")),
+                    name=cell(item.get("name", "—")),
+                    duration=duration(item.get("milliseconds")),
+                    slow="**SLOW**" if item.get("isSlow") else "",
+                )
+            )
+        lines.append("")
 
     return "\n".join(lines)
 

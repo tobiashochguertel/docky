@@ -230,6 +230,7 @@ enum SettingsTrace {
     private static var appIconsAppearMilliseconds: Double?
     private static var appIconsEntriesMilliseconds: Double?
     private static var appIconsSnapshotMilliseconds: Double?
+    private static var appIconsTaskTotalMilliseconds: Double?
     private static var appIconsFinalizeTask: Task<Void, Never>?
     private static var appIconsBackgroundReportID: UUID?
 
@@ -438,7 +439,6 @@ enum SettingsTrace {
             if pane == "appIcons" {
                 appIconsAppearMilliseconds = duration.milliseconds
                 scheduleAppIconsFinalize()
-                finalizeAppIconsReportIfReady(force: false)
             } else {
                 addPaneInstalled(pane: pane, duration: duration)
             }
@@ -451,12 +451,26 @@ enum SettingsTrace {
     static func recordAppIconsEntries(duration: Duration) {
         guard appIconsReportID != nil else { return }
         appIconsEntriesMilliseconds = duration.milliseconds
-        finalizeAppIconsReportIfReady(force: false)
+        if appIconsTaskTotalMilliseconds != nil {
+            finalizeAppIconsReportIfReady(force: false)
+        }
     }
 
     static func recordAppIconsSnapshot(duration: Duration) {
         guard appIconsReportID != nil else { return }
         appIconsSnapshotMilliseconds = duration.milliseconds
+        if appIconsTaskTotalMilliseconds != nil {
+            finalizeAppIconsReportIfReady(force: false)
+        }
+    }
+
+    /// The task total is the only point where every phase (and a cold catalog
+    /// wait) is known. Finalizing there keeps the report honest: a cold App
+    /// Icons open shows the seconds spent in Snapshot instead of stopping at
+    /// the 30 ms pane appearance.
+    static func recordAppIconsTaskTotal(duration: Duration) {
+        guard appIconsReportID != nil else { return }
+        appIconsTaskTotalMilliseconds = duration.milliseconds
         finalizeAppIconsReportIfReady(force: false)
     }
 
@@ -474,6 +488,9 @@ enum SettingsTrace {
     }
 
     static func paneDisappeared(_ pane: String) {
+        if pane == "appIcons" {
+            finalizeAppIconsReportIfReady(force: true)
+        }
         DockyLog.write(.debug, "settings", "pane \(pane) disappeared")
     }
 
@@ -500,6 +517,7 @@ enum SettingsTrace {
             appIconsAppearMilliseconds = nil
             appIconsEntriesMilliseconds = nil
             appIconsSnapshotMilliseconds = nil
+            appIconsTaskTotalMilliseconds = nil
             appIconsFinalizeTask?.cancel()
             appIconsFinalizeTask = nil
             appIconsBackgroundReportID = reportID
@@ -509,7 +527,8 @@ enum SettingsTrace {
     private static func scheduleAppIconsFinalize() {
         appIconsFinalizeTask?.cancel()
         appIconsFinalizeTask = Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(500))
+            // Cold catalog scans take ~10-12 s; this is a final fallback only.
+            try? await Task.sleep(for: .seconds(30))
             guard !Task.isCancelled else { return }
             finalizeAppIconsReportIfReady(force: true)
         }
@@ -524,10 +543,11 @@ enum SettingsTrace {
               let startedAt = appIconsReportStartedAt,
               let appear = appIconsAppearMilliseconds
         else { return }
-        if !force,
-           appIconsEntriesMilliseconds == nil || appIconsSnapshotMilliseconds == nil {
-            return
-        }
+
+        let dataTotal = appIconsTaskTotalMilliseconds
+            ?? (appIconsEntriesMilliseconds ?? 0) + (appIconsSnapshotMilliseconds ?? 0)
+        guard appIconsTaskTotalMilliseconds != nil || force else { return }
+        let total = max(appear, dataTotal)
 
         var offset = 0.0
         if let entries = appIconsEntriesMilliseconds {
@@ -544,7 +564,8 @@ enum SettingsTrace {
             PerformanceReportStore.shared.addForegroundStep(
                 to: appIconsReportID,
                 name: "Snapshot",
-                definition: "Returns the Other Apps catalog: installed apps that are not in the dock.",
+                definition: "Returns the Other Apps catalog. On a cold or stale cache this waits "
+                    + "for the Spotlight scan and normalization.",
                 start: startedAt.addingTimeInterval(offset / 1_000),
                 durationMilliseconds: snapshot
             )
@@ -554,13 +575,13 @@ enum SettingsTrace {
         PerformanceReportStore.shared.addForegroundStep(
             to: appIconsReportID,
             name: "Pane installed",
-            definition: "Selection until the pane view is installed and its remaining work is done.",
+            definition: "Selection until the pane view and its data task are installed.",
             start: startedAt.addingTimeInterval(offset / 1_000),
-            durationMilliseconds: max(0, appear - offset)
+            durationMilliseconds: max(0, total - offset)
         )
         PerformanceReportStore.shared.finish(
             appIconsReportID,
-            at: startedAt.addingTimeInterval(appear / 1_000)
+            at: startedAt.addingTimeInterval(total / 1_000)
         )
 
         self.appIconsReportID = nil

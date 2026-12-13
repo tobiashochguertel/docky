@@ -144,11 +144,19 @@ final class AppDiscoveryService: ObservableObject {
             guard let self else {
                 return AppCatalogSnapshot(apps: [], generatedAt: Date())
             }
+            let queryStart = ContinuousClock.now
             let candidates = await self.scanner.currentCandidates(searchScopes: self.scopes(for: policy))
+            DockyLog.timing(
+                "discovery",
+                "snapshot Spotlight query \(policy.scope) \(candidates.count) candidates",
+                queryStart.duration(to: .now)
+            )
+
             let configuration = self.configuration
             let normalizer = self.normalizer
             let variant = AppBuildVariant.current
-            return await Task.detached(priority: .utility) {
+            let normalizeStart = ContinuousClock.now
+            let normalized = await Task.detached(priority: .utility) {
                 await normalizer.normalize(
                     candidates: candidates,
                     policy: policy,
@@ -156,6 +164,12 @@ final class AppDiscoveryService: ObservableObject {
                     variant: variant
                 )
             }.value
+            DockyLog.timing(
+                "discovery",
+                "snapshot normalize \(policy.scope) \(normalized.apps.count) apps",
+                normalizeStart.duration(to: .now)
+            )
+            return normalized
         }
     }
 
@@ -181,7 +195,13 @@ final class AppDiscoveryService: ObservableObject {
                 duration: elapsed,
                 cause: "catalog stale · \(snapshot.apps.count) apps"
             )
+            let notifyStart = ContinuousClock.now
             self.notifySubscribers()
+            DockyLog.timing(
+                "discovery",
+                "refresh notify subscribers",
+                notifyStart.duration(to: .now)
+            )
         }
     }
 
@@ -193,13 +213,25 @@ final class AppDiscoveryService: ObservableObject {
             apps: snapshot.apps
         )
         Task.detached(priority: .utility) {
+            let encodeStart = ContinuousClock.now
             guard let data = try? JSONEncoder().encode(payload) else { return }
+            DockyLog.timing(
+                "discovery",
+                "persist catalog encode",
+                encodeStart.duration(to: .now)
+            )
+            let writeStart = ContinuousClock.now
             let url = Self.persistedCatalogURL
             try? FileManager.default.createDirectory(
                 at: url.deletingLastPathComponent(),
                 withIntermediateDirectories: true
             )
             try? data.write(to: url, options: .atomic)
+            DockyLog.timing(
+                "discovery",
+                "persist catalog write",
+                writeStart.duration(to: .now)
+            )
         }
     }
 
