@@ -9,8 +9,7 @@ board:
         - verify-folder-popover-interactions
         - grant-agent-host-screen-capture
     - name: next
-      todos:
-        - investigate-launchpad-deeplink-presentation
+      todos: []
       wip_limit: 4
     - name: in-progress
       todos: []
@@ -79,5 +78,6 @@ board:
         - alldisplays-overlay-router
         - alldisplays-pointer-router
         - alldisplays-dual-display-validation
+        - investigate-launchpad-deeplink-presentation
       started: true
       finished: true
