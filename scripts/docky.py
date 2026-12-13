@@ -347,6 +347,58 @@ def build(
     logger.info("Build ready at {}", app_path)
 
 
+@app.command("run")
+def run_app(
+    config: str = typer.Option("Debug", help="Xcode build configuration."),
+    identity: str = typer.Option(DEFAULT_IDENTITY, help="Codesigning identity for the re-sign step."),
+    build_first: bool = typer.Option(
+        True, "--build/--no-build", help="Rebuild before launching."
+    ),
+    log_level: str = typer.Option(
+        "", help="Enable the debug log file at this level before launch (e.g. trace)."
+    ),
+) -> None:
+    """Build and launch the local app without installing it.
+
+    Pre-seeds the install-prompt deferral so a build under build/ does not open
+    the modal "Move Docky to Applications?" alert.
+    """
+    if build_first:
+        build(config=config, identity=identity, clean=False)
+    app = built_app(config)
+    if not app.exists():
+        raise typer.Exit(f"Build produced no bundle at {app}")
+    run([
+        "defaults", "write", BUNDLE_ID,
+        "docky.applicationInstallPromptDeferredPath", str(app),
+    ])
+    if log_level:
+        run(["defaults", "write", BUNDLE_ID, "docky.debugLoggingEnabled", "-bool", "YES"])
+        run(["defaults", "write", BUNDLE_ID, "docky.logLevel", "-string", log_level])
+    quit_docky()
+    subprocess.run(
+        ["pkill", "-f", "Docky.app/Contents/MacOS/Docky"],
+        check=False,
+    )
+    for _ in range(10):
+        if subprocess.run(
+            ["pgrep", "-f", "Docky.app/Contents/MacOS/Docky"],
+            capture_output=True,
+        ).returncode != 0:
+            break
+        time.sleep(1)
+    subprocess.run(["open", "-n", str(app)], check=True)
+    for _ in range(20):
+        if subprocess.run(
+            ["pgrep", "-f", f"{app}/Contents/MacOS/Docky"],
+            capture_output=True,
+        ).returncode == 0:
+            logger.info("Launched {}", app)
+            return
+        time.sleep(0.5)
+    raise typer.Exit("Docky did not launch; check Console.app.")
+
+
 @app.command()
 def test(
     config: str = typer.Option("Debug", help="Xcode build configuration."),

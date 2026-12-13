@@ -225,8 +225,10 @@ New MAS work should start from `main`; use `feat/mas-sandbox` only as a referenc
   the Developer ID target never sets it. Run `scripts/check-mas-clean.sh` before any
   submission. The `ProductService`/trial/licensing system is intentionally absent — upstream
   removed it in `f4101f2` (GPLv3).
-- Debug launches write logs to `~/Library/Logs/Docky/docky-debug.log` (enable with
-  `docky.py debug --enable --log-level trace`). A fresh signed build opened directly may show a
-  "Move to Applications?" prompt — dismiss it or launch with the deferred-path defaults key.
+- Debug launches write logs to `~/Library/Logs/Docky/docky-debug.log`. Use
+  `mise run docky:run-debug` (or `docky:run-release`) to build the local app, set
+  `docky.applicationInstallPromptDeferredPath` to that bundle, kill the running copy and launch it without
+  installing. Pass `--log-level trace` to `scripts/docky.py run` to enable the debug file for the session.
+  Launching `build/.../Docky.app` directly opens the modal "Move Docky to Applications?" alert.
 - Agent validation notes land in `docs-validation-notes.md` at the worktree root; fold them into
   `docs/upstream-analysis/` when merging the branch.
