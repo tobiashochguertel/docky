@@ -294,6 +294,10 @@ final class MainWindow: NSPanel {
     private(set) var dockContext = DockWindowContext.shared
     private var layout: DockLayoutService { dockContext.layout }
     private(set) var assignedDisplayID: UInt32?
+    /// True for the single panel that hosts global overlays (Launchpad,
+    /// window switcher, Start menu, editor). In `.allDisplays` this is the
+    /// panel on the menu-bar display, which can change at runtime.
+    private(set) var ownsOverlays = false
     private let tileStore = TileStore.shared
     private let editMode = DockEditModeService.shared
     private let minimumWidth: CGFloat = 120
@@ -432,10 +436,11 @@ final class MainWindow: NSPanel {
         (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value
     }
 
-    /// Extra panels keep their own geometry and pointer state. The original
-    /// panel retains the shared services used by existing overlays.
+    /// Extra panels keep their own geometry and pointer state. The owner
+    /// panel keeps the shared context used by existing overlays, even when it
+    /// is re-pinned to another display.
     func pin(to screen: NSScreen) {
-        if assignedDisplayID == nil {
+        if assignedDisplayID == nil, !ownsOverlays {
             dockContext = DockWindowContext()
             (contentView as? MainWindowContainerView)?.configure(context: dockContext)
         }
@@ -445,16 +450,31 @@ final class MainWindow: NSPanel {
         refreshDisplayFrame()
     }
 
-    /// Shared popovers anchor to the panel on the pointer's display.
+    /// Clears the pin so `targetScreen()` follows the configured target again
+    /// (primary display or the pointer's display).
+    func unpinDisplay() {
+        guard assignedDisplayID != nil else { return }
+        assignedDisplayID = nil
+        title = "Window"
+        updatePointerScreenMonitoring()
+        refreshDisplayFrame()
+    }
+
+    func markAsOverlayOwner() {
+        ownsOverlays = true
+    }
+
+    /// Shared popovers anchor to the panel on the pointer's display, falling
+    /// back to the overlay owner (not whichever panel happens to be first).
     static var interactionWindow: MainWindow? {
         let windows = NSApp.windows.compactMap { $0 as? MainWindow }
-        let primary = windows.first { $0.assignedDisplayID == nil }
+        let owner = windows.first { $0.ownsOverlays } ?? windows.first
         if DockyPreferences.shared.windowDisplayTarget == .allDisplays {
             let point = NSEvent.mouseLocation
             return windows.first { $0.isVisible && $0.screen?.frame.contains(point) == true }
-                ?? primary
+                ?? owner
         }
-        return primary
+        return owner
     }
 
     func refreshDisplayFrame() {

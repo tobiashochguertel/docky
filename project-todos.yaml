@@ -2314,7 +2314,7 @@ todos:
   - id: alldisplays-display-topology
     title: Model display topology for all-displays mode
     description: "P0 of ADR-0002 (docs/adrs/0002-all-displays-dock/README.md). Add DisplayTopology keyed by CGDirectDisplayID plus menu-bar detection (NSScreen.screens.first), publishing primary/secondaries/removed IDs. Panels are created and pinned from this model only; no panel resolves targetScreen() while pinned. Acceptance: fake-screen tests prove that moving the menu-bar display moves the owner panel and never duplicates a display (today the original panel's nil assignedDisplayID makes targetScreen() follow the new first screen)."
-    status: todo
+    status: done
     priority: high
     tags:
       - multi-display
@@ -2324,10 +2324,20 @@ todos:
       date: '2026-12-13'
       time: 17:44:45
       timezone: +01:00
+    updated:
+      date: '2026-12-13'
+      time: 17:56:39
+      timezone: +01:00
+    comments:
+      - date:
+          date: '2026-12-13'
+          time: 17:56:38
+          timezone: +01:00
+        text: 'Implemented: DisplayTopology (stable CGDirectDisplayID identities, first screen = menu-bar owner) and DisplayWindowPlanner (pure plan: owner pin, panels to create, panels to close). AppDelegate now applies the plan, closing the extra on the new menu-bar display before re-pinning the owner there. MainWindow gained ownsOverlays/unpinDisplay; interactionWindow uses the overlay owner instead of assignedDisplayID == nil, and targetScreen() no longer follows the new first screen for a pinned panel. 8 planner tests cover single/two/three displays, menu-bar moves, vanished displays, owner removal and non-all-displays unpinning. Settings probe smoke test passed.'
   - id: alldisplays-panel-lifecycle
     title: Drive panel lifecycle from topology without reloading the nib per display
     description: 'P1 of ADR-0002. Create/pin/close panels from DisplayTopology; load MainWindow.xib once or construct extra panels programmatically so N displays always yield exactly N panels and no transient shared-metric drift. Acceptance: panel-count tests for create/remove/reorder; no duplicate panels when the menu-bar display changes.'
-    status: todo
+    status: in-progress
     priority: high
     tags:
       - multi-display
@@ -2336,6 +2346,10 @@ todos:
     created:
       date: '2026-12-13'
       time: 17:44:46
+      timezone: +01:00
+    updated:
+      date: '2026-12-13'
+      time: 17:56:40
       timezone: +01:00
   - id: alldisplays-overlay-router
     title: Route overlays to the source panel

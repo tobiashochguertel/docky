@@ -10,13 +10,12 @@ board:
         - alldisplays-dual-display-validation
     - name: next
       todos:
-        - alldisplays-display-topology
-        - alldisplays-panel-lifecycle
         - alldisplays-overlay-router
         - alldisplays-pointer-router
       wip_limit: 4
     - name: in-progress
-      todos: []
+      todos:
+        - alldisplays-panel-lifecycle
       wip_limit: 4
       started: true
     - name: review
@@ -77,5 +76,6 @@ board:
         - verify-folder-popover-visual-matrix
         - evaluate-hidden-dock-reveal-animation
         - evaluate-all-displays-dock-mode
+        - alldisplays-display-topology
       started: true
       finished: true

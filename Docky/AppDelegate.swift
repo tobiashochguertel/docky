@@ -566,6 +566,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private func showMainWindow() {
         mainWindowController = makeMainWindowController()
         mainWindowController?.showWindow(self)
+        synchronizeDisplayWindows()
         observeChanges { [weak self] in
             _ = DockyPreferences.shared.windowDisplayTarget
             self?.synchronizeDisplayWindows()
@@ -579,29 +580,42 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     private func synchronizeDisplayWindows() {
-        guard let primaryWindow = mainWindowController?.window as? MainWindow else { return }
-        let primaryID = NSScreen.screens.first.flatMap(MainWindow.displayID(for:))
-        let screens = DockyPreferences.shared.windowDisplayTarget == .allDisplays
-            ? NSScreen.screens.filter { MainWindow.displayID(for: $0) != primaryID }
-            : []
-        primaryWindow.title = DockyPreferences.shared.windowDisplayTarget == .allDisplays
-            ? "Docky — \(NSScreen.screens.first?.localizedName ?? "")" : "Window"
-        let desiredIDs = Set(screens.compactMap(MainWindow.displayID(for:)))
-        for id in Array(additionalMainWindowControllers.keys) where !desiredIDs.contains(id) {
+        guard let ownerWindow = mainWindowController?.window as? MainWindow else { return }
+        let topology = DisplayTopology.current()
+        let plan = DisplayWindowPlanner.plan(
+            topology: topology,
+            allDisplays: DockyPreferences.shared.windowDisplayTarget == .allDisplays,
+            existingExtraIDs: Set(additionalMainWindowControllers.keys)
+        )
+
+        // Close first: when the menu bar moves, the extra panel on the new
+        // menu-bar display must disappear before the owner is re-pinned there.
+        for id in plan.panelsToClose {
             additionalMainWindowControllers.removeValue(forKey: id)?.close()
         }
-        for screen in screens {
-            guard let id = MainWindow.displayID(for: screen) else { continue }
-            if let panel = additionalMainWindowControllers[id]?.window as? MainWindow {
-                panel.pin(to: screen)
-            } else if let controller = makeMainWindowController(screen: screen) {
+
+        if let ownerID = plan.ownerDisplayID,
+           let screen = screen(forDisplayID: ownerID) {
+            ownerWindow.pin(to: screen)
+        } else if plan.ownerDisplayID == nil {
+            ownerWindow.unpinDisplay()
+        }
+
+        for id in plan.panelsToCreate {
+            guard let screen = screen(forDisplayID: id) else { continue }
+            if let controller = makeMainWindowController(screen: screen) {
                 additionalMainWindowControllers[id] = controller
                 controller.showWindow(self)
             }
         }
+
         // Loading a nib briefly uses the shared metrics before pinning the
-        // new panel. Restore the original panel's geometry in the same turn.
-        primaryWindow.refreshDisplayFrame()
+        // new panel. Restore the owner's geometry in the same turn.
+        ownerWindow.refreshDisplayFrame()
+    }
+
+    private func screen(forDisplayID id: UInt32) -> NSScreen? {
+        NSScreen.screens.first { MainWindow.displayID(for: $0) == id }
     }
 
     private func makeMainWindowController(screen: NSScreen? = nil) -> MainWindowController? {
@@ -620,8 +634,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             return nil
         }
 
+        let ownsOverlays = screen == nil
+        if ownsOverlays { mainWindow.markAsOverlayOwner() }
         if let screen { mainWindow.pin(to: screen) }
-        return MainWindowController(window: mainWindow, includesOverlays: screen == nil)
+        return MainWindowController(window: mainWindow, includesOverlays: ownsOverlays)
     }
 
     private func configureMainMenu() {
