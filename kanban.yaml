@@ -7,6 +7,7 @@ board:
         - verify-stacked-display-hidden-dock
         - ui-tests-run-in-isolated-vm
         - verify-folder-popover-interactions
+        - grant-agent-host-screen-capture
     - name: next
       todos:
         - alldisplays-dual-display-validation

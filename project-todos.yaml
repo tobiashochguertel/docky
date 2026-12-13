@@ -2459,3 +2459,17 @@ todos:
       date: '2026-12-13'
       time: 23:00:02
       timezone: +01:00
+  - id: grant-agent-host-screen-capture
+    title: Grant the agent host permanent Screen Capture access
+    description: "The recurring ScreenCapture prompt during remote testing is not a Docky grant: TCC logs tie it to /usr/sbin/screencapture + replayd, with the responsible process chain opencode-pty -> opencode (ai.opencode.desktop, team 5NZ4Q7NXJ4) -> op. The visible alert named a 'com.joshw...' app, but no installed bundle, running process, preferences plist or TCC entry matches that identifier; confirm the full name from the alert or the System Settings row if it reappears. Steps: System Settings > Privacy & Security > Screen & System Audio Recording, enable OpenCode (and the app named in the alert if different), then verify with 'screencapture -x /tmp/test.png' that no prompt appears and TCC authValue is allowed. Docky's own installed/debug requirements are identical and its grants stay stored."
+    status: todo
+    priority: medium
+    tags:
+      - permissions
+      - tcc
+      - screen-capture
+      - agent
+    created:
+      date: '2026-12-13'
+      time: 23:06:13
+      timezone: +01:00
