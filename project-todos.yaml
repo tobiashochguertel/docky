@@ -1917,3 +1917,123 @@ todos:
           Found while adding the Settings timing probe. The suite was green before
           this session; the failure reproduces with the pre-probe test code, so it
           is independent of the probe changes.
+  - id: split-headless-e2e-test-plans
+    title: Split functional UI tests from the XCUITest e2e suite
+    description:
+      short: Functional Settings and pane assertions currently sit in the same XCUITest suite as the tests that genuinely need an active GUI session, so any UI check takes over the pointer, keyboard and focus.
+      long: Separate the assertions that can run headlessly from the small set that needs activation, keyboard or real scroll gestures. The expected outcome is a default test command that covers UI state without a host window, and an opt-in e2e command that runs only the true end-to-end slice. Document the boundary and when the existing isolated-VM task is required.
+      bullets:
+        - 'Want: the daily test loop never moves the pointer or takes focus'
+        - 'Want: an explicit opt-in e2e command and test plan'
+        - 'Want: the VM/idle-Mac policy stated next to the e2e command'
+    status: todo
+    priority: high
+    tags:
+      - testing
+      - ui-tests
+      - developer-experience
+      - macos
+    created:
+      date: '2026-12-13'
+      time: '14:05:41'
+      timezone: +01:00
+    related_files:
+      - DockyUITests/DockyUITests.swift
+      - scripts/docky.py
+      - mise.toml
+      - docs/performance-reports.md
+  - id: headless-performance-inspector-tests
+    title: Add headless tests for the Performance Inspector view
+    description:
+      short: The Performance Inspector has complete, running, failed and empty states plus exact stacked-timeline geometry, but it is only checked by launching the app and taking snapshots.
+      long: 'Cover the inspector without a host app or GUI session: report states, step ordering, SLOW marks, background lane, empty and failed layouts, and the glossary/hover content. Use the offscreen SwiftUI and ViewInspector patterns from the swift-ui-testing skill, with the report store as the only injected dependency. This is the pilot for the headless testing workflow.'
+      bullets:
+        - 'Want: headless assertions for every report state'
+        - 'Want: timeline geometry and lane rules covered'
+        - 'Want: no app launch, window, pointer or keyboard use'
+    status: todo
+    priority: high
+    tags:
+      - testing
+      - ui-tests
+      - performance-inspector
+      - swiftui
+    created:
+      date: '2026-12-13'
+      time: '14:05:41'
+      timezone: +01:00
+    related_files:
+      - Docky/Views/PerformanceHUD/PerformanceInspectorView.swift
+      - Docky/Services/PerformanceReportStore.swift
+      - DockyTests/PerformanceHUDTests.swift
+  - id: headless-app-icons-pane-tests
+    title: Make App Icons UI tests run without a GUI session
+    description:
+      short: The App Icons search, filter, loading, empty and row states are only covered by XCUITest, so checking them requires launching Docky and driving the active screen.
+      long: Extract the App Icons search/filter and row model behind injectable preferences, workspace, discovery and icon-cache services. Cover loading, empty, filtered, placeholder and resolved-icon states headlessly, and keep only the genuine scroll/pointer behaviour in the opt-in e2e suite.
+      bullets:
+        - 'Want: filtering and row states tested without XCUITest'
+        - 'Want: services injectable so tests use fakes'
+        - 'Want: scroll/pointer behaviour left to the e2e slice'
+    status: todo
+    priority: high
+    tags:
+      - testing
+      - ui-tests
+      - app-icons
+      - swiftui
+    created:
+      date: '2026-12-13'
+      time: '14:05:41'
+      timezone: +01:00
+    related_files:
+      - Docky/Views/SettingsWindow/AppIconsSettingsView.swift
+      - Docky/Services/AppDiscoveryService.swift
+      - Docky/Services/IconCacheService.swift
+  - id: optimize-app-icons-row-icon-loading
+    title: Reduce App Icons row icon loading cost
+    description:
+      short: A cold run showed 191 settings-row icon loads totalling 79.9 s, with 98 SLOW and a 1.41 s maximum. The pane appears in ~34 ms but the rows populate slowly.
+      long: Make the App Icons list usable without waiting for tens of icons. Start with fewer visible rows and load icons on demand as the user scrolls, prefetch with bounded concurrency, and verify the icon cache actually hits for repeated rows. Re-measure with the exported performance report and compare the icon count, total, max and SLOW count.
+      bullets:
+        - 'Want: rows usable before all icons finish'
+        - 'Want: fewer redundant LaunchServices loads'
+        - 'Want: before/after numbers from the report tool'
+    status: todo
+    priority: high
+    tags:
+      - performance
+      - app-icons
+      - settings
+      - ui
+    created:
+      date: '2026-12-13'
+      time: '14:05:41'
+      timezone: +01:00
+    related_files:
+      - Docky/Views/SettingsWindow/AppIconsSettingsView.swift
+      - Docky/Services/IconCacheService.swift
+      - docs/performance-reports.md
+  - id: replace-helper-integration-launches
+    title: Replace real helper launches in integration tests
+    description:
+      short: The helper registration and quit tests launch DockyTestHelper and fail intermittently with procNotFound when LaunchServices cannot start it.
+      long: Cover the registration and quit contracts with in-process fakes where possible, leaving one real helper launch in the opt-in e2e suite. The expected outcome is a deterministic default test run that does not launch a second app or depend on AX timing.
+      bullets:
+        - 'Want: deterministic registration/quit tests'
+        - 'Want: no DockyTestHelper launch in the daily suite'
+        - 'Want: one real launch check in e2e'
+    status: todo
+    priority: medium
+    tags:
+      - testing
+      - integration-tests
+      - reliability
+    created:
+      date: '2026-12-13'
+      time: '14:05:41'
+      timezone: +01:00
+    related_files:
+      - DockyTests/IntegrationTests.swift
+      - DockyTestHelper
+      - DockyHelper

@@ -1,3 +1,7 @@
+[tools]
+hk = "1.45.0"
+pkl = "0.31.1"
+
 [tasks."docky:build"]
 description = "Build Docky (Debug) and re-sign with the stable Developer ID"
 run = "uv run --script scripts/docky.py build"

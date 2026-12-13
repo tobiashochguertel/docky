@@ -1,0 +1,11 @@
+amends "package://github.com/jdx/hk/releases/download/v1.45.0/hk@1.45.0#/Config.pkl"
+
+hooks {
+  ["pre-commit"] {
+    steps {
+      ["kanban"] = new Step {
+        check = "project-todos-cli kanban stage-hook"
+      }
+    }
+  }
+}

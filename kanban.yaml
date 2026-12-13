@@ -21,8 +21,13 @@ board:
         - guard-privileged-runs-from-foreign-signed-builds
         - investigate-ax-observer-install-block
         - investigate-test-helper-ax-visibility
+        - replace-helper-integration-launches
     - name: next
-      todos: []
+      todos:
+        - split-headless-e2e-test-plans
+        - headless-performance-inspector-tests
+        - headless-app-icons-pane-tests
+        - optimize-app-icons-row-icon-loading
       wip_limit: 4
     - name: in-progress
       todos: []

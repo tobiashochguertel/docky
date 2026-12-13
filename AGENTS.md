@@ -58,6 +58,13 @@ comparison variants, not part of the first implementation.
 
 Full process, prompt contract and checklist: [docs/design/README.md](docs/design/README.md).
 
+## Git Hooks
+
+Git hooks are managed with [hk](https://hk.jdx.dev). Run `hk install` once after cloning.
+The pre-commit hook runs `project-todos-cli kanban stage-hook`: it places any unplaced todo in the
+column matching its status and stages `kanban.yaml` alongside `project-todos.yaml`, so the board
+lands in the same commit. There is no need for `--no-verify`.
+
 ## Upstream Sync Policy
 
 Upstream (`josejuanqm/docky`) is integrated into `main` **only with a real git merge**:
