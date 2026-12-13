@@ -3,156 +3,204 @@
 //  DockyTests
 //
 
+import Foundation
 import Testing
 @testable import Docky
 
-@Suite("Performance HUD")
+@Suite("Performance report store")
 @MainActor
-struct PerformanceHUDTests {
+struct PerformanceReportStoreTests {
 
-    @Test("Click path rows are pinned, labelled and explained")
-    func pinsClickPath() {
-        let model = PerformanceHUDModel()
-        model.ingest(
-            DockyMeasurement(
-                category: "settings",
-                name: "pane appIcons appeared",
-                milliseconds: 12,
-                isSlow: false
-            )
+    private let start = Date(timeIntervalSince1970: 1_000)
+
+    @Test("A new report is selected and reports are newest-first")
+    func beginSelectsNewest() {
+        let store = PerformanceReportStore()
+        let first = store.beginReport(
+            title: "Open Settings",
+            context: "Docky dock bar → Settings…",
+            summary: "Measures the click.",
+            at: start
         )
-        model.ingest(
-            DockyMeasurement(
-                category: "settings",
-                name: "window became key",
-                milliseconds: 120,
-                isSlow: true
-            )
-        )
-        model.ingest(
-            DockyMeasurement(
-                category: "settings",
-                name: "window shown created=false",
-                milliseconds: 4,
-                isSlow: false
-            )
-        )
-        model.ingest(
-            DockyMeasurement(
-                category: "discovery",
-                name: "background refresh standardRoots 509 apps",
-                milliseconds: 3_000,
-                isSlow: true
-            )
+        let second = store.beginReport(
+            title: "App Icons pane",
+            context: "Docky Settings → App Icons",
+            summary: "Measures the pane.",
+            at: start.addingTimeInterval(1)
         )
 
-        #expect(model.orderedRows.first?.id == "window shown created=false")
-        #expect(model.orderedRows.dropFirst().first?.id == "window became key")
-
-        let key = model.rows.first { $0.id == "window became key" }
-        #expect(key?.isSlow == true)
-        #expect(key?.isBackground == false)
-        #expect(key?.explanation.contains("Click → usable") == true)
-
-        let background = model.rows.first { $0.id.hasPrefix("background refresh") }
-        #expect(background?.isBackground == true)
-
-        let pane = model.rows.first { $0.id == "pane appIcons appeared" }
-        #expect(pane?.label == "Pane: appIcons")
-        #expect(pane?.isSlow == false)
+        #expect(store.reports.map(\.id) == [second, first])
+        #expect(store.selectedID == second)
     }
 
-    @Test("Dock-side categories appear only when slow")
-    func slowOnlyDockEvents() {
-        let model = PerformanceHUDModel()
-        model.ingest(
-            DockyMeasurement(
-                category: "registry",
-                name: "enumerateWindows com.example.fast",
-                milliseconds: 3,
-                isSlow: false
-            )
+    @Test("Steps are indexed and the total tracks the last end")
+    func stepOrderAndTotal() {
+        let store = PerformanceReportStore()
+        let id = store.beginReport(
+            title: "Open Settings",
+            context: "context",
+            summary: "summary",
+            at: start
         )
-        model.ingest(
-            DockyMeasurement(
-                category: "icons",
-                name: "async icon com.example.slow",
-                milliseconds: 120,
-                isSlow: true
-            )
+
+        store.addForegroundStep(
+            to: id,
+            name: "Menu action",
+            definition: "start",
+            start: start,
+            durationMilliseconds: 0
         )
-        #expect(model.rows.contains { $0.id.contains("slow") })
-        #expect(!model.rows.contains { $0.id.contains("fast") })
+        store.addForegroundStep(
+            to: id,
+            name: "Window shown",
+            definition: "shown",
+            start: start,
+            durationMilliseconds: 35
+        )
+        store.addForegroundStep(
+            to: id,
+            name: "Window ready",
+            definition: "ready",
+            start: start.addingTimeInterval(0.035),
+            durationMilliseconds: 83
+        )
+
+        let report = store.reports[0]
+        #expect(report.steps.map(\.index) == [0, 1, 2])
+        #expect(report.steps.map(\.name) == ["Menu action", "Window shown", "Window ready"])
+        #expect(abs(report.totalMilliseconds - 118) < 0.001)
     }
 
-    @Test("The Other Apps catalog keeps the precise term")
-    func otherAppsLabel() {
-        let model = PerformanceHUDModel()
-        model.ingest(
-            DockyMeasurement(
-                category: "settings",
-                name: "app icons snapshot 509 apps, 397 others",
-                milliseconds: 0.5,
-                isSlow: false
-            )
+    @Test("SLOW is foreground-only and starts at 50 ms")
+    func slowRule() {
+        let fast = PerformanceStep(
+            id: UUID(),
+            index: 0,
+            name: "fast",
+            definition: "",
+            start: start,
+            durationMilliseconds: 49.9,
+            lane: .foreground,
+            cause: nil
         )
-        let row = model.rows.first { $0.id.hasPrefix("app icons snapshot") }
-        #expect(row?.label == "Other Apps catalog")
-        #expect(row?.explanation.contains("full catalog minus") == true)
+        let slow = PerformanceStep(
+            id: UUID(),
+            index: 1,
+            name: "slow",
+            definition: "",
+            start: start,
+            durationMilliseconds: 50,
+            lane: .foreground,
+            cause: nil
+        )
+        let background = PerformanceStep(
+            id: UUID(),
+            index: 0,
+            name: "refresh",
+            definition: "",
+            start: start,
+            durationMilliseconds: 4_000,
+            lane: .background,
+            cause: "App launch"
+        )
+
+        #expect(!fast.isSlow)
+        #expect(slow.isSlow)
+        #expect(!background.isSlow)
     }
 
-    @Test("Window sub-steps have plain labels")
-    func windowSteps() {
-        let model = PerformanceHUDModel()
-        for name in [
-            "window policy regular",
-            "window controller",
-            "window order front",
-            "window make key",
-            "window activate",
-        ] {
-            model.ingest(
-                DockyMeasurement(
-                    category: "settings",
-                    name: name,
-                    milliseconds: 5,
-                    isSlow: false
-                )
+    @Test("Background work stays on its own lane with a cause")
+    func backgroundLane() {
+        let store = PerformanceReportStore()
+        let id = store.beginReport(
+            title: "Open Settings",
+            context: "context",
+            summary: "summary",
+            at: start
+        )
+
+        store.addBackgroundStep(
+            to: id,
+            name: "Prewarm",
+            definition: "built ahead",
+            start: start,
+            durationMilliseconds: 317,
+            cause: "App launch"
+        )
+
+        let report = store.reports[0]
+        #expect(report.steps.isEmpty)
+        #expect(report.background.count == 1)
+        #expect(report.background[0].lane == .background)
+        #expect(report.background[0].cause == "App launch")
+    }
+
+    @Test("Finishing marks complete and closes the total")
+    func finishReport() {
+        let store = PerformanceReportStore()
+        let id = store.beginReport(
+            title: "Open Settings",
+            context: "context",
+            summary: "summary",
+            at: start
+        )
+
+        store.finish(id, at: start.addingTimeInterval(0.25))
+
+        let report = store.reports[0]
+        #expect(report.state == .complete)
+        #expect(report.completedAt == start.addingTimeInterval(0.25))
+        #expect(abs(report.totalMilliseconds - 250) < 0.001)
+    }
+
+    @Test("Failing records the failed state")
+    func failReport() {
+        let store = PerformanceReportStore()
+        let id = store.beginReport(
+            title: "Open Settings",
+            context: "context",
+            summary: "summary",
+            at: start
+        )
+
+        store.fail(id, at: start.addingTimeInterval(2))
+
+        #expect(store.reports[0].state == .failed)
+        #expect(abs(store.reports[0].totalMilliseconds - 2_000) < 0.001)
+    }
+
+    @Test("Retention keeps the newest twenty reports")
+    func retention() {
+        let store = PerformanceReportStore()
+
+        for index in 0..<25 {
+            store.beginReport(
+                title: "Report \(index)",
+                context: "context",
+                summary: "summary",
+                at: start.addingTimeInterval(Double(index))
             )
         }
-        #expect(model.rows.first { $0.id == "window activate" }?.label == "Activate app")
-        #expect(model.rows.first { $0.id == "window order front" }?.label == "Order window front")
+
+        #expect(store.reports.count == PerformanceReportStore.maximumReports)
+        #expect(store.reports.first?.title == "Report 24")
+        #expect(store.reports.last?.title == "Report 5")
     }
 
-    @Test("Launch catalog snapshots are background work")
-    func snapshotIsBackground() {
-        let model = PerformanceHUDModel()
-        model.ingest(
-            DockyMeasurement(
-                category: "discovery",
-                name: "snapshot standardRoots props=8 509 apps",
-                milliseconds: 4_900,
-                isSlow: true
-            )
+    @Test("Clearing removes reports and the selection")
+    func clear() {
+        let store = PerformanceReportStore()
+        _ = store.beginReport(
+            title: "Open Settings",
+            context: "context",
+            summary: "summary",
+            at: start
         )
-        let row = model.rows.first { $0.id.hasPrefix("snapshot ") }
-        #expect(row?.label == "Catalog snapshot")
-        #expect(row?.isBackground == true)
-    }
 
-    @Test("Prewarm is background work")
-    func prewarmIsBackground() {
-        let model = PerformanceHUDModel()
-        model.ingest(
-            DockyMeasurement(
-                category: "settings",
-                name: "window prewarmed",
-                milliseconds: 340,
-                isSlow: true
-            )
-        )
-        let prewarm = model.rows.first { $0.id == "window prewarmed" }
-        #expect(prewarm?.isBackground == true)
-        #expect(prewarm?.explanation.contains("does not wait") == true)
+        store.clear()
+
+        #expect(store.reports.isEmpty)
+        #expect(store.selectedID == nil)
+        #expect(store.selectedReport == nil)
     }
 }

@@ -23,7 +23,7 @@ and tabs remain kit variants for comparison; do not wire them into the first imp
 | --- | --- | --- |
 | `.mac-page`, `.mac-stage` | `NSWindow` content, `.background(.ultraThinMaterial)` or `NSVisualEffectView` | HUD panel: `NSPanel`, non-activating, `isMovableByWindowBackground` |
 | `.mac-window`, `.mac-titlebar`, `.mac-lights` | native window chrome | Never draw traffic lights; use `.titlebarAppearsTransparent` / `titleVisibility = .hidden` where needed |
-| `.mac-sidebar`, `.mac-reports` | `NavigationSplitView` + `List(selection:)` | `.listStyle(.sidebar)`; row = time + title; `.is-selected` becomes the list selection |
+| `.mac-sidebar`, `.mac-reports` | `List(selection:)` in a fixed-width column | the panel uses a custom split; `NavigationSplitView` is optional for a full window. Row = state dot + time + title |
 | `.mac-pane` | `ScrollView` + `VStack(alignment: .leading)` | pane padding from the design doc, not the CSS |
 | `.mac-h1` | `Text(...).font(.title2.weight(.bold))` | one heading per report |
 | `.mac-context` | `Text` concatenation or `LabeledContent` | “Context” bold, rest `.foregroundStyle(.secondary)` |
@@ -33,11 +33,11 @@ and tabs remain kit variants for comparison; do not wire them into the first imp
 | `.mac-chip.is-failed` | red dot + “Failed after …” | `.red` |
 | `.mac-section` | `Text(...).font(.caption2.weight(.semibold)).textCase(.uppercase).tracking(1.4)` | `.foregroundStyle(.secondary)` |
 | `.mac-description` | `Text(...).font(.callout)` | `.foregroundStyle(.secondary)` |
-| `.mac-table` | `Table` (macOS 12+) | native selection, sorting and accessibility; use `Grid` only if exact column widths matter |
+| `.mac-table` | fixed-column `HStack` rows (or `Table`) | the inspector uses fixed columns for exact widths; `Table` is the choice when selection/sorting matter |
 | `.mac-table td.lane` | column with `Text("FG"/"BG")` | tint FG accent, BG secondary |
 | `.tl-stacked` | `Canvas` or `ZStack` + `GeometryReader` | one row per step; track + bar + duration |
 | `.tl-waterfall` | `Canvas` | comparison variant only; one filled span, segment widths from durations, axis ticks and cursor as overlay `Text` |
-| `.tl-tip` | `.onHover` + overlay, or `.popover` | `.help()` is a plain delayed tooltip and cannot carry the range/definition layout |
+| `.tl-tip` | `.onHover` + a resident detail card | the inspector shows the card in the footer; a floating overlay or `.popover` is optional |
 | `.mac-popover` glossary | `.popover(isPresented:arrowEdge:)` | attach to the Glossary button; `VStack`/`Grid` of term + definition |
 | `.mac-button` | `Button` + `.buttonStyle(.borderedProminent)` / `.bordered` | `.controlSize(.small)` |
 | `.mac-empty` | `ContentUnavailableView` (macOS 14+) | label, description, actions; custom `VStack` on older targets |

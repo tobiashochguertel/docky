@@ -215,10 +215,57 @@ final class SettingsNavigator {
 @MainActor
 enum SettingsTrace {
     private static var windowRequest: ContinuousClock.Instant?
+    private static var windowShownAt: ContinuousClock.Instant?
     private static var paneRequest: (pane: String, at: ContinuousClock.Instant)?
 
+    private static var appLaunchReportID: UUID?
+    private static var openSettingsReportID: UUID?
+    private static var openSettingsShownRecorded = false
+    private static var openSettingsReadyRecorded = false
+    private static var openSettingsPaneConsumed = false
+    private static var paneReportID: UUID?
+
+    static func appLaunched(at date: Date = Date()) {
+        guard appLaunchReportID == nil else { return }
+        appLaunchReportID = PerformanceReportStore.shared.beginReport(
+            title: "App launch",
+            context: "Docky start → menu bar ready",
+            summary: "This report measures: app start until the menu bar is ready. Settings "
+                + "prewarm runs in the background.",
+            at: date
+        )
+    }
+
     static func windowRequested() {
+        if let openSettingsReportID {
+            PerformanceReportStore.shared.finish(openSettingsReportID)
+        }
+
         windowRequest = .now
+        windowShownAt = nil
+        openSettingsShownRecorded = false
+        openSettingsReadyRecorded = false
+        openSettingsPaneConsumed = false
+        paneReportID = nil
+
+        let now = Date()
+        openSettingsReportID = PerformanceReportStore.shared.beginReport(
+            title: "Open Settings",
+            context: "Docky dock bar → context menu → Settings…",
+            summary: "This report measures: invoking “Settings…” until the window accepts "
+                + "keyboard input and the first pane is installed.",
+            at: now
+        )
+        if let openSettingsReportID {
+            PerformanceReportStore.shared.addForegroundStep(
+                to: openSettingsReportID,
+                name: "Menu action",
+                definition: "The “Settings…” menu item was invoked; starts the report clock.",
+                start: now,
+                durationMilliseconds: 0
+            )
+        }
+
         DockyLog.write(.debug, "settings", "window requested")
     }
 
@@ -234,33 +281,118 @@ enum SettingsTrace {
 
     static func windowPrewarmed(duration: Duration) {
         DockyLog.timing("settings", "window prewarmed", duration)
+
+        guard let appLaunchReportID else { return }
+        PerformanceReportStore.shared.addBackgroundStep(
+            to: appLaunchReportID,
+            name: "Prewarm",
+            definition: "Builds the Settings window controller in the background.",
+            start: Date().addingTimeInterval(-duration.milliseconds / 1_000),
+            durationMilliseconds: duration.milliseconds,
+            cause: "App launch"
+        )
+        PerformanceReportStore.shared.finish(appLaunchReportID)
+        self.appLaunchReportID = nil
+    }
+
+    /// Records the synchronous show before the window becomes key. The key
+    /// callback can fire inside `makeKeyAndOrderFront`, so this must run first.
+    static func windowShown(
+        startedAt: ContinuousClock.Instant,
+        shownAt: ContinuousClock.Instant
+    ) {
+        guard let openSettingsReportID,
+              !openSettingsShownRecorded
+        else { return }
+        openSettingsShownRecorded = true
+
+        windowShownAt = shownAt
+        let duration = (windowRequest ?? startedAt).duration(to: shownAt)
+        PerformanceReportStore.shared.addForegroundStep(
+            to: openSettingsReportID,
+            name: "Window shown",
+            definition: "Synchronous show: switch to a regular app, order the window front.",
+            start: Date().addingTimeInterval(-duration.milliseconds / 1_000),
+            durationMilliseconds: duration.milliseconds
+        )
     }
 
     static func windowBecameKey() {
         if let start = windowRequest {
             DockyLog.timing("settings", "window became key", start.duration(to: .now))
-            windowRequest = nil
         } else {
             DockyLog.write(.debug, "settings", "window became key")
         }
     }
 
+    /// Ends the ready step when the first pane request arrives. On a real
+    /// open the gap between the synchronous show and the root view appearing
+    /// is what the user waits for; the key callback alone can be near zero.
+    private static func recordWindowReadyIfNeeded(at instant: ContinuousClock.Instant = .now) {
+        guard let openSettingsReportID,
+              !openSettingsReadyRecorded,
+              let windowShownAt
+        else { return }
+        openSettingsReadyRecorded = true
+
+        let duration = windowShownAt.duration(to: instant)
+        PerformanceReportStore.shared.addForegroundStep(
+            to: openSettingsReportID,
+            name: "Window ready",
+            definition: "The window accepts keyboard input and its first pane is ready to "
+                + "install. This is the number behind “Settings takes a while”.",
+            start: Date().addingTimeInterval(-duration.milliseconds / 1_000),
+            durationMilliseconds: duration.milliseconds
+        )
+    }
+
     static func windowClosed() {
+        if let openSettingsReportID {
+            PerformanceReportStore.shared.finish(openSettingsReportID)
+            self.openSettingsReportID = nil
+        }
+        if let paneReportID {
+            PerformanceReportStore.shared.finish(paneReportID)
+            self.paneReportID = nil
+        }
+        windowRequest = nil
+        paneRequest = nil
+        openSettingsPaneConsumed = false
         DockyLog.write(.debug, "settings", "window closed")
     }
 
     static func rootAppeared(selection: String) {
+        // The initial pane has no explicit request; the root appearing is the
+        // end of the window-ready span and the start of the pane clock.
+        if openSettingsReportID != nil,
+           !openSettingsPaneConsumed {
+            let now = ContinuousClock.now
+            recordWindowReadyIfNeeded(at: now)
+            if paneRequest == nil {
+                paneRequest = (selection, now)
+            }
+        }
         DockyLog.write(.debug, "settings", "root appeared selection=\(selection)")
     }
 
     static func paneRequested(_ pane: String) {
+        if openSettingsReportID != nil, !openSettingsPaneConsumed {
+            // The first pane belongs to the Open Settings report.
+            recordWindowReadyIfNeeded()
+        } else {
+            beginPaneReport(pane, at: Date())
+        }
+
         paneRequest = (pane, .now)
+
         DockyLog.write(.debug, "settings", "pane requested \(pane)")
     }
 
     static func paneAppeared(_ pane: String) {
         if let request = paneRequest, request.pane == pane {
-            DockyLog.timing("settings", "pane \(pane) appeared", request.at.duration(to: .now))
+            let duration = request.at.duration(to: .now)
+            DockyLog.timing("settings", "pane \(pane) appeared", duration)
+            addPaneInstalled(pane: pane, duration: duration)
             paneRequest = nil
         } else {
             DockyLog.write(.debug, "settings", "pane \(pane) appeared")
@@ -270,7 +402,59 @@ enum SettingsTrace {
     static func paneDisappeared(_ pane: String) {
         DockyLog.write(.debug, "settings", "pane \(pane) disappeared")
     }
+
+    private static func beginPaneReport(_ pane: String, at date: Date) {
+        let title = paneTitle(pane)
+        let reportID = PerformanceReportStore.shared.beginReport(
+            title: "\(title) pane",
+            context: "Docky Settings → sidebar → \(title)",
+            summary: "This report measures: selecting \(title) until its view is installed.",
+            at: date
+        )
+        PerformanceReportStore.shared.addForegroundStep(
+            to: reportID,
+            name: "Pane requested",
+            definition: "The sidebar selection was recorded; starts the pane switch clock.",
+            start: date,
+            durationMilliseconds: 0
+        )
+        paneReportID = reportID
+    }
+
+    private static func addPaneInstalled(pane: String, duration: Duration) {
+        let start = Date().addingTimeInterval(-duration.milliseconds / 1_000)
+
+        if let openSettingsReportID, !openSettingsPaneConsumed {
+            PerformanceReportStore.shared.addForegroundStep(
+                to: openSettingsReportID,
+                name: "Pane installed",
+                definition: "Selection until the pane view is installed.",
+                start: start,
+                durationMilliseconds: duration.milliseconds
+            )
+            PerformanceReportStore.shared.finish(openSettingsReportID)
+            self.openSettingsReportID = nil
+            openSettingsPaneConsumed = true
+            return
+        }
+
+        guard let paneReportID else { return }
+        PerformanceReportStore.shared.addForegroundStep(
+            to: paneReportID,
+            name: "Pane installed",
+            definition: "Selection until the pane view is installed.",
+            start: start,
+            durationMilliseconds: duration.milliseconds
+        )
+        PerformanceReportStore.shared.finish(paneReportID)
+        self.paneReportID = nil
+    }
+
+    private static func paneTitle(_ raw: String) -> String {
+        SettingsPane(rawValue: raw)?.title ?? raw
+    }
 }
+
 
 struct SettingsRootView: View {
     @State private var selection: SettingsPane = .profiles

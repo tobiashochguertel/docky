@@ -1,6 +1,8 @@
 # Performance Inspector — design (draft)
 
-Status: **proposal**. No application code has been changed for this design.
+Status: **first phase implemented**. Sidebar navigation and the stacked timeline are in the app.
+Waterfall and tabs remain kit-only comparisons. Background-refresh association and App Icons
+sub-steps are still open.
 
 **Implementation target: sidebar navigation and the stacked timeline.** The waterfall timeline and
 tabs navigation are supported by the kit and rendered for comparison, but they are not part of the

@@ -53,6 +53,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             return
         }
 
+        SettingsTrace.appLaunched()
+
         // Not plain `.userInitiated`: that also disables idle system sleep,
         // which would keep the Mac awake for as long as Docky runs.
         appNapActivity = ProcessInfo.processInfo.beginActivity(
@@ -465,7 +467,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     @objc func showSettingsWindow(_ sender: Any?) {
         let startedAt = ContinuousClock.now
-        SettingsTrace.windowRequested()
+        // Pane navigation reuses showSettingsWindow to surface the window.
+        // Only a real open (window not visible) starts an Open Settings report.
+        if settingsWindowController?.window?.isVisible != true {
+            SettingsTrace.windowRequested()
+        }
         let created = settingsWindowController == nil
 
         NSApp.setActivationPolicy(.regular)
@@ -478,6 +484,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
         settingsWindowController?.showWindow(sender)
         let showAt = ContinuousClock.now
+        SettingsTrace.windowShown(startedAt: startedAt, shownAt: showAt)
 
         settingsWindowController?.window?.makeKeyAndOrderFront(sender)
         let keyAt = ContinuousClock.now

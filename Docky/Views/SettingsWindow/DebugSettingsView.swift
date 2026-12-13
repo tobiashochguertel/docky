@@ -38,15 +38,15 @@ struct DebugSettingsView: View {
                 .padding(.vertical, 4)
             }
 
-            Section("Performance HUD") {
+            Section("Performance Inspector") {
                 VStack(alignment: .leading, spacing: 8) {
-                    Toggle("Show Timing HUD", isOn: $showsPerformanceHUD)
+                    Toggle("Show Performance Inspector", isOn: $showsPerformanceHUD)
                         .font(.headline)
                         .onChange(of: showsPerformanceHUD) { enabled in
                             PerformanceHUDController.shared.setVisible(enabled)
                         }
 
-                    Text("A floating, non-activating window with the latest Settings and discovery measurements. Each row explains what was timed: click → usable, pane switch, App Icons rows, catalog, background refresh. Green <16 ms, yellow <50 ms, red = SLOW (≥50 ms).")
+                    Text("A floating, non-activating window with one report per Settings action: sidebar, stacked foreground timeline, background lane and steps. Red = SLOW (≥50 ms) on the foreground lane.")
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
 
@@ -54,7 +54,7 @@ struct DebugSettingsView: View {
                         Button("Show Now") {
                             PerformanceHUDController.shared.show()
                         }
-                        Button("Clear Measurements") {
+                        Button("Clear Reports") {
                             PerformanceHUDController.shared.clear()
                         }
                     }
