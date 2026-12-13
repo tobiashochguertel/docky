@@ -12,7 +12,6 @@ board:
         - evaluate-all-displays-dock-mode
         - verify-widget-text-size-visual-matrix
         - audit-external-widgets-in-text-size-preview
-        - discovery-share-catalog-between-policies
         - ui-tests-run-in-isolated-vm
         - investigate-ax-window-enumeration-stall
         - guard-privileged-runs-from-foreign-signed-builds
@@ -71,5 +70,6 @@ board:
         - discovery-coalesce-query-notifications
         - discovery-merge-changed-metadata-items
         - discovery-stop-reading-unused-kind-attribute
+        - discovery-share-catalog-between-policies
       started: true
       finished: true

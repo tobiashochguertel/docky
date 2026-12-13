@@ -113,8 +113,14 @@ struct AppDiscoveryPolicy: Hashable, Sendable {
     var maxDepth: Int = 2
     var userFacingOnly: Bool = true
     var includeBackgroundApps: Bool = false
-    var requestedProperties: Set<AppMetadataProperty> = AppMetadataProperty.standardSet
+    var requestedProperties: Set<AppMetadataProperty> = AppDiscoveryPolicy.standardProperties
     var excludedBundleIdentifiers: Set<String> = []
+
+    /// Settings, Tile Store and Launchpad share one catalog, so the standard
+    /// policy also resolves the dates Launchpad sorts by. Splitting them made
+    /// every launch normalize all candidates twice.
+    static let standardProperties: Set<AppMetadataProperty> =
+        AppMetadataProperty.standardSet.union([.createdAt, .modifiedAt, .lastUsedAt])
 
     /// The policy used by Settings, Tile Store and Launchpad.
     static var standard: AppDiscoveryPolicy {

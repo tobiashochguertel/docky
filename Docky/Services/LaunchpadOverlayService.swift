@@ -406,20 +406,17 @@ final class LaunchpadOverlayService: ObservableObject {
         let configuration = AppDiscoveryService.shared.currentConfiguration
         let canonicalRoots = Set(configuration.standardRoots.map { $0.standardizedFileURL.path })
 
-        var policy = AppDiscoveryPolicy.standard
-        policy.requestedProperties = AppMetadataProperty.standardSet.union([.createdAt, .modifiedAt, .lastUsedAt])
-        if let selfBundleID = Bundle.main.bundleIdentifier {
-            policy.excludedBundleIdentifiers.insert(selfBundleID)
-        }
-
-        let snapshot = await AppDiscoveryService.shared.snapshot(for: policy)
+        // Shares the standard catalog; Docky itself is filtered below instead
+        // of forcing a second normalization with its own exclusion policy.
+        let selfBundleID = Bundle.main.bundleIdentifier
+        let snapshot = await AppDiscoveryService.shared.snapshot(for: .standard)
         var appsByBundleID: [String: AppTile] = [:]
         var datesByBundleID: [String: LaunchpadAppDates] = [:]
         var topLevelApps: [AppTile] = []
         var groupedBundleIDsByDirectory: [URL: [String]] = [:]
         var groupOrder: [URL] = []
 
-        for app in snapshot.apps {
+        for app in snapshot.apps where app.bundleIdentifier != selfBundleID {
             let appTile = AppTile(bundleIdentifier: app.bundleIdentifier, displayName: app.displayName)
             appsByBundleID[app.bundleIdentifier] = appTile
             datesByBundleID[app.bundleIdentifier] = LaunchpadAppDates(

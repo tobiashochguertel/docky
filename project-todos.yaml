@@ -1672,7 +1672,7 @@ todos:
         - "Cost: ~0.6 s extra at launch, duplicated bundle and resource reads"
         - "Want: one normalization per launch for the same roots"
         - "Want: Launchpad still gets its dates and self-exclusion"
-    status: todo
+    status: done
     priority: medium
     tags: [performance, discovery, settings, launchpad]
     created:
@@ -1682,6 +1682,16 @@ todos:
     related_files:
       - Docky/Services/AppDiscoveryService.swift
       - Docky/Services/LaunchpadOverlayService.swift
+    comments:
+      - date:
+          date: '2026-12-13'
+          time: 15:04:02
+          timezone: +01:00
+        text: "Standard policy now requests the three date properties, so Settings/Tile Store/Launchpad share one catalog. Launchpad filters its own bundle id in the scan loop instead of normalizing with its own exclusion policy. Probe: one 'normalize 700 -> 523' at launch instead of two (523 and 522); the extra launchpad refresh is gone."
+    updated:
+      date: '2026-12-13'
+      time: 15:04:02
+      timezone: +01:00
   - id: discovery-show-cached-catalog-before-first-result
     title: Show the last known app catalog before the first Spotlight result
     description:
