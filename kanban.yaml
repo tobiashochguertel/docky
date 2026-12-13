@@ -7,13 +7,13 @@ board:
         - verify-stacked-display-hidden-dock
         - ui-tests-run-in-isolated-vm
         - verify-folder-popover-interactions
-        - alldisplays-panel-lifecycle
-        - alldisplays-overlay-router
-        - alldisplays-pointer-router
         - alldisplays-dual-display-validation
     - name: next
       todos:
         - alldisplays-display-topology
+        - alldisplays-panel-lifecycle
+        - alldisplays-overlay-router
+        - alldisplays-pointer-router
       wip_limit: 4
     - name: in-progress
       todos: []
