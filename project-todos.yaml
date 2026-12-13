@@ -2238,3 +2238,16 @@ todos:
           time: 14:51:45
           timezone: +01:00
         text: Registration, ordering, filtering and the quit decision now run in process in WorkspaceSnapshotTests (7 tests). The two real helper launches were merged into one lifecycle test and gated on the app's defaults key docky.runHelperIntegration, because the test host does not inherit the runner environment. docky:test skips DockyUITests and DockyTests/IntegrationTests; docky:test-e2e (--e2e) runs XCUITest plus the one helper launch and writes/clears the flag.
+  - id: verify-folder-popover-interactions
+    title: Pointer-verify folder popover interactions
+    description: 'Remaining pointer half of the folder-popover matrix after the static 56/96/128 pt layout was covered by AppFolderPopoverLayoutTests and mise run docky:folder-matrix. Checklist: drag/reorder inside the popover at 56 and 128 pt; spring-load drag-out to the dock; resize the popover live by moving the icon-size slider while it is open; autohide/reveal while the popover is open; badge alignment at 56 pt. Requires synthetic pointer (CGEvent) and a hands-off mouse.'
+    status: todo
+    priority: low
+    tags:
+      - folders
+      - pointer-verification
+      - interaction
+    created:
+      date: '2026-12-13'
+      time: 17:38:24
+      timezone: +01:00

@@ -8,6 +8,7 @@ board:
         - evaluate-hidden-dock-reveal-animation
         - evaluate-all-displays-dock-mode
         - ui-tests-run-in-isolated-vm
+        - verify-folder-popover-interactions
     - name: next
       todos: []
       wip_limit: 4
