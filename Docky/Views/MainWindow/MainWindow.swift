@@ -437,6 +437,11 @@ final class MainWindow: NSPanel {
         }
         assignedDisplayID = Self.displayID(for: screen)
         title = "Docky — \(screen.localizedName)"
+        DockyLog.write(
+            .debug,
+            "displays",
+            "pin id=\(assignedDisplayID.map(String.init) ?? "?") ownsOverlays=\(ownsOverlays)"
+        )
         updatePointerScreenMonitoring()
         refreshDisplayFrame()
     }
@@ -447,6 +452,7 @@ final class MainWindow: NSPanel {
         guard assignedDisplayID != nil else { return }
         assignedDisplayID = nil
         title = "Window"
+        DockyLog.write(.debug, "displays", "unpin ownsOverlays=\(ownsOverlays)")
         updatePointerScreenMonitoring()
         refreshDisplayFrame()
     }

@@ -136,6 +136,13 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         ProfileTriggerEngine.shared.start()
 
         PermissionsService.shared.refresh()
+        DockyLog.write(
+            .debug,
+            "displays",
+            "setupComplete=\(PermissionsService.shared.setupComplete) "
+                + "setup=\(PermissionsService.shared.setupPermissions.map(\.rawValue)) "
+                + "skipped=\(UserDefaults.standard.stringArray(forKey: "docky.skippedPermissions") ?? [])"
+        )
 
         if PermissionsService.shared.setupComplete {
             PermissionsService.shared.markInitialOnboardingCompleted()
@@ -612,6 +619,27 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         // Loading a nib briefly uses the shared metrics before pinning the
         // new panel. Restore the owner's geometry in the same turn.
         ownerWindow.refreshDisplayFrame()
+
+        let extraIDs = additionalMainWindowControllers.keys.sorted()
+        DockyLog.write(
+            .debug,
+            "displays",
+            "sync allDisplays=\(DockyPreferences.shared.windowDisplayTarget == .allDisplays) "
+                + "screens=\(topology.displays.count) owner=\(plan.ownerDisplayID.map(String.init) ?? "none") "
+                + "extras=\(extraIDs)"
+        )
+        let expectedPanels = DockyPreferences.shared.windowDisplayTarget == .allDisplays
+            ? topology.displays.count
+            : 1
+        let actualPanels = 1 + additionalMainWindowControllers.count
+        if actualPanels != expectedPanels {
+            DockyLog.write(
+                .info,
+                "displays",
+                "panel count mismatch: \(actualPanels) panels for \(expectedPanels) expected "
+                    + "(screens=\(topology.displays.count) extras=\(extraIDs))"
+            )
+        }
     }
 
     private func screen(forDisplayID id: UInt32) -> NSScreen? {

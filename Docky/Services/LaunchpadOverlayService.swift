@@ -283,11 +283,15 @@ final class LaunchpadOverlayService: ObservableObject {
     private func performRescan() {
         Task { [weak self] in
             let scan = await Self.scanApplications()
-            // Warm icon cache off the main thread (the icon service is
-            // thread-safe; the actual NSImage materializes on first read).
-            for app in scan.appsByBundleID.values {
-                _ = IconCacheService.shared.icon(forBundleIdentifier: app.bundleIdentifier)
-            }
+            // Warm the icon cache on a detached task. A plain Task inherits the
+            // caller's actor, which put the LaunchServices reads on the main
+            // thread and stalled launch while hundreds of icons loaded.
+            let bundleIdentifiers = Array(scan.appsByBundleID.keys)
+            await Task.detached(priority: .utility) {
+                for bundleIdentifier in bundleIdentifiers {
+                    _ = IconCacheService.shared.icon(forBundleIdentifier: bundleIdentifier)
+                }
+            }.value
             await MainActor.run {
                 self?.applyScan(scan)
             }
