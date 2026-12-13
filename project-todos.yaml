@@ -2426,7 +2426,12 @@ todos:
           time: 22:24:08
           timezone: +01:00
         text: "Runtime instrumentation added: the app logs '[displays] sync allDisplays=<bool> screens=<n> owner=<id> extras=[...]' plus 'pin/unpin' and a 'panel count mismatch' warning when the panel count differs from the topology. Single-screen verification now passes in both modes: primary -> screens=1 owner=none extras=[]; allDisplays -> screens=1 owner=19 extras=[] with the owner pinned. Note: the current Mac display is Ferry's portrait virtual screen (1600x3462, UI 800x1731); restore the normal display before running the visual checks."
+      - date:
+          date: '2026-12-13'
+          time: 22:45:17
+          timezone: +01:00
+        text: "P4 partial run on 4K(3840x2160 @0,0) + 2560x1440(@-2560,720): PASS initial plan (owner=5, extras=[2], both pinned, 0 mismatches); PASS menu-bar move (swapped origins -> owner=2, extras=[5], pins 0,0 and 2560,-720, 0 mismatches); PASS unplug handling (display 2 removed -> screens=1 owner=5 extras=[], extra panel closed). HAZARD: 'displayplacer enabled:false' removed the 5K from display enumeration and enabled:true by ID failed; the display only returned after a mode toggle/quit BetterDisplay. Do not use displayplacer to simulate unplug; unplug the cable instead. Not yet run: mirroring, overlay anchoring from each panel, hover/magnification, reveal per display."
     updated:
       date: '2026-12-13'
-      time: 22:24:08
+      time: 22:45:17
       timezone: +01:00
