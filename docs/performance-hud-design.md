@@ -1,8 +1,8 @@
 # Performance Inspector — design (draft)
 
-Status: **first phase implemented**. Sidebar navigation and the stacked timeline are in the app.
-Waterfall and tabs remain kit-only comparisons. Background-refresh association and App Icons
-sub-steps are still open.
+Status: **first phase implemented** — sidebar + stacked, including decisions D1–D5 from the
+[decision record](design/performance-inspector-decisions.md). Waterfall and tabs remain kit-only
+comparisons.
 
 **Implementation target: sidebar navigation and the stacked timeline.** The waterfall timeline and
 tabs navigation are supported by the kit and rendered for comparison, but they are not part of the
@@ -34,6 +34,12 @@ for text, order and spacing.*
 *The second consumer of the kit: same window shell, different report. Values come from the settings
 probe; the background catalog refresh (4.7 s) stays on the separate lane while the report shows
 `Running`. Source: [app-icons.html](design/performance-inspector/app-icons.html).*
+
+![The App launch report with prewarm on the background lane](assets/performance-inspector-app-launch.png)
+
+*App launch has no foreground steps; the Settings prewarm is a background step caused by the launch,
+not by the Open Settings click. Source:
+[app-launch.html](design/performance-inspector/app-launch.html).*
 
 ![Hybrid concept: mockup layout and text with the continuous timing graph](design/performance-inspector/turn-1.jpg)
 
@@ -93,6 +99,11 @@ footer.*
 ![The App launch report with the prewarm background lane](assets/performance-inspector-implementation-app-launch.png)
 
 *App launch has no foreground steps; prewarm sits on the background lane with its cause.*
+
+![The App Icons report with data phases and the background refresh](assets/performance-inspector-implementation-app-icons.png)
+
+*App Icons: entries, snapshot and pane installed form one contiguous 37 ms report; the 5.3 s catalog
+refresh stays on the background lane and does not inflate the click total.*
 
 ### Implementation mapping
 
@@ -196,9 +207,6 @@ Settings click.
 │ │  09:18:20        │ 1 Window shown         █████ 35 ms                            │
 │ │  Appearance pane │ 2 Window ready         ██████████ 83 ms                       │
 │ │                  │ 3 Pane installed       ███ 20 ms                              │
-│ │                  │                                                               │
-│ │                  │ Background (not waited for)                                   │
-│ │                  │ B1 Prewarm             ▒▒▒▒▒▒ 317 ms   cause: App launch      │
 │ │                  │                                                               │
 │ │                  │ #  Step             Start          Duration  End        Lane   │
 │ │                  │ 0  Menu action      09:18:06.120   0 ms      09:18:06.120 FG   │

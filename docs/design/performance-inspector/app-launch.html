@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App launch — wireframe</title>
+<link rel="stylesheet" href="../kit/kit.css">
+</head>
+<body class="mac-page">
+  <main class="mac-stage">
+    <section class="mac-window" aria-label="Performance Inspector">
+      <header class="mac-titlebar">
+        <div class="mac-lights" aria-hidden="true"><i class="red"></i><i class="yellow"></i><i class="green"></i></div>
+        <div class="mac-title">Performance Inspector</div>
+      </header>
+
+      <div class="mac-content">
+        <aside class="mac-sidebar">
+          <h2 class="mac-sidebar-title">Reports</h2>
+          <ul class="mac-reports">
+            <li class="is-selected"><time>09:17:51</time><span>App launch</span></li>
+            <li><time>09:18:06</time><span>Open Settings</span></li>
+            <li><time>09:18:12</time><span>App Icons pane</span></li>
+            <li><time>09:18:20</time><span>Appearance pane</span></li>
+          </ul>
+        </aside>
+
+        <section class="mac-pane">
+          <h1 class="mac-h1">App launch</h1>
+
+          <p class="mac-context">
+            <span class="key">Context</span>
+            <span class="sep">·</span>
+            Docky start → menu bar ready
+          </p>
+
+          <div class="mac-chips">
+            <span class="mac-chip">Started <b>09:17:51.000</b></span>
+            <span class="mac-chip">Total <b>3.44 s</b></span>
+            <span class="mac-chip is-complete"><i></i>Complete</span>
+          </div>
+
+          <p class="mac-description">
+            This report measures: app start until the menu bar is ready. Settings prewarm runs in
+            the background.
+          </p>
+
+          <h2 class="mac-section">Foreground · what you waited for</h2>
+          <p class="tl-empty">No foreground steps recorded.</p>
+
+          <h2 class="mac-section">Background · not part of the click</h2>
+          <div class="tl-bg"><span>Prewarm&nbsp;&nbsp;<b>317 ms</b></span><span class="scale">separate scale</span></div>
+          <p class="tl-cause">Cause: App launch</p>
+
+          <footer class="mac-footer">
+            <span>Hover a bar for its definition and exact start/end.</span>
+            <span class="mac-legend"><i class="fg"></i>foreground <i class="bg"></i>background
+              <span class="mac-glossary">Glossary ›</span></span>
+          </footer>
+        </section>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

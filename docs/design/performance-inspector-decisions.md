@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | **Decided** — 2026-12-13 |
+| Status | **Decided and implemented** — 2026-12-13 |
 | Date | 2026-12-13 |
 | Owner | Tobias Hochgürtel |
 | Scope | Performance Inspector, first implementation (sidebar + stacked timeline) |
@@ -14,16 +14,15 @@ consequence of choosing one. Decisions can be recorded here without changing cod
 
 ## Decision summary
 
-| # | Decision | Recommendation | Chosen | Date |
+| # | Decision | Chosen | Applied | Date |
 | --- | --- | --- | --- | --- |
-| D1 | What “Window ready” covers | Root-inclusive | **Root-inclusive** | 2026-12-13 |
-| D2 | Which report owns Prewarm | App launch | **App launch** | 2026-12-13 |
-| D3 | How deep App Icons reports go | Entries + snapshot + refresh | **Entries + snapshot + refresh** | 2026-12-13 |
-| D4 | When a report becomes failed | 2 s watchdog | **2 s watchdog** | 2026-12-13 |
-| D5 | Hover + keyboard behaviour | Floating card, native focus | **Floating card, native focus** | 2026-12-13 |
+| D1 | What “Window ready” covers | **Root-inclusive** | Yes — glossary | 2026-12-13 |
+| D2 | Which report owns Prewarm | **App launch** | Yes — wireframe | 2026-12-13 |
+| D3 | How deep App Icons reports go | **Entries + snapshot + refresh** | Yes — instrumentation | 2026-12-13 |
+| D4 | When a report becomes failed | **2 s watchdog** | Yes — store + UI | 2026-12-13 |
+| D5 | Hover + keyboard behaviour | **Floating card, native focus** | Yes — inspector | 2026-12-13 |
 
-All five follow the recommendation. The implementation order is D1 (docs), D2 (wireframe), D4, D5,
-D3 (medium). The app is not blocked; each is an incremental change.
+All five follow the recommendation and are implemented. Build and unit/integration tests pass.
 
 ---
 
@@ -102,8 +101,8 @@ defensible if reviewers keep asking where prewarm went, but it is not a step in 
 
 ### Decided
 
-**A — App launch owns Prewarm (2026-12-13).** Follow-up: remove the Prewarm lane from the Open
-Settings wireframe and add `app-launch.html` plus its render.
+**A — App launch owns Prewarm (2026-12-13).** Implemented: removed from Open Settings, added
+`app-launch.html` and its render.
 
 ---
 
@@ -145,8 +144,9 @@ Do it after D4 so the failed-state plumbing exists for slow or missing data.
 
 ### Decided
 
-**B — Entries, snapshot and refresh (2026-12-13).** Follow-up: instrument the App Icons task and the
-catalog refresh, attach both to the App Icons pane report, and keep the timeline contiguous.
+**B — Entries, snapshot and refresh (2026-12-13).** Implemented: entries and snapshot are
+contiguous with Pane installed; the refresh is a background step that does not inflate the click
+total.
 
 ---
 
@@ -177,8 +177,8 @@ raise the threshold to 3 s rather than removing the state.
 
 ### Decided
 
-**A — 2 s watchdog (2026-12-13).** Follow-up: cancel on success, fail on window close before ready,
-and share the threshold between store and UI text.
+**A — 2 s watchdog (2026-12-13).** Implemented: the watchdog cancels on success, closes before
+ready also fail, and the failed UI explains the timeout.
 
 ---
 
@@ -208,9 +208,8 @@ must be keyboard-driven; it changes the interaction model and should be a separa
 
 ### Decided
 
-**B — Floating card, native focus (2026-12-13).** The panel stays non-activating; keyboard focus
-remains the native list focus. Follow-up: anchor the hover card to the hovered bar using the existing
-hover state.
+**B — Floating card, native focus (2026-12-13).** Implemented: the card is anchored below the
+hovered bar, the panel stays non-activating, and keyboard focus remains the native list focus.
 
 ---
 
@@ -228,15 +227,15 @@ These were decided by the first implementation. Confirm them or record a change.
 | Terms | Report, Step, Foreground, Background, Window ready, Catalog, Other Apps, SLOW | Glossary in the app and design doc |
 | Background association | Attached to the causing report | Prewarm → App launch |
 
-## Follow-up work
+## Implementation status
 
-| Decision | Work | Files |
+| Decision | Work | Status |
 | --- | --- | --- |
-| D1 | Update the glossary and the “Click → usable” paragraph | `docs/performance-hud-design.md` (done with this record) |
-| D2 | Remove Prewarm from Open Settings; add an App launch wireframe and render | `docs/design/performance-inspector/mockup.html`, `mockup` assets, `app-launch.html`, `render.sh` |
-| D3 | Attach entries, snapshot and background refresh to the App Icons report | `AppIconsSettingsView.swift`, `AppDiscoveryService.swift`, `SettingsTrace`, store tests |
-| D4 | Add the 2 s watchdog and fail on close before ready | `PerformanceReportStore.swift` / `SettingsTrace`, tests |
-| D5 | Anchor the hover card to the bar; keep native focus | `PerformanceInspectorView.swift` |
+| D1 | Glossary and “Click → usable” paragraph | Done |
+| D2 | Prewarm removed from Open Settings; App launch wireframe and render added | Done |
+| D3 | Entries, snapshot and background refresh attached; contiguous App Icons report | Done |
+| D4 | 2 s watchdog, close-before-ready failure, failed UI | Done |
+| D5 | Floating hover card; native focus and non-activating panel preserved | Done |
 
 ## Recording a decision
 
