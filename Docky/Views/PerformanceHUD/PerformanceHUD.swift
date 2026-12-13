@@ -48,7 +48,9 @@ final class PerformanceHUDController {
         // Documentation/probe hook: render the panel itself to a PNG without
         // needing Screen Recording permission for the terminal.
         if let path = ProcessInfo.processInfo.environment["DOCKY_HUD_SNAPSHOT"] {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 14) { [weak self] in
+            let delay = ProcessInfo.processInfo.environment["DOCKY_HUD_SNAPSHOT_DELAY"]
+                .flatMap(Double.init) ?? 14
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
                 self?.writeSnapshot(to: path)
             }
         }
@@ -60,8 +62,9 @@ final class PerformanceHUDController {
     /// design's Open Settings report so the real SwiftUI layout can be
     /// rendered to a PNG without walking the UI.
     private func installSampleReportIfRequested() {
-        guard ProcessInfo.processInfo.environment["DOCKY_INSPECTOR_SAMPLE"] == "1",
-              PerformanceReportStore.shared.reports.isEmpty
+        let sampleMode = ProcessInfo.processInfo.environment["DOCKY_INSPECTOR_SAMPLE"]
+        guard sampleMode == "1" || sampleMode == "failed",
+              !PerformanceReportStore.shared.reports.contains(where: { $0.title == "Open Settings" })
         else { return }
 
         let store = PerformanceReportStore.shared
@@ -113,7 +116,11 @@ final class PerformanceHUDController {
             durationMilliseconds: 317,
             cause: "App launch · 09:18:03.4"
         )
-        store.finish(reportID, at: started.addingTimeInterval(0.138))
+        if sampleMode == "failed" {
+            store.fail(reportID, at: started.addingTimeInterval(2))
+        } else {
+            store.finish(reportID, at: started.addingTimeInterval(0.138))
+        }
     }
 
     private func writeSnapshot(to path: String) {
@@ -123,6 +130,9 @@ final class PerformanceHUDController {
             PerformanceReportStore.shared.select(report.id)
         } else if selection == "app-launch",
                   let report = PerformanceReportStore.shared.reports.last(where: { $0.title == "App launch" }) {
+            PerformanceReportStore.shared.select(report.id)
+        } else if selection == "app-icons",
+                  let report = PerformanceReportStore.shared.reports.first(where: { $0.title == "App Icons pane" }) {
             PerformanceReportStore.shared.select(report.id)
         }
         guard let view = panel?.contentView,

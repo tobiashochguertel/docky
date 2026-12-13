@@ -136,9 +136,13 @@ struct AppIconsSettingsView: View {
                 "app icons task start pinned=\(preferences.pinnedItems.count) "
                     + "trailing=\(preferences.trailingItems.count)"
             )
+            let entriesStart = ContinuousClock.now
             appEntries = DockyLog.time("settings", "app icons build entries") {
                 buildAppEntries()
             }
+            SettingsTrace.recordAppIconsEntries(
+                duration: entriesStart.duration(to: .now)
+            )
             themeIconURLs = DockyLog.time("settings", "app icons theme map") {
                 buildThemeIconURLs()
             }
@@ -249,6 +253,7 @@ struct AppIconsSettingsView: View {
             "app icons snapshot \(snapshot.apps.count) apps, \(otherApps.count) others",
             elapsed
         )
+        SettingsTrace.recordAppIconsSnapshot(duration: elapsed)
     }
 
     private var filteredOtherApps: [AppIconSettingsEntry] {

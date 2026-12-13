@@ -7,6 +7,7 @@
 //  and a glossary. Rendered from PerformanceReportStore only.
 //
 
+import AppKit
 import SwiftUI
 
 struct PerformanceInspectorView: View {
@@ -102,10 +103,6 @@ private struct ReportDetailView: View {
     @State private var hoveredStepID: UUID?
     @State private var glossaryPresented = false
 
-    private var hoveredStep: PerformanceStep? {
-        report.steps.first { $0.id == hoveredStepID }
-    }
-
     var body: some View {
         VStack(spacing: 0) {
             ScrollView {
@@ -120,30 +117,35 @@ private struct ReportDetailView: View {
                     chips
                         .padding(.top, 10)
 
-                    Text(report.summary)
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 10)
-
-                    sectionLabel("Foreground · what you waited for")
-                    if report.steps.isEmpty {
-                        Text("No foreground steps recorded.")
-                            .font(.system(size: 10.5))
-                            .foregroundStyle(.tertiary)
-                            .padding(.vertical, 4)
+                    if report.state == .failed {
+                        failedState
                     } else {
-                        StackedTimelineView(report: report, hoveredStepID: $hoveredStepID)
-                    }
+                        Text(report.summary)
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 10)
 
-                    if !report.background.isEmpty {
-                        sectionLabel("Background · not part of the click")
-                        backgroundLanes
-                    }
+                        sectionLabel("Foreground · what you waited for")
+                        if report.steps.isEmpty {
+                            Text("No foreground steps recorded.")
+                                .font(.system(size: 10.5))
+                                .foregroundStyle(.tertiary)
+                                .padding(.vertical, 4)
+                        } else {
+                            StackedTimelineView(report: report, hoveredStepID: $hoveredStepID)
+                                .zIndex(hoveredStepID == nil ? 0 : 10)
+                        }
 
-                    if !report.steps.isEmpty {
-                        sectionLabel("Steps")
-                        StepsTableView(steps: report.steps)
+                        if !report.background.isEmpty {
+                            sectionLabel("Background · not part of the click")
+                            backgroundLanes
+                        }
+
+                        if !report.steps.isEmpty {
+                            sectionLabel("Steps")
+                            StepsTableView(steps: report.steps)
+                        }
                     }
                 }
                 .padding(.horizontal, 22)
@@ -156,6 +158,15 @@ private struct ReportDetailView: View {
                 .padding(.horizontal, 22)
                 .padding(.vertical, 10)
         }
+        #if DEBUG
+        .onAppear {
+            guard let wanted = ProcessInfo.processInfo.environment["DOCKY_INSPECTOR_HOVER"]
+            else { return }
+            hoveredStepID = report.steps.first {
+                $0.name.localizedCaseInsensitiveContains(wanted)
+            }?.id
+        }
+        #endif
     }
 
     private var chips: some View {
@@ -180,6 +191,55 @@ private struct ReportDetailView: View {
             .foregroundStyle(.secondary)
             .padding(.top, 18)
             .padding(.bottom, 8)
+    }
+
+    private var failedState: some View {
+        VStack(spacing: 10) {
+            Image(systemName: "exclamationmark.triangle")
+                .font(.system(size: 28))
+                .foregroundStyle(.red)
+            Text("Report failed")
+                .font(.system(size: 16, weight: .semibold))
+            Text(
+                "The Settings window did not accept input and its first pane did not install within "
+                    + "\(PerformanceFormat.duration(report.totalMilliseconds))."
+            )
+            .font(.system(size: 11.5))
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: 360)
+
+            HStack(spacing: 8) {
+                Button("Try again") {
+                    (NSApp.delegate as? AppDelegate)?.showSettingsWindow(nil)
+                }
+                .buttonStyle(.borderedProminent)
+
+                Button("Copy details") {
+                    copyDetails()
+                }
+                .buttonStyle(.bordered)
+            }
+            .controlSize(.small)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 48)
+    }
+
+    private func copyDetails() {
+        var lines = [
+            "\(report.title) — \(report.state.rawValue.capitalized)",
+            report.context,
+            "Total: \(PerformanceFormat.duration(report.totalMilliseconds))",
+        ]
+        for step in report.steps {
+            lines.append(
+                "\(step.index). \(step.name)  \(PerformanceFormat.milliseconds(step.durationMilliseconds))"
+                    + "  \(PerformanceFormat.timestamp(step.start)) → \(PerformanceFormat.timestamp(step.end))"
+            )
+        }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(lines.joined(separator: "\n"), forType: .string)
     }
 
     private var backgroundLanes: some View {
@@ -212,14 +272,9 @@ private struct ReportDetailView: View {
 
     private var footer: some View {
         HStack(alignment: .bottom, spacing: 12) {
-            if let step = hoveredStep {
-                hoverCard(step)
-                    .frame(maxWidth: 360, alignment: .leading)
-            } else {
-                Text("Hover a bar for its definition and exact start/end.")
-                    .font(.system(size: 9.5))
-                    .foregroundStyle(.secondary)
-            }
+            Text("Hover a bar for its definition and exact start/end.")
+                .font(.system(size: 9.5))
+                .foregroundStyle(.secondary)
 
             Spacer(minLength: 8)
 
@@ -236,26 +291,6 @@ private struct ReportDetailView: View {
                 }
             }
         }
-    }
-
-    private func hoverCard(_ step: PerformanceStep) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(step.name)
-                .font(.system(size: 11, weight: .semibold))
-            Text(
-                "\(PerformanceFormat.milliseconds(step.durationMilliseconds)) · "
-                    + "\(PerformanceFormat.timestamp(step.start)) → \(PerformanceFormat.timestamp(step.end))"
-            )
-            .font(.system(size: 9.5, design: .monospaced))
-            .foregroundStyle(.secondary)
-            Text(step.definition)
-                .font(.system(size: 9.5))
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(8)
-        .background(.thickMaterial, in: RoundedRectangle(cornerRadius: 7))
-        .overlay(RoundedRectangle(cornerRadius: 7).stroke(.quaternary))
     }
 
     private func legendDot(_ color: Color, _ label: String) -> some View {
@@ -307,13 +342,25 @@ private struct StackedTimelineView: View {
             GeometryReader { geometry in
                 let x = geometry.size.width * offset(step)
                 let rawWidth = geometry.size.width * step.durationMilliseconds / total
-                ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 3)
-                        .fill(.quaternary)
-                    RoundedRectangle(cornerRadius: 3)
-                        .fill(color(step))
-                        .frame(width: min(max(2, rawWidth), max(2, geometry.size.width - x)))
-                        .offset(x: x)
+                ZStack(alignment: .topLeading) {
+                    ZStack(alignment: .leading) {
+                        RoundedRectangle(cornerRadius: 3)
+                            .fill(.quaternary)
+                        RoundedRectangle(cornerRadius: 3)
+                            .fill(color(step))
+                            .frame(width: min(max(2, rawWidth), max(2, geometry.size.width - x)))
+                            .offset(x: x)
+                    }
+
+                    if hoveredStepID == step.id {
+                        StepHoverCard(step: step)
+                            .offset(
+                                x: min(max(0, x), max(0, geometry.size.width - 300)),
+                                y: 22
+                            )
+                            .transition(.opacity)
+                            .zIndex(10)
+                    }
                 }
             }
             .frame(height: 12)
@@ -324,6 +371,7 @@ private struct StackedTimelineView: View {
                 .frame(width: 62, alignment: .trailing)
         }
         .frame(height: 22)
+        .zIndex(hoveredStepID == step.id ? 10 : 0)
         .contentShape(Rectangle())
         .onHover { hovering in
             if hovering {
@@ -488,6 +536,36 @@ private struct StatusChip: View {
         case .complete: "Complete"
         case .failed: "Failed"
         }
+    }
+}
+
+private struct StepHoverCard: View {
+    let step: PerformanceStep
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(step.name)
+                .font(.system(size: 11, weight: .semibold))
+            Text(
+                "\(PerformanceFormat.milliseconds(step.durationMilliseconds)) · "
+                    + "\(PerformanceFormat.timestamp(step.start)) → "
+                    + "\(PerformanceFormat.timestamp(step.end))"
+            )
+            .font(.system(size: 9.5, design: .monospaced))
+            .foregroundStyle(.secondary)
+            Text(step.definition)
+                .font(.system(size: 9.5))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(9)
+        .frame(width: 300, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 8)
+                .fill(Color(nsColor: .windowBackgroundColor))
+        )
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(.quaternary))
+        .shadow(color: .black.opacity(0.30), radius: 8, y: 4)
     }
 }
 

@@ -177,6 +177,10 @@ final class AppDiscoveryService: ObservableObject {
                 "background refresh \(policy.scope) \(snapshot.apps.count) apps",
                 elapsed
             )
+            SettingsTrace.recordAppIconsBackgroundRefresh(
+                duration: elapsed,
+                cause: "catalog stale · \(snapshot.apps.count) apps"
+            )
             self.notifySubscribers()
         }
     }

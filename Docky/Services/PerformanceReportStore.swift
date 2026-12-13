@@ -67,6 +67,7 @@ struct PerformanceReport: Identifiable, Sendable {
 final class PerformanceReportStore {
     static let shared = PerformanceReportStore()
     static let maximumReports = 20
+    static let failureThreshold: Duration = .seconds(2)
 
     private(set) var reports: [PerformanceReport] = []
     var selectedID: UUID?
@@ -200,9 +201,11 @@ final class PerformanceReportStore {
             reports[index].background.append(step)
         }
 
-        reports[index].totalMilliseconds = max(
-            reports[index].totalMilliseconds,
-            step.end.timeIntervalSince(reports[index].startedAt) * 1_000
-        )
+        if lane == .foreground {
+            reports[index].totalMilliseconds = max(
+                reports[index].totalMilliseconds,
+                step.end.timeIntervalSince(reports[index].startedAt) * 1_000
+            )
+        }
     }
 }

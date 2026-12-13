@@ -220,10 +220,18 @@ enum SettingsTrace {
 
     private static var appLaunchReportID: UUID?
     private static var openSettingsReportID: UUID?
+    private static var readyWatchdog: Task<Void, Never>?
     private static var openSettingsShownRecorded = false
     private static var openSettingsReadyRecorded = false
     private static var openSettingsPaneConsumed = false
     private static var paneReportID: UUID?
+    private static var appIconsReportID: UUID?
+    private static var appIconsReportStartedAt: Date?
+    private static var appIconsAppearMilliseconds: Double?
+    private static var appIconsEntriesMilliseconds: Double?
+    private static var appIconsSnapshotMilliseconds: Double?
+    private static var appIconsFinalizeTask: Task<Void, Never>?
+    private static var appIconsBackgroundReportID: UUID?
 
     static func appLaunched(at date: Date = Date()) {
         guard appLaunchReportID == nil else { return }
@@ -237,6 +245,8 @@ enum SettingsTrace {
     }
 
     static func windowRequested() {
+        readyWatchdog?.cancel()
+        readyWatchdog = nil
         if let openSettingsReportID {
             PerformanceReportStore.shared.finish(openSettingsReportID)
         }
@@ -264,6 +274,18 @@ enum SettingsTrace {
                 start: now,
                 durationMilliseconds: 0
             )
+        }
+
+        readyWatchdog = Task { @MainActor in
+            try? await Task.sleep(for: PerformanceReportStore.failureThreshold)
+            guard !Task.isCancelled,
+                  let openSettingsReportID,
+                  !openSettingsPaneConsumed
+            else { return }
+            PerformanceReportStore.shared.fail(openSettingsReportID)
+            self.openSettingsReportID = nil
+            openSettingsPaneConsumed = true
+            DockyLog.write(.info, "settings", "Open Settings failed: no pane after 2 s")
         }
 
         DockyLog.write(.debug, "settings", "window requested")
@@ -347,12 +369,33 @@ enum SettingsTrace {
     }
 
     static func windowClosed() {
+        readyWatchdog?.cancel()
+        readyWatchdog = nil
+
+        if let appIconsReportID {
+            if appIconsAppearMilliseconds != nil {
+                finalizeAppIconsReportIfReady(force: true)
+            } else {
+                PerformanceReportStore.shared.fail(appIconsReportID)
+                self.appIconsReportID = nil
+            }
+        }
+        appIconsFinalizeTask?.cancel()
+        appIconsFinalizeTask = nil
+        appIconsBackgroundReportID = nil
+
         if let openSettingsReportID {
-            PerformanceReportStore.shared.finish(openSettingsReportID)
+            if openSettingsPaneConsumed {
+                PerformanceReportStore.shared.finish(openSettingsReportID)
+            } else {
+                PerformanceReportStore.shared.fail(openSettingsReportID)
+            }
             self.openSettingsReportID = nil
         }
         if let paneReportID {
-            PerformanceReportStore.shared.finish(paneReportID)
+            if PerformanceReportStore.shared.reports.first(where: { $0.id == paneReportID })?.state == .running {
+                PerformanceReportStore.shared.fail(paneReportID)
+            }
             self.paneReportID = nil
         }
         windowRequest = nil
@@ -392,11 +435,42 @@ enum SettingsTrace {
         if let request = paneRequest, request.pane == pane {
             let duration = request.at.duration(to: .now)
             DockyLog.timing("settings", "pane \(pane) appeared", duration)
-            addPaneInstalled(pane: pane, duration: duration)
+            if pane == "appIcons" {
+                appIconsAppearMilliseconds = duration.milliseconds
+                scheduleAppIconsFinalize()
+                finalizeAppIconsReportIfReady(force: false)
+            } else {
+                addPaneInstalled(pane: pane, duration: duration)
+            }
             paneRequest = nil
         } else {
             DockyLog.write(.debug, "settings", "pane \(pane) appeared")
         }
+    }
+
+    static func recordAppIconsEntries(duration: Duration) {
+        guard appIconsReportID != nil else { return }
+        appIconsEntriesMilliseconds = duration.milliseconds
+        finalizeAppIconsReportIfReady(force: false)
+    }
+
+    static func recordAppIconsSnapshot(duration: Duration) {
+        guard appIconsReportID != nil else { return }
+        appIconsSnapshotMilliseconds = duration.milliseconds
+        finalizeAppIconsReportIfReady(force: false)
+    }
+
+    static func recordAppIconsBackgroundRefresh(duration: Duration, cause: String) {
+        guard let appIconsBackgroundReportID else { return }
+        PerformanceReportStore.shared.addBackgroundStep(
+            to: appIconsBackgroundReportID,
+            name: "Catalog refresh",
+            definition: "Refreshes the catalog after a stale read. The pane is already visible; this "
+                + "runs in the background and is not part of the click.",
+            start: Date().addingTimeInterval(-duration.milliseconds / 1_000),
+            durationMilliseconds: duration.milliseconds,
+            cause: cause
+        )
     }
 
     static func paneDisappeared(_ pane: String) {
@@ -419,6 +493,79 @@ enum SettingsTrace {
             durationMilliseconds: 0
         )
         paneReportID = reportID
+
+        if pane == "appIcons" {
+            appIconsReportID = reportID
+            appIconsReportStartedAt = date
+            appIconsAppearMilliseconds = nil
+            appIconsEntriesMilliseconds = nil
+            appIconsSnapshotMilliseconds = nil
+            appIconsFinalizeTask?.cancel()
+            appIconsFinalizeTask = nil
+            appIconsBackgroundReportID = reportID
+        }
+    }
+
+    private static func scheduleAppIconsFinalize() {
+        appIconsFinalizeTask?.cancel()
+        appIconsFinalizeTask = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled else { return }
+            finalizeAppIconsReportIfReady(force: true)
+        }
+    }
+
+    /// Builds a contiguous App Icons report: Pane requested, Entries built,
+    /// Snapshot, Pane installed. The pane appearance is the total; the data
+    /// phases are measured inside it. The 500 ms task is only a fallback for a
+    /// missing phase so the report cannot stay running forever.
+    private static func finalizeAppIconsReportIfReady(force: Bool) {
+        guard let appIconsReportID,
+              let startedAt = appIconsReportStartedAt,
+              let appear = appIconsAppearMilliseconds
+        else { return }
+        if !force,
+           appIconsEntriesMilliseconds == nil || appIconsSnapshotMilliseconds == nil {
+            return
+        }
+
+        var offset = 0.0
+        if let entries = appIconsEntriesMilliseconds {
+            PerformanceReportStore.shared.addForegroundStep(
+                to: appIconsReportID,
+                name: "Entries built",
+                definition: "Builds the Overrides rows from dock apps and saved overrides.",
+                start: startedAt,
+                durationMilliseconds: entries
+            )
+            offset += entries
+        }
+        if let snapshot = appIconsSnapshotMilliseconds {
+            PerformanceReportStore.shared.addForegroundStep(
+                to: appIconsReportID,
+                name: "Snapshot",
+                definition: "Returns the Other Apps catalog: installed apps that are not in the dock.",
+                start: startedAt.addingTimeInterval(offset / 1_000),
+                durationMilliseconds: snapshot
+            )
+            offset += snapshot
+        }
+
+        PerformanceReportStore.shared.addForegroundStep(
+            to: appIconsReportID,
+            name: "Pane installed",
+            definition: "Selection until the pane view is installed and its remaining work is done.",
+            start: startedAt.addingTimeInterval(offset / 1_000),
+            durationMilliseconds: max(0, appear - offset)
+        )
+        PerformanceReportStore.shared.finish(
+            appIconsReportID,
+            at: startedAt.addingTimeInterval(appear / 1_000)
+        )
+
+        self.appIconsReportID = nil
+        appIconsFinalizeTask?.cancel()
+        appIconsFinalizeTask = nil
     }
 
     private static func addPaneInstalled(pane: String, duration: Duration) {
@@ -432,6 +579,8 @@ enum SettingsTrace {
                 start: start,
                 durationMilliseconds: duration.milliseconds
             )
+            readyWatchdog?.cancel()
+            readyWatchdog = nil
             PerformanceReportStore.shared.finish(openSettingsReportID)
             self.openSettingsReportID = nil
             openSettingsPaneConsumed = true

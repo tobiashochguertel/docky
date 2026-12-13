@@ -135,6 +135,35 @@ struct PerformanceReportStoreTests {
         #expect(report.background[0].cause == "App launch")
     }
 
+    @Test("Background work does not inflate the click total")
+    func backgroundDoesNotChangeTotal() {
+        let store = PerformanceReportStore()
+        let id = store.beginReport(
+            title: "App Icons pane",
+            context: "context",
+            summary: "summary",
+            at: start
+        )
+        store.addForegroundStep(
+            to: id,
+            name: "Pane installed",
+            definition: "",
+            start: start,
+            durationMilliseconds: 20
+        )
+        store.addBackgroundStep(
+            to: id,
+            name: "Catalog refresh",
+            definition: "",
+            start: start.addingTimeInterval(-2),
+            durationMilliseconds: 4_000,
+            cause: "catalog stale"
+        )
+
+        #expect(abs(store.reports[0].totalMilliseconds - 20) < 0.001)
+        #expect(store.reports[0].background.count == 1)
+    }
+
     @Test("Finishing marks complete and closes the total")
     func finishReport() {
         let store = PerformanceReportStore()
