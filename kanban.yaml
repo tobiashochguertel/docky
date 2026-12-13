@@ -2,7 +2,6 @@ board:
   columns:
     - name: backlog
       todos:
-        - verify-perf-prs-pointer-leftovers
         - ui-tests-run-in-isolated-vm
         - verify-folder-popover-interactions
         - grant-agent-host-screen-capture
@@ -80,5 +79,6 @@ board:
         - automate-p4-display-checks
         - verify-stacked-display-hidden-dock
         - verify-icon-invalidation-live-repaint
+        - verify-perf-prs-pointer-leftovers
       started: true
       finished: true

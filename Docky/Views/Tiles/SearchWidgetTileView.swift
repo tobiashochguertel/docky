@@ -20,7 +20,7 @@ import SwiftUI
 
 struct SearchWidgetTileView: View {
     @Environment(\.widgetTextScale) private var textScale
-    @State private var focusedPanel: MainWindow?
+    @State private var focusPolicy = SearchWidgetFocusPolicy()
 
     let tile: WidgetTile
     let cornerRadius: CGFloat
@@ -53,18 +53,18 @@ struct SearchWidgetTileView: View {
             // focus so keystrokes reach the field, then ask AppKit to
             // (un)make-key now (`canBecomeKey` alone doesn't change the
             // current key window, it just gates future requests).
-            MainWindow.allowsKeyWindow = focused
+            let action = focusPolicy.handle(
+                focused: focused,
+                interaction: MainWindow.interactionWindow
+            )
             DispatchQueue.main.async {
-                if focused {
-                    // Remember the panel that was made key so losing focus
-                    // resigns the same one, even if the pointer moved to
-                    // another display in between.
-                    let target = MainWindow.interactionWindow
-                    focusedPanel = target
-                    target?.makeKey()
-                } else {
-                    focusedPanel?.resignKey()
-                    focusedPanel = nil
+                switch action {
+                case .makeKey(let window):
+                    window.makeKey()
+                case .resignKey(let window):
+                    window.resignKey()
+                case .none:
+                    break
                 }
             }
         }

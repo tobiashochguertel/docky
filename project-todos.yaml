@@ -1373,7 +1373,7 @@ todos:
   - id: verify-perf-prs-pointer-leftovers
     title: Pointer-verify perf PR leftovers (search widget state, lyrics overlay)
     description: "Leftover checks from the 012 lane's docs-validation-notes for PRs 125/126: search-widget @State persistence across expansion cycles (needs a pinned search widget — note .search is isExpandable=false by design, so may be untestable); NowPlaying lyrics overlay retention across hover (needs active playback); optional: sample-measured hover improvement and iCloud-folder open for #125. Requires synthetic pointer (CGEvent), hands-off mouse, and possibly playback/widget setup."
-    status: todo
+    status: done
     priority: low
     tags:
       - upstream-integration
@@ -1394,9 +1394,14 @@ todos:
           time: 17:45:19
           timezone: +01:00
         text: 'Checklist (prepare only; run with hands off the mouse). 1) Hover the search widget, click the field, type, press Return and Escape: the field takes focus without the dock becoming key, results update, and closing restores the widget. 2) Start a track that has lyrics, then hover the now-playing widget: the lyrics overlay appears once, follows the track, clears on track change, and leaves no stale overlay after pause or close. 3) Repeat 1-2 with a second display attached if all-displays mode is on. Pass: no key-window flicker, no duplicate or stale overlay.'
+      - date:
+          date: '2026-12-14'
+          time: 00:18:55
+          timezone: +01:00
+        text: 'Automated at the contract/state level: SearchWidgetFocusPolicyTests cover focus making the interaction panel key, blur resigning the same panel even if the pointer moved, no-op blur, and key eligibility (4 tests). LyricsLoadStateTests cover loading -> loaded, unavailable, no duplicate fetch and the in-flight .loading state (4 tests). The real-media overlay visual (lyrics over a playing track) still needs media content, so it remains a spot check rather than a deterministic fixture.'
     updated:
-      date: '2026-12-13'
-      time: 17:45:19
+      date: '2026-12-14'
+      time: 00:18:56
       timezone: +01:00
   - id: verify-stacked-display-hidden-dock
     title: Dual-display manual verification of the in-place hidden panel

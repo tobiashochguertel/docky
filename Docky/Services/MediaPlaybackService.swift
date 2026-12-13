@@ -285,22 +285,34 @@ final class MediaPlaybackService: ObservableObject {
             return
         }
 
-        lyricsByTrackKey[key] = .loading
-
         let title = state.title
         let artist = state.artist
         let album = state.album
         let duration = Int(state.duration.rounded())
 
         Task { @MainActor in
-            let content = await Self.fetchLyricsFromLRClib(
-                title: title,
-                artist: artist,
-                album: album,
-                duration: duration
-            )
-            self.lyricsByTrackKey[key] = content.map { .loaded($0) } ?? .unavailable
+            await self.loadLyrics(forKey: key) {
+                await Self.fetchLyricsFromLRClib(
+                    title: title,
+                    artist: artist,
+                    album: album,
+                    duration: duration
+                )
+            }
         }
+    }
+
+    /// Applies the loading → loaded/unavailable transition for one track key.
+    /// Split out from the media resolution so the state machine can be tested
+    /// with a fake fetcher.
+    func loadLyrics(
+        forKey key: String,
+        fetch: () async -> LyricsContent?
+    ) async {
+        guard lyricsByTrackKey[key] == nil else { return }
+        lyricsByTrackKey[key] = .loading
+        let content = await fetch()
+        lyricsByTrackKey[key] = content.map { .loaded($0) } ?? .unavailable
     }
 
     private struct LRCEntry: Decodable {
