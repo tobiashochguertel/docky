@@ -98,12 +98,16 @@ run = "uv run --script scripts/export-performance-reports.py --open"
 description = "Build Docky and run unit + integration tests (no UI automation)"
 run = "uv run --script scripts/docky.py test"
 
-[tasks."docky:test-ui"]
-description = "Run Settings UI automation (takes over mouse/keyboard/focus; use a VM or idle session)"
+[tasks."docky:test-e2e"]
+description = "Run the opt-in XCUITest e2e suite (takes over the active GUI session; use a VM or run while away)"
 run = "uv run --script scripts/docky.py test --only-ui"
 
+[tasks."docky:test-ui"]
+description = "Deprecated alias for docky:test-e2e"
+run = "mise run docky:test-e2e"
+
 [tasks."docky:test-all"]
-description = "Build Docky and run unit, integration and UI tests"
+description = "Run unit, integration and e2e tests (e2e takes over the GUI; prefer docky:test for daily work)"
 run = "uv run --script scripts/docky.py test --ui"
 
 [tasks."docky:settings-probe"]

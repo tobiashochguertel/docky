@@ -162,10 +162,10 @@ New MAS work should start from `main`; use `feat/mas-sandbox` only as a referenc
 - **Always run tests via `mise run docky:test`** — it re-signs the test bundle first. Running
   `xcodebuild test-without-building` directly after `mise run docky:build` hangs the test runner
   because `docky:build` re-signs without `get-task-allow`.
-- `docky:test` runs unit and integration tests only. `docky:test-ui` runs the Settings UI
-  automation; XCUITest drives the active GUI session and steals the pointer, keyboard and focus.
-  Run it in a macOS VM (for example Tart) or on a dedicated Mac, or while away from the machine.
-  `docky:test-all` runs both suites.
+- `docky:test` runs unit and integration tests only. `docky:test-e2e` (formerly
+  `docky:test-ui`) runs the Settings XCUITest suite; XCUITest drives the active GUI session and
+  steals the pointer, keyboard and focus. Run it in a macOS VM (for example Tart) or on a dedicated
+  Mac, or while away from the machine. `docky:test-all` runs both suites.
 - Settings prewarm: the controller is built ~3 s after launch and kept after close;
   `showSettingsWindow` logs policy/controller/order/key/activate steps. App-list reads use
   stale-while-revalidate with a persisted standard app list at

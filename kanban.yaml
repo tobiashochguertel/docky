@@ -24,13 +24,13 @@ board:
         - replace-helper-integration-launches
     - name: next
       todos:
-        - split-headless-e2e-test-plans
         - headless-performance-inspector-tests
         - headless-app-icons-pane-tests
         - optimize-app-icons-row-icon-loading
       wip_limit: 4
     - name: in-progress
-      todos: []
+      todos:
+        - split-headless-e2e-test-plans
       wip_limit: 4
       started: true
     - name: review

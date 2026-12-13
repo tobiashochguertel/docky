@@ -1926,7 +1926,7 @@ todos:
         - 'Want: the daily test loop never moves the pointer or takes focus'
         - 'Want: an explicit opt-in e2e command and test plan'
         - 'Want: the VM/idle-Mac policy stated next to the e2e command'
-    status: todo
+    status: in-progress
     priority: high
     tags:
       - testing
@@ -1942,6 +1942,10 @@ todos:
       - scripts/docky.py
       - mise.toml
       - docs/performance-reports.md
+    updated:
+      date: '2026-12-13'
+      time: 14:11:12
+      timezone: +01:00
   - id: headless-performance-inspector-tests
     title: Add headless tests for the Performance Inspector view
     description:
