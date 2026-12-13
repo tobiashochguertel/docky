@@ -178,6 +178,9 @@ New MAS work should start from `main`; use `feat/mas-sandbox` only as a referenc
   [docs/displays/5k-display-reconnect.md](docs/displays/5k-display-reconnect.md). Never simulate an unplug with
   `displayplacer "id:… enabled:false"`: it drops the display from enumeration and `enabled:true` cannot find it
   again. Unplug the cable or use the Displays pane instead.
+- `screencapture` from the agent shell triggers the shell's Screen Capture consent (macOS 26 also shows the
+  picker-bypass prompt for the responsible app). It is not a Docky grant. Prefer Quartz
+  `CGWindowListCopyWindowInfo` and Docky logs for panel checks, or grant the shell app once.
 - Two-screen tests live in `DockyTests/DualDisplayTests.swift`. With fewer than two screens they
   print the reason and return instead of failing, so a remote session on a single virtual display
   (Ferry) keeps the suite green. `mise run docky:test-dual-display` runs them;

@@ -2436,9 +2436,14 @@ todos:
           time: 22:59:37
           timezone: +01:00
         text: "P4 verified on 4K(3840x2160 @0,0, display 5) + 5K(2560x1440 @-2560,720, display 2): plan screens=2 owner=5 extras=[2] both pinned, 0 mismatches. Menu-bar move: owner=2 extras=[5], pins at 0,0 and 2560,-720, 0 mismatches. Mirroring: log screens=1 owner=5 extras=[], one on-screen dock panel, Quartz mirror [true,true]; unmirror returns screens=2/extras=[2] and two panels. Unplug (software disable): screens=1 owner=5 extras=[], extra closed (but displayplacer enabled:false is too destructive; use a cable). Remaining: overlay presentation end-to-end (docky://launchpad/show did not present in the debug instance even though the Launchpad preference defaults on; Start menu is disabled in prefs: docky.enablesStartMenuOverlay=0), hover/magnification and reveal (cliclick lacks Accessibility; CGWarpMouseCursorPosition moves the cursor but generates no mouseMoved events), physical re-plug. macOS 26 removed Apple's Launchpad; Docky's overlay is independent."
+      - date:
+          date: '2026-12-13'
+          time: 23:04:07
+          timezone: +01:00
+        text: 'Overlay routing verified end-to-end with the overlay preferences enabled: pointer on the 4K dock -> Launchpad adopt panel=5; pointer on the 5K dock -> Launchpad adopt panel=2; Start menu adopt panel=2 then panel=5. The deep-link presentation works; the earlier miss was a timing/preference issue. Remaining: hover/magnification/reveal and physical re-plug.'
     updated:
       date: '2026-12-13'
-      time: 22:59:37
+      time: 23:04:07
       timezone: +01:00
   - id: investigate-launchpad-deeplink-presentation
     title: Investigate Launchpad overlay not presenting from the deep link
