@@ -1,3 +1,4 @@
+#if DEBUG
 //
 //  PointerProbe.swift
 //  Docky
@@ -36,6 +37,8 @@ final class PointerProbe {
 
     private func run() async {
         let preferences = DockyPreferences.shared
+        let displaySnapshot = DisplayTestController.capture()
+        defer { try? DisplayTestController.restore(displaySnapshot) }
         let originalAutohide = preferences.autohidesWindow
         let originalTarget = preferences.windowDisplayTarget
         let magnificationOn = DockSettingsService.shared.magnification
@@ -69,6 +72,7 @@ final class PointerProbe {
         for (index, panel) in panels.enumerated() {
             await test(panel, index: index, magnificationOn: magnificationOn)
         }
+        await testDisplayTransitions()
 
         preferences.autohidesWindow = originalAutohide
         preferences.windowDisplayTarget = originalTarget
@@ -173,6 +177,8 @@ final class PointerProbe {
             lines.append("- magnified strength: skipped (system magnification is off)")
         }
 
+        await testOverlays(for: panel, index: index)
+
         await movePointer(to: NSPoint(x: screen.frame.midX, y: screen.frame.midY + 300))
         try? await Task.sleep(for: .milliseconds(800))
         if magnificationOn {
@@ -182,6 +188,127 @@ final class PointerProbe {
                 "strength=\(String(format: "%.2f", magnification.strength))"
             )
         }
+    }
+
+    private func livePanels() -> [MainWindow] {
+        NSApp.windows
+            .compactMap { $0 as? MainWindow }
+            .filter { $0.isVisible }
+    }
+
+    private func testDisplayTransitions() async {
+        let displays = DisplayTestController.currentDisplays()
+        guard displays.count >= 2,
+              let main = displays.first(where: { $0.isMain })?.id,
+              let secondary = displays.first(where: { !$0.isMain && !$0.isSlave })?.id else {
+            lines.append("- display transitions: skipped (need 2 unmirrored displays)")
+            return
+        }
+
+        do {
+            try DisplayTestController.moveMenuBar(to: secondary)
+            let moved = await waitUntil(seconds: 6) {
+                self.livePanels().contains {
+                    $0.ownsOverlays && $0.assignedDisplayID == secondary
+                }
+            }
+            record(
+                "menu-bar move re-pins the overlay owner",
+                moved,
+                "owner=\(livePanels().first(where: \.ownsOverlays)?.assignedDisplayID.map(String.init) ?? "?")"
+            )
+
+            try DisplayTestController.moveMenuBar(to: main)
+            let returned = await waitUntil(seconds: 6) {
+                self.livePanels().contains {
+                    $0.ownsOverlays && $0.assignedDisplayID == main
+                }
+            }
+            record("menu-bar move back restores the owner", returned, "main=\(main)")
+        } catch {
+            record("menu-bar display transition", false, "\(error)")
+        }
+
+        do {
+            try DisplayTestController.setMirrored(master: main, slave: secondary)
+            let collapsed = await waitUntil(seconds: 6) {
+                self.livePanels().count == 1
+            }
+            record("mirroring leaves one dock panel", collapsed, "panels=\(livePanels().count)")
+
+            try DisplayTestController.unmirror(secondary)
+            let restored = await waitUntil(seconds: 8) {
+                self.livePanels().count == NSScreen.screens.count
+            }
+            record(
+                "unmirror restores one panel per screen",
+                restored,
+                "panels=\(livePanels().count) screens=\(NSScreen.screens.count)"
+            )
+        } catch {
+            record("mirror display transition", false, "\(error)")
+        }
+    }
+
+    private func testOverlays(for panel: MainWindow, index: Int) async {
+        if DockyPreferences.shared.enablesLaunchpadOverlay {
+            LaunchpadOverlayService.shared.present()
+            let onPanel = await waitUntil(seconds: 7) {
+                LaunchpadOverlayService.shared.isPresented
+                    && self.overlayWindow(named: "LaunchpadOverlayWindow")?
+                        .screen?.frame == panel.screen?.frame
+            }
+            record(
+                "panel \(index) opens Launchpad on its own screen",
+                onPanel,
+                overlayDetail(panel, named: "LaunchpadOverlayWindow")
+            )
+            LaunchpadOverlayService.shared.dismiss()
+            try? await Task.sleep(for: .milliseconds(400))
+        } else {
+            lines.append("- panel \(index) Launchpad: skipped (overlay disabled)")
+        }
+
+        if DockyPreferences.shared.enablesStartMenuOverlay {
+            StartMenuService.shared.present()
+            let onPanel = await waitUntil(seconds: 5) {
+                StartMenuService.shared.isPresented
+                    && self.overlayWindow(named: "StartMenuPanel")?
+                        .screen?.frame == panel.screen?.frame
+            }
+            record(
+                "panel \(index) opens Start menu on its own screen",
+                onPanel,
+                overlayDetail(panel, named: "StartMenuPanel")
+            )
+            StartMenuService.shared.dismiss()
+            try? await Task.sleep(for: .milliseconds(400))
+        } else {
+            lines.append("- panel \(index) Start menu: skipped (overlay disabled)")
+        }
+    }
+
+    private func overlayWindow(named name: String) -> NSWindow? {
+        NSApp.windows.first {
+            String(describing: type(of: $0)) == name
+                && $0.isVisible
+                && $0.alphaValue > 0.5
+        }
+    }
+
+    private func overlayDetail(_ panel: MainWindow, named name: String) -> String {
+        let screen = overlayWindow(named: name)?.screen
+        return "overlay=\(Int(screen?.frame.origin.x ?? 0)),\(Int(screen?.frame.origin.y ?? 0)) "
+            + "panel=\(Int(panel.screen?.frame.origin.x ?? 0)),\(Int(panel.screen?.frame.origin.y ?? 0))"
+    }
+
+    private func waitUntil(seconds: TimeInterval, _ condition: () -> Bool) async -> Bool {
+        let deadline = Date().addingTimeInterval(seconds)
+        while Date() < deadline {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        return condition()
     }
 
     /// Glide like the swift-scripts `mouse-move` tool: a single teleport can
@@ -227,3 +354,4 @@ final class PointerProbe {
         )
     }
 }
+#endif

@@ -79,5 +79,6 @@ board:
         - alldisplays-pointer-router
         - alldisplays-dual-display-validation
         - investigate-launchpad-deeplink-presentation
+        - automate-p4-display-checks
       started: true
       finished: true

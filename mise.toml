@@ -98,6 +98,10 @@ run = "uv run --script scripts/docky.py test --only-testing DockyTests/DualDispl
 description = "Run the two-screen tests and fail if fewer than 2 screens are attached"
 run = "defaults write gt.quintero.Docky docky.requireDualDisplayTests -bool YES; trap 'defaults write gt.quintero.Docky docky.requireDualDisplayTests -bool NO' EXIT; uv run --script scripts/docky.py test --only-testing DockyTests/DualDisplayPreflightTests --only-testing DockyTests/DualDisplayTests"
 
+[tasks."docky:test-display-e2e"]
+description = "Run the real display reconfiguration tests (menu-bar move, mirror/unmirror; restores the arrangement)"
+run = "defaults write gt.quintero.Docky docky.runDisplayE2E -bool YES; trap 'defaults write gt.quintero.Docky docky.runDisplayE2E -bool NO' EXIT; uv run --script scripts/docky.py test --only-testing DockyTests/DisplayConfigurationIntegrationTests"
+
 [tasks."docky:pointer-probe"]
 description = "Automate reveal/hide and hover/magnification on every dock panel (posts real mouse moves)"
 run = "uv run --script scripts/docky.py pointer-probe"

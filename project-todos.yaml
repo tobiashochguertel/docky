@@ -2488,3 +2488,27 @@ todos:
       date: '2026-12-13'
       time: 23:06:13
       timezone: +01:00
+  - id: automate-p4-display-checks
+    title: Automate P4 display checks as unit, integration and e2e tests
+    description: 'Build test infrastructure for all-displays validation: a Swift DisplayTestController using CoreGraphics (snapshot/restore, move menu bar, mirror/unmirror, wait for topology), unit tests for the arrangement planner, opt-in integration tests on real screens, and an e2e runner that combines display changes with the app-side pointer/overlay probe. Physical unplug stays manual; do not use displayplacer enabled:false.'
+    status: done
+    priority: high
+    tags:
+      - multi-display
+      - testing
+      - automation
+      - all-displays
+    created:
+      date: '2026-12-13'
+      time: 23:24:34
+      timezone: +01:00
+    updated:
+      date: '2026-12-13'
+      time: 23:31:03
+      timezone: +01:00
+    comments:
+      - date:
+          date: '2026-12-13'
+          time: 23:31:02
+          timezone: +01:00
+        text: "Completed. Unit: DisplayConfigurationTests (arrangement planner + real active-display snapshot). Integration: DisplayConfigurationIntegrationTests reconfigures real displays via CoreGraphics (menu-bar move and back, mirror collapse/unmirror) with snapshot restore, gated by docky.runDisplayE2E and run with 'mise run docky:test-display-e2e' (2 tests pass). E2E: the app-side docky:pointer-probe now also moves the menu bar, mirrors/unmirrors, verifies one panel per screen, opens Launchpad and Start menu on the adopted panel and covers reveal/hide/hover/magnification (full PASS). Physical unplug stays a manual cable check."
