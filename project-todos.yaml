@@ -2415,3 +2415,13 @@ todos:
       date: '2026-12-13'
       time: 17:44:47
       timezone: +01:00
+    comments:
+      - date:
+          date: '2026-12-13'
+          time: 18:23:47
+          timezone: +01:00
+        text: "Validation matrix (run on a build that contains P0-P3): (1) panel count: N connected displays -> exactly N docks, one per screen; (2) menu-bar move: drag the menu-bar bar to the other display in System Settings > Displays -> the owner dock and its overlays move, no duplicate on either display; (3) unplug while revealed -> the removed display's panel closes; re-plug -> it returns; (4) mirroring -> one panel; (5) overlays from each panel: Launchpad, Start menu, window switcher, folder popover and window preview open on the display that owns the tile; (6) per-display hover/magnification and reveal strip; (7) performance: hovering each display keeps CPU flat and no per-display stutter; record panel count and any duplicate. Needs two displays or a two-screen VM (the tart-uitest image is still unprovisioned)."
+    updated:
+      date: '2026-12-13'
+      time: 18:23:47
+      timezone: +01:00

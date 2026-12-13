@@ -7,9 +7,9 @@ board:
         - verify-stacked-display-hidden-dock
         - ui-tests-run-in-isolated-vm
         - verify-folder-popover-interactions
-        - alldisplays-dual-display-validation
     - name: next
-      todos: []
+      todos:
+        - alldisplays-dual-display-validation
       wip_limit: 4
     - name: in-progress
       todos: []
