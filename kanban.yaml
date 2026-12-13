@@ -5,12 +5,15 @@ board:
         - verify-icon-invalidation-live-repaint
         - verify-perf-prs-pointer-leftovers
         - verify-stacked-display-hidden-dock
-        - evaluate-hidden-dock-reveal-animation
-        - evaluate-all-displays-dock-mode
         - ui-tests-run-in-isolated-vm
         - verify-folder-popover-interactions
+        - alldisplays-panel-lifecycle
+        - alldisplays-overlay-router
+        - alldisplays-pointer-router
+        - alldisplays-dual-display-validation
     - name: next
-      todos: []
+      todos:
+        - alldisplays-display-topology
       wip_limit: 4
     - name: in-progress
       todos: []
@@ -72,5 +75,7 @@ board:
         - verify-widget-text-size-visual-matrix
         - audit-external-widgets-in-text-size-preview
         - verify-folder-popover-visual-matrix
+        - evaluate-hidden-dock-reveal-animation
+        - evaluate-all-displays-dock-mode
       started: true
       finished: true

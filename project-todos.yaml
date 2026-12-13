@@ -1355,6 +1355,16 @@ todos:
         kind: file
         relation: relates-to
         title: "Icon-cache invalidation validation notes"
+    comments:
+      - date:
+          date: '2026-12-13'
+          time: 17:45:18
+          timezone: +01:00
+        text: 'Checklist (prepare only; run with hands off the mouse). Setup: enable magnification and tile labels; horizontal dock. Make a disposable copy: cp -R /Applications/Calculator.app /tmp/IconProbe.app, add it to the dock. 1) Hover the tile so magnification is active and take a screenshot. 2) Give the copy a new icon (NSWorkspace.setIcon, or Finder Get Info > paste), save. 3) Activate another app, then the copy, to trigger the throttled fingerprint scan. 4) Watch the tile: it must repaint within ~2 s with no Docky restart and no change to label or magnification. 5) Switch the dock to vertical and repeat. 6) Remove the copy and confirm the tile disappears. Pass: repaint under 2 s in both orientations. If it takes longer, record the latency and open an FSEvents follow-up (the current scan is a 1 s global throttle).'
+    updated:
+      date: '2026-12-13'
+      time: 17:45:18
+      timezone: +01:00
   - id: verify-perf-prs-pointer-leftovers
     title: Pointer-verify perf PR leftovers (search widget state, lyrics overlay)
     description: "Leftover checks from the 012 lane's docs-validation-notes for PRs 125/126: search-widget @State persistence across expansion cycles (needs a pinned search widget — note .search is isExpandable=false by design, so may be untestable); NowPlaying lyrics overlay retention across hover (needs active playback); optional: sample-measured hover improvement and iCloud-folder open for #125. Requires synthetic pointer (CGEvent), hands-off mouse, and possibly playback/widget setup."
@@ -1373,6 +1383,16 @@ todos:
         kind: file
         relation: relates-to
         title: "Perf cluster validation notes"
+    comments:
+      - date:
+          date: '2026-12-13'
+          time: 17:45:19
+          timezone: +01:00
+        text: 'Checklist (prepare only; run with hands off the mouse). 1) Hover the search widget, click the field, type, press Return and Escape: the field takes focus without the dock becoming key, results update, and closing restores the widget. 2) Start a track that has lyrics, then hover the now-playing widget: the lyrics overlay appears once, follows the track, clears on track change, and leaves no stale overlay after pause or close. 3) Repeat 1-2 with a second display attached if all-displays mode is on. Pass: no key-window flicker, no duplicate or stale overlay.'
+    updated:
+      date: '2026-12-13'
+      time: 17:45:19
+      timezone: +01:00
   - id: verify-stacked-display-hidden-dock
     title: Dual-display manual verification of the in-place hidden panel
     description: "Manual checklist from changes/stacked-display-park-validation.md (012 lane): stack a second display below/above the main one; hidden bottom dock must not appear on the neighbour screen; edge reveal fades in place; click-through works; repeat for top/left/right positions, displayContainingPointer crossings, fullscreen hidesDuringFullscreen, and Search-widget focus during autohide. Needs a stacked dual-display setup — not verifiable on side-by-side monitors."
@@ -1391,10 +1411,20 @@ todos:
         kind: file
         relation: relates-to
         title: "Stacked-display park validation notes"
+    comments:
+      - date:
+          date: '2026-12-13'
+          time: 17:45:19
+          timezone: +01:00
+        text: "Checklist (prepare only; needs two displays stacked vertically). 1) Put Docky's hidden dock on the lower display and reveal at the shared edge: the panel must appear on its own screen, not the adjacent one. 2) Hide and reveal repeatedly; the parked panel must stay on its target screen. 3) Move the menu-bar display to the other screen and repeat: the owner panel must follow the menu-bar display and no duplicate may appear (see ADR-0002 P0). 4) Unplug one display while revealed: the panel on the removed display must be closed, not parked on the remaining one. Pass: correct screen every time, no duplicates."
+    updated:
+      date: '2026-12-13'
+      time: 17:45:19
+      timezone: +01:00
   - id: evaluate-hidden-dock-reveal-animation
     title: Decide fade vs. slide for hidden-dock reveal
     description: "The stacked-display park fix (fix-stacked-display-park, merged bde47b4) replaced the off-screen park position with an in-place invisible panel — the panel no longer moves, so autohide reveal/hide now fade via alpha instead of sliding from off-screen. Decide: accept the fade, or implement a slide effect that does not depend on an off-screen park (e.g. content translation inside the panel, or a short slide within the panel's own screen edge). Behavior change is documented in changes/stacked-display-park-validation.md."
-    status: todo
+    status: done
     priority: low
     tags:
       - upstream-integration
@@ -1410,6 +1440,16 @@ todos:
         kind: file
         relation: relates-to
         title: "Park fix validation notes (trade-off section)"
+    comments:
+      - date:
+          date: '2026-12-13'
+          time: 17:42:07
+          timezone: +01:00
+        text: 'Decided: keep the fade. Hidden is the same in-place panel at alpha 0 with hit testing off, and reveal is driven only by the 2 pt edge strip (DockPanelVisibilityPolicy.pointerIsInside). A slide needs a second off-screen frame and reintroduces hit-testing, window-ordering and cross-display travel problems the in-place design removed; it also conflicts with the edge-strip-only reveal invariant.'
+    updated:
+      date: '2026-12-13'
+      time: 17:42:07
+      timezone: +01:00
   - id: verify-reveal-trigger-zone-target-screen
     title: Check revealTriggerZone is computed on the target screen only
     description: "First-iteration scope item 2 from changes/multi-display-direction-assessment.md, not covered by the park-fix lane: verify the reveal trigger zone is computed on the dock's target screen only, so on multi-display a trigger zone cannot live on the wrong display. Code-level check — no second monitor needed."
@@ -1441,7 +1481,7 @@ todos:
   - id: evaluate-all-displays-dock-mode
     title: Evaluate dock-on-all-displays mode (upstream issue #124, PR #134 shape)
     description: "Deferred direction from changes/multi-display-direction-assessment.md: if .allDisplays is still wanted after the park fix, implement against PR #134's shape (per-display panels keyed by CGDirectDisplayID, overlays only on primary, shared TileStore/prefs) and plan for the four collision points — per-panel monitor cost (PR #131 state machine), singleton services needing source-panel context, overlay source-routing, nib-per-panel. Estimate: multi-day refactor, not an integration. Currently deferred — the assessment explains why."
-    status: todo
+    status: done
     priority: low
     tags:
       - upstream-integration
@@ -1460,6 +1500,16 @@ todos:
         kind: todo
         relation: depends-on
         title: "Prerequisite hygiene (done)"
+    updated:
+      date: '2026-12-13'
+      time: 17:44:49
+      timezone: +01:00
+    comments:
+      - date:
+          date: '2026-12-13'
+          time: 17:44:48
+          timezone: +01:00
+        text: "Decision: plan the refactor. Wrote ADR-0002 (docs/adrs/0002-all-displays-dock/README.md) covering stable display identity, one overlay owner, per-panel interaction context and a single pointer router, with the four collision points and phases. Added P0-P4 todos: alldisplays-display-topology, -panel-lifecycle, -overlay-router, -pointer-router, -dual-display-validation. The survey found a concrete bug to fix in P0: when the menu-bar display changes, the original panel's nil assignedDisplayID makes targetScreen() follow the new first screen while an extra panel is also created there."
   - id: evaluate-pr-134-separable-features
     title: Evaluate PR #134 separable features (per-window dots, Launchpad nav, padding sliders)
     description: "The multi-display assessment noted PR #134's other features are separable ideas that don't need the monolith: per-window running dots, Launchpad navigation fixes, dock padding sliders. Evaluate each independently for fit with the fork — possibly small standalone integrations."
@@ -2250,4 +2300,78 @@ todos:
     created:
       date: '2026-12-13'
       time: 17:38:24
+      timezone: +01:00
+    comments:
+      - date:
+          date: '2026-12-13'
+          time: 17:45:18
+          timezone: +01:00
+        text: 'Checklist (prepare only; run with hands off the mouse). Setup: a folder with 8-10 apps; labels on; test at 56 pt and 128 pt. 1) Open the folder and drag one tile one slot; confirm the drop index is where the gap shows and the order persists after closing/reopening. 2) Drag a tile slowly onto the dock edge and hold: the folder should spring-load and show the insertion gap; drop and confirm placement. 3) With the folder open, move the icon-size slider: the popover must resize live with no clipped row. 4) With autohide on, open the folder and move the pointer off the dock: the popover must hide and reveal with the dock, never orphaned. 5) At 56 pt, give an app a badge and confirm the dot sits on the icon, not over the label. Pass: no mis-drop, no clipped row, no orphaned popover, badge aligned.'
+    updated:
+      date: '2026-12-13'
+      time: 17:45:18
+      timezone: +01:00
+  - id: alldisplays-display-topology
+    title: Model display topology for all-displays mode
+    description: "P0 of ADR-0002 (docs/adrs/0002-all-displays-dock/README.md). Add DisplayTopology keyed by CGDirectDisplayID plus menu-bar detection (NSScreen.screens.first), publishing primary/secondaries/removed IDs. Panels are created and pinned from this model only; no panel resolves targetScreen() while pinned. Acceptance: fake-screen tests prove that moving the menu-bar display moves the owner panel and never duplicates a display (today the original panel's nil assignedDisplayID makes targetScreen() follow the new first screen)."
+    status: todo
+    priority: high
+    tags:
+      - multi-display
+      - architecture
+      - all-displays
+    created:
+      date: '2026-12-13'
+      time: 17:44:45
+      timezone: +01:00
+  - id: alldisplays-panel-lifecycle
+    title: Drive panel lifecycle from topology without reloading the nib per display
+    description: 'P1 of ADR-0002. Create/pin/close panels from DisplayTopology; load MainWindow.xib once or construct extra panels programmatically so N displays always yield exactly N panels and no transient shared-metric drift. Acceptance: panel-count tests for create/remove/reorder; no duplicate panels when the menu-bar display changes.'
+    status: todo
+    priority: high
+    tags:
+      - multi-display
+      - architecture
+      - all-displays
+    created:
+      date: '2026-12-13'
+      time: 17:44:46
+      timezone: +01:00
+  - id: alldisplays-overlay-router
+    title: Route overlays to the source panel
+    description: 'P2 of ADR-0002. Introduce DockInteractionRouter; the panel on the menu-bar display owns global overlays (Launchpad, window switcher, Start menu, editor, profile switcher), and every overlay resolves its source panel at presentation time instead of storing a MainWindow at init. Remove the NSApp.keyWindow fallback in SearchWidgetTileView. Acceptance: a tile on any display opens its overlay anchored to that display, including after a topology change.'
+    status: todo
+    priority: high
+    tags:
+      - multi-display
+      - architecture
+      - overlays
+    created:
+      date: '2026-12-13'
+      time: 17:44:46
+      timezone: +01:00
+  - id: alldisplays-pointer-router
+    title: Consolidate pointer monitors into one router
+    description: 'P3 of ADR-0002. Replace per-panel global event monitors with a single pointer router that tracks the display under the pointer, forwards movement only to the hovered panel, and preserves per-panel reveal-strip semantics (DockPanelVisibilityPolicy.pointerIsInside). Acceptance: one global monitor regardless of display count; hover and magnification work only on the hovered panel; reveal still fires from the edge strip.'
+    status: todo
+    priority: medium
+    tags:
+      - multi-display
+      - performance
+      - pointer
+    created:
+      date: '2026-12-13'
+      time: 17:44:47
+      timezone: +01:00
+  - id: alldisplays-dual-display-validation
+    title: Validate all-displays mode on two displays
+    description: 'P4 of ADR-0002. Dual-display validation and measurements after P0-P3: no duplicate panels when the menu-bar display changes or a display is unplugged; overlays anchor to the acted-on panel; per-frame cost independent of display count. Requires a real second display or a VM with two virtual screens.'
+    status: todo
+    priority: medium
+    tags:
+      - multi-display
+      - validation
+    created:
+      date: '2026-12-13'
+      time: 17:44:47
       timezone: +01:00
