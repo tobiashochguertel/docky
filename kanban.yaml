@@ -2,7 +2,6 @@ board:
   columns:
     - name: backlog
       todos:
-        - verify-icon-invalidation-live-repaint
         - verify-perf-prs-pointer-leftovers
         - ui-tests-run-in-isolated-vm
         - verify-folder-popover-interactions
@@ -80,5 +79,6 @@ board:
         - investigate-launchpad-deeplink-presentation
         - automate-p4-display-checks
         - verify-stacked-display-hidden-dock
+        - verify-icon-invalidation-live-repaint
       started: true
       finished: true

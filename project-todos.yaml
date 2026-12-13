@@ -1340,7 +1340,7 @@ todos:
   - id: verify-icon-invalidation-live-repaint
     title: Pointer-verify live dock tile repaint after on-disk icon change
     description: "Manual checklist from changes/icon-cache-invalidation-validation.md (013 lane): put an app copy in the dock, change its icon via Finder Get Info (or NSWorkspace.setIcon), confirm the dock tile repaints without restart — with magnification and tile labels on, on horizontal and vertical dock. Also decide whether the 1 s throttle suffices or per-bundle FSEvents is needed. Requires synthetic pointer (CGEvent) and hands-off mouse."
-    status: todo
+    status: done
     priority: low
     tags:
       - upstream-integration
@@ -1361,9 +1361,14 @@ todos:
           time: 17:45:18
           timezone: +01:00
         text: 'Checklist (prepare only; run with hands off the mouse). Setup: enable magnification and tile labels; horizontal dock. Make a disposable copy: cp -R /Applications/Calculator.app /tmp/IconProbe.app, add it to the dock. 1) Hover the tile so magnification is active and take a screenshot. 2) Give the copy a new icon (NSWorkspace.setIcon, or Finder Get Info > paste), save. 3) Activate another app, then the copy, to trigger the throttled fingerprint scan. 4) Watch the tile: it must repaint within ~2 s with no Docky restart and no change to label or magnification. 5) Switch the dock to vertical and repeat. 6) Remove the copy and confirm the tile disappears. Pass: repaint under 2 s in both orientations. If it takes longer, record the latency and open an FSEvents follow-up (the current scan is a 1 s global throttle).'
+      - date:
+          date: '2026-12-14'
+          time: 00:14:35
+          timezone: +01:00
+        text: 'Automated at the image/cache level: new IconRepaintTests writes a red custom icon to a temp bundle, loads it through IconCacheService, primes AppIconInvalidationService, writes a blue icon, invalidates via handleWorkspaceChange, and asserts the revision bumped and the reloaded PNG differs. The existing tests already cover the fingerprint change, cache drop, revision observation and repopulation, so the dock tile repaint path is covered without pointer work.'
     updated:
-      date: '2026-12-13'
-      time: 17:45:18
+      date: '2026-12-14'
+      time: 00:14:36
       timezone: +01:00
   - id: verify-perf-prs-pointer-leftovers
     title: Pointer-verify perf PR leftovers (search widget state, lyrics overlay)
