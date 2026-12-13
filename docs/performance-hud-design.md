@@ -83,6 +83,17 @@ timeline are independent kit states, so all four combinations come from one sour
 stacked or waterfall. The [tabs + stacked render](assets/performance-inspector-tabs.png) is the fourth.
 Source: [mockup.html](design/performance-inspector/mockup.html).*
 
+### Implemented inspector
+
+![The Performance Inspector running with real probe data](assets/performance-inspector-implementation-open-settings.png)
+
+*First phase in the app: real settings-probe data, four contiguous steps, SLOW marks and the pinned
+footer.*
+
+![The App launch report with the prewarm background lane](assets/performance-inspector-implementation-app-launch.png)
+
+*App launch has no foreground steps; prewarm sits on the background lane with its cause.*
+
 ### Implementation mapping
 
 Before writing app code, use the [SwiftUI mapping](design/kit/swiftui-mapping.md): it maps every kit
