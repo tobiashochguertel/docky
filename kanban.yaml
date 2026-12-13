@@ -8,7 +8,6 @@ board:
         - verify-perf-prs-pointer-leftovers
         - verify-stacked-display-hidden-dock
         - evaluate-hidden-dock-reveal-animation
-        - verify-reveal-trigger-zone-target-screen
         - evaluate-all-displays-dock-mode
         - verify-widget-text-size-visual-matrix
         - audit-external-widgets-in-text-size-preview
@@ -71,5 +70,6 @@ board:
         - investigate-ax-window-enumeration-stall
         - investigate-test-helper-ax-visibility
         - guard-privileged-runs-from-foreign-signed-builds
+        - verify-reveal-trigger-zone-target-screen
       started: true
       finished: true

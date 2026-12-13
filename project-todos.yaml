@@ -1393,7 +1393,7 @@ todos:
   - id: verify-reveal-trigger-zone-target-screen
     title: Check revealTriggerZone is computed on the target screen only
     description: "First-iteration scope item 2 from changes/multi-display-direction-assessment.md, not covered by the park-fix lane: verify the reveal trigger zone is computed on the dock's target screen only, so on multi-display a trigger zone cannot live on the wrong display. Code-level check — no second monitor needed."
-    status: todo
+    status: done
     priority: low
     tags:
       - upstream-integration
@@ -1408,6 +1408,16 @@ todos:
         kind: file
         relation: relates-to
         title: "Multi-display direction assessment"
+    comments:
+      - date:
+          date: '2026-12-13'
+          time: 16:56:48
+          timezone: +01:00
+        text: 'Verified: .allDisplays creates one panel per non-primary screen, MainWindow.pin(to:) sets assignedDisplayID, targetScreen() prefers it, and applyCurrentFrame derives layoutBounds (screen.frame or visibleFrame) from that screen. The trigger strip is pinned to one edge of those bounds and spans the resting frame, so it cannot land on another display. Extracted DockRevealTriggerGeometry and added 7 tests: four exact edges, containment, disjointness from a neighbouring display, and the vertical visible-edge case.'
+    updated:
+      date: '2026-12-13'
+      time: 16:56:49
+      timezone: +01:00
   - id: evaluate-all-displays-dock-mode
     title: Evaluate dock-on-all-displays mode (upstream issue #124, PR #134 shape)
     description: "Deferred direction from changes/multi-display-direction-assessment.md: if .allDisplays is still wanted after the park fix, implement against PR #134's shape (per-display panels keyed by CGDirectDisplayID, overlays only on primary, shared TileStore/prefs) and plan for the four collision points — per-panel monitor cost (PR #131 state machine), singleton services needing source-panel context, overlay source-routing, nib-per-panel. Estimate: multi-day refactor, not an integration. Currently deferred — the assessment explains why."

@@ -288,7 +288,6 @@ final class MainWindow: NSPanel {
     override var level: NSWindow.Level { get { .mainMenu } set {} }
 
     private let backgroundBlurRadius = 10
-    private let revealTriggerThickness: CGFloat = 2
     private let tileMutationAnimationDuration: TimeInterval = 0.18
     private let dockSettings = DockSettingsService.shared
     private let preferences = DockyPreferences.shared
@@ -1135,7 +1134,13 @@ final class MainWindow: NSPanel {
         )
 
         let restFrame = CGRect(origin: origin, size: size)
-        revealTriggerZone = makeRevealTriggerZone(in: layoutBounds, frame: restFrame, position: position)
+        // layoutBounds is derived from targetScreen(), so the strip is pinned
+        // to this window's own display and cannot appear on another one.
+        revealTriggerZone = DockRevealTriggerGeometry.zone(
+            in: layoutBounds,
+            frame: restFrame,
+            position: position
+        )
 
         // The window can stop short of the screen edge along the dock's
         // axis: a vertical window is only as long as the dock, and a
@@ -1316,25 +1321,6 @@ final class MainWindow: NSPanel {
                 x: screenBounds.minX + (screenBounds.width - size.width) / 2,
                 y: screenBounds.minY
             )
-        }
-    }
-
-    private func makeRevealTriggerZone(
-        in screenBounds: CGRect,
-        frame: CGRect,
-        position: ResolvedDockWindowPosition
-    ) -> CGRect {
-        let thickness = revealTriggerThickness
-
-        switch position {
-        case .top:
-            return CGRect(x: frame.minX, y: screenBounds.maxY - thickness, width: frame.width, height: thickness)
-        case .bottom:
-            return CGRect(x: frame.minX, y: screenBounds.minY, width: frame.width, height: thickness)
-        case .left:
-            return CGRect(x: screenBounds.minX, y: frame.minY, width: thickness, height: frame.height)
-        case .right:
-            return CGRect(x: screenBounds.maxX - thickness, y: frame.minY, width: thickness, height: frame.height)
         }
     }
 
