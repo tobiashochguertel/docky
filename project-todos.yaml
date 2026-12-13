@@ -2039,7 +2039,7 @@ todos:
         - 'Want: rows usable before all icons finish'
         - 'Want: fewer redundant LaunchServices loads'
         - 'Want: before/after numbers from the report tool'
-    status: in-progress
+    status: done
     priority: high
     tags:
       - performance
@@ -2067,7 +2067,7 @@ todos:
         text: "Split the row metric and corrected the diagnosis: override resolve is 0 ms, LaunchServices icon work is 9-14 ms median, and the 19-79 s 'total' was summed overlapping gate waits. The page's wall time is ~850 ms and the pane installs sub-millisecond. Added the known bundle URL to entries so each load skips a second LaunchServices lookup, raised the SLOW threshold for gate-limited row spans, and made the exporter print wall/median plus separate icon work. Paging reduced 191 to 75 loads."
     updated:
       date: '2026-12-13'
-      time: 14:40:52
+      time: 14:43:25
       timezone: +01:00
   - id: replace-helper-integration-launches
     title: Replace real helper launches in integration tests
@@ -2078,7 +2078,7 @@ todos:
         - 'Want: deterministic registration/quit tests'
         - 'Want: no DockyTestHelper launch in the daily suite'
         - 'Want: one real launch check in e2e'
-    status: todo
+    status: in-progress
     priority: medium
     tags:
       - testing
@@ -2092,3 +2092,7 @@ todos:
       - DockyTests/IntegrationTests.swift
       - DockyTestHelper
       - DockyHelper
+    updated:
+      date: '2026-12-13'
+      time: 14:43:26
+      timezone: +01:00
