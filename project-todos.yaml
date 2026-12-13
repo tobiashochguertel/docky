@@ -2440,3 +2440,17 @@ todos:
       date: '2026-12-13'
       time: 22:59:37
       timezone: +01:00
+  - id: investigate-launchpad-deeplink-presentation
+    title: Investigate Launchpad overlay not presenting from the deep link
+    description: During P4, 'open -a <Debug Docky> "docky://launchpad/show"' logged 'LaunchpadOverlayView body' but no '[overlays] adopt LaunchpadOverlayWindowController' line and no overlay appeared on either display. docky.enablesLaunchpadOverlay is unset (defaults true); docky.enablesStartMenuOverlay is explicitly 0, so the Start menu path is expected to no-op. Check whether the URL is delivered to the running debug instance, whether LaunchpadOverlayService.present() passes its preference guard in-app, and whether the controller's isPresented subscription calls presentOverlay. Add a presentation log at the service and controller entry points. No display changes needed; reproducible on one screen.
+    status: todo
+    priority: medium
+    tags:
+      - overlays
+      - launchpad
+      - deep-link
+      - bug
+    created:
+      date: '2026-12-13'
+      time: 23:00:02
+      timezone: +01:00
