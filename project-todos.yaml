@@ -1955,7 +1955,7 @@ todos:
         - "Symptom: 1 of 75 tests fails; the helper window is not in the registry"
         - "Evidence: sync skipped pid=… policy=-1 right after the helper launch"
         - "Want: deterministic helper visibility, or a non-AX readiness signal"
-    status: todo
+    status: done
     priority: medium
     tags: [testing, accessibility, window-registry, flaky]
     created:
@@ -1975,6 +1975,15 @@ todos:
           Found while adding the Settings timing probe. The suite was green before
           this session; the failure reproduces with the pre-probe test code, so it
           is independent of the probe changes.
+      - date:
+          date: '2026-12-13'
+          time: 15:12:05
+          timezone: +01:00
+        text: "Root cause: syncWindows treated a transient nil process lookup or activation policy -1 (provisional, just after launch) as 'app gone' and dropped its windows. It now retries at 0.1/0.2/0.4 s, leaving the window list untouched, and only removes after the retries show the app is still gone. The helper lifecycle test passed 5 of 5 consecutive runs."
+    updated:
+      date: '2026-12-13'
+      time: 15:12:05
+      timezone: +01:00
   - id: split-headless-e2e-test-plans
     title: Split functional UI tests from the XCUITest e2e suite
     description:

@@ -847,15 +847,53 @@ final class WindowRegistry: ObservableObject {
         applyOrdered(collected)
     }
 
-    private func syncWindows(for pid: pid_t) {
-        guard let app = NSRunningApplication(processIdentifier: pid),
-              app.activationPolicy == .regular else {
-            removeWindows(for: pid)
+    private func syncWindows(for pid: pid_t, attempt: Int = 0) {
+        guard let app = NSRunningApplication(processIdentifier: pid) else {
+            retrySync(for: pid, attempt: attempt, reason: "process lookup returned nil")
+            return
+        }
+        guard app.activationPolicy == .regular else {
+            // A just-launched app can report -1 (prohibited) before
+            // LaunchServices settles, and the old code dropped its windows on
+            // that first look. Keep them and retry for a moment.
+            if app.isTerminated {
+                removeWindows(for: pid)
+            } else {
+                retrySync(
+                    for: pid,
+                    attempt: attempt,
+                    reason: "activation policy \(app.activationPolicy.rawValue)"
+                )
+            }
             return
         }
 
         DockyLog.time("registry", "syncWindows pid=\(pid) \(app.bundleIdentifier ?? "?")") {
             replaceWindows(forPID: pid, with: enumerateWindows(for: app))
+        }
+    }
+
+    /// Delay before re-reading a pid whose app is not resolvable yet. The
+    /// window list is left untouched between attempts.
+    private static let syncRetryDelays: [TimeInterval] = [0.1, 0.2, 0.4]
+
+    private func retrySync(for pid: pid_t, attempt: Int, reason: String) {
+        guard attempt < Self.syncRetryDelays.count else {
+            DockyLog.write(
+                .debug,
+                "registry",
+                "syncWindows pid=\(pid) gave up after \(attempt) retries (\(reason))"
+            )
+            removeWindows(for: pid)
+            return
+        }
+        DockyLog.write(
+            .debug,
+            "registry",
+            "syncWindows pid=\(pid) retry \(attempt + 1) (\(reason))"
+        )
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.syncRetryDelays[attempt]) { [weak self] in
+            self?.syncWindows(for: pid, attempt: attempt + 1)
         }
     }
 

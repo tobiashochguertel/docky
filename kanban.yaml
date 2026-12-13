@@ -14,7 +14,6 @@ board:
         - audit-external-widgets-in-text-size-preview
         - ui-tests-run-in-isolated-vm
         - guard-privileged-runs-from-foreign-signed-builds
-        - investigate-test-helper-ax-visibility
     - name: next
       todos: []
       wip_limit: 4
@@ -71,5 +70,6 @@ board:
         - discovery-share-catalog-between-policies
         - investigate-ax-observer-install-block
         - investigate-ax-window-enumeration-stall
+        - investigate-test-helper-ax-visibility
       started: true
       finished: true
