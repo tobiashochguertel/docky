@@ -2431,7 +2431,12 @@ todos:
           time: 22:45:17
           timezone: +01:00
         text: "P4 partial run on 4K(3840x2160 @0,0) + 2560x1440(@-2560,720): PASS initial plan (owner=5, extras=[2], both pinned, 0 mismatches); PASS menu-bar move (swapped origins -> owner=2, extras=[5], pins 0,0 and 2560,-720, 0 mismatches); PASS unplug handling (display 2 removed -> screens=1 owner=5 extras=[], extra panel closed). HAZARD: 'displayplacer enabled:false' removed the 5K from display enumeration and enabled:true by ID failed; the display only returned after a mode toggle/quit BetterDisplay. Do not use displayplacer to simulate unplug; unplug the cable instead. Not yet run: mirroring, overlay anchoring from each panel, hover/magnification, reveal per display."
+      - date:
+          date: '2026-12-13'
+          time: 22:59:37
+          timezone: +01:00
+        text: "P4 verified on 4K(3840x2160 @0,0, display 5) + 5K(2560x1440 @-2560,720, display 2): plan screens=2 owner=5 extras=[2] both pinned, 0 mismatches. Menu-bar move: owner=2 extras=[5], pins at 0,0 and 2560,-720, 0 mismatches. Mirroring: log screens=1 owner=5 extras=[], one on-screen dock panel, Quartz mirror [true,true]; unmirror returns screens=2/extras=[2] and two panels. Unplug (software disable): screens=1 owner=5 extras=[], extra closed (but displayplacer enabled:false is too destructive; use a cable). Remaining: overlay presentation end-to-end (docky://launchpad/show did not present in the debug instance even though the Launchpad preference defaults on; Start menu is disabled in prefs: docky.enablesStartMenuOverlay=0), hover/magnification and reveal (cliclick lacks Accessibility; CGWarpMouseCursorPosition moves the cursor but generates no mouseMoved events), physical re-plug. macOS 26 removed Apple's Launchpad; Docky's overlay is independent."
     updated:
       date: '2026-12-13'
-      time: 22:45:17
+      time: 22:59:37
       timezone: +01:00
