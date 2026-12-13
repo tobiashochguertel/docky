@@ -676,7 +676,12 @@ struct AppFolderPopoverView: View {
         }
         guard var state = dragState else { return }
         state.location = value.location
-        state.targetIndex = resolveInsertionIndex(at: value.location, draggedBundleIdentifier: bundleIdentifier)
+        state.targetIndex = AppFolderReorder.insertionIndex(
+            apps: tile.apps.map(\.bundleIdentifier),
+            cellFrames: cellFrames,
+            location: value.location,
+            dragged: bundleIdentifier
+        )
         withAnimation(.spring(duration: 0.32, bounce: 0.18)) {
             dragState = state
         }
@@ -701,38 +706,6 @@ struct AppFolderPopoverView: View {
     /// Excludes the dragged cell so it can't flag itself as the target.
     /// Falls back to "end of list" when no cell is found in range, which
     /// covers drags that drift below the last row.
-    private func resolveInsertionIndex(at location: CGPoint, draggedBundleIdentifier: String) -> Int {
-        let apps = tile.apps
-        guard !apps.isEmpty else { return 0 }
-
-        var directHit: (index: Int, frame: CGRect)?
-        var nearestHit: (index: Int, frame: CGRect, distance: CGFloat)?
-
-        for (index, app) in apps.enumerated() {
-            guard app.bundleIdentifier != draggedBundleIdentifier,
-                  let frame = cellFrames[app.bundleIdentifier] else { continue }
-            if frame.contains(location) {
-                directHit = (index, frame)
-                break
-            }
-            let dx = location.x - frame.midX
-            let dy = location.y - frame.midY
-            let distance = sqrt(dx * dx + dy * dy)
-            if nearestHit == nil || distance < nearestHit!.distance {
-                nearestHit = (index, frame, distance)
-            }
-        }
-
-        let hit = directHit ?? nearestHit.map { (index: $0.index, frame: $0.frame) }
-        guard let hit else { return apps.count - 1 }
-
-        // Insert before the hit cell when the cursor is on its leading
-        // half, after when on the trailing half. Works row-by-row because
-        // each cell's frame already encodes its own row.
-        let insertion = location.x < hit.frame.midX ? hit.index : hit.index + 1
-        return max(0, min(insertion, apps.count - 1))
-    }
-
     @ViewBuilder
     private var reorderToggle: some View {
         Button {

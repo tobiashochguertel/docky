@@ -664,12 +664,11 @@ final class TileStore: ObservableObject {
         }
 
         let existingItem = preferences.pinnedItems[itemIndex]
-        var ids = existingItem.folderBundleIdentifiers
-        guard let currentIndex = ids.firstIndex(of: movingBundleIdentifier) else { return }
-
-        ids.remove(at: currentIndex)
-        let clampedTarget = max(0, min(targetIndex, ids.count))
-        ids.insert(movingBundleIdentifier, at: clampedTarget)
+        guard let ids = AppFolderOrder.moving(
+            existingItem.folderBundleIdentifiers,
+            moving: movingBundleIdentifier,
+            toIndex: targetIndex
+        ) else { return }
         guard ids != existingItem.folderBundleIdentifiers else { return }
 
         var pinnedItems = preferences.pinnedItems

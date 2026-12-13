@@ -2322,9 +2322,14 @@ todos:
           time: 17:45:18
           timezone: +01:00
         text: 'Checklist (prepare only; run with hands off the mouse). Setup: a folder with 8-10 apps; labels on; test at 56 pt and 128 pt. 1) Open the folder and drag one tile one slot; confirm the drop index is where the gap shows and the order persists after closing/reopening. 2) Drag a tile slowly onto the dock edge and hold: the folder should spring-load and show the insertion gap; drop and confirm placement. 3) With the folder open, move the icon-size slider: the popover must resize live with no clipped row. 4) With autohide on, open the folder and move the pointer off the dock: the popover must hide and reveal with the dock, never orphaned. 5) At 56 pt, give an app a badge and confirm the dot sits on the icon, not over the label. Pass: no mis-drop, no clipped row, no orphaned popover, badge aligned.'
+      - date:
+          date: '2026-12-14'
+          time: 00:22:25
+          timezone: +01:00
+        text: 'Automated the reorder contract: AppFolderOrder.moving covers forward/backward moves, clamping and unknown ids; AppFolderReorder.insertionIndex covers leading/trailing halves, nearest-cell snapping, drags below the rows and empty folders (10 tests). The view and TileStore now use both. Remaining live-gesture portion (drag/spring-load into the dock, live resize while open, autohide while open, badge alignment at 56 pt) needs either a guaranteed folder tile plus an AX-driven drag probe or a debug tile/cell frame registry.'
     updated:
-      date: '2026-12-13'
-      time: 17:45:18
+      date: '2026-12-14'
+      time: 00:22:25
       timezone: +01:00
   - id: alldisplays-display-topology
     title: Model display topology for all-displays mode
