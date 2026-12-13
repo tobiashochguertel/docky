@@ -1883,7 +1883,7 @@ todos:
         - "Cost: 13-28 s main-thread block observed at launch"
         - "Impact: Settings click, dock updates and tile rebuilds all wait"
         - "Want: observer installation off the main thread, bounded per app"
-    status: todo
+    status: done
     priority: high
     tags: [performance, accessibility, window-registry, settings]
     created:
@@ -1904,6 +1904,15 @@ todos:
           investigate-ax-window-enumeration-stall, which covers repeated 1 s
           enumeration timeouts for one app; this is the one-time observer install
           that can block much longer.
+      - date:
+          date: '2026-12-13'
+          time: 15:07:20
+          timezone: +01:00
+        text: Moved AXObserverCreate + the 12 AXObserverAddNotification calls to a concurrent install queue (limit 3), storing the observer and adding its run loop source on main afterward. A launch sample now shows 0 AXObserverAddNotification/_AXMIGAddNotification frames on the main thread; com.apple.mail's install took 7.3 s in the background while enumeration, tile rebuild and the probe continued. 57 installs completed and AX events still arrive. Remaining main-thread cost is window enumeration (separate todo).
+    updated:
+      date: '2026-12-13'
+      time: 15:07:20
+      timezone: +01:00
   - id: investigate-test-helper-ax-visibility
     title: Fix the flaky test-helper window visibility in the integration suite
     description:

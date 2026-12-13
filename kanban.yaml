@@ -15,7 +15,6 @@ board:
         - ui-tests-run-in-isolated-vm
         - investigate-ax-window-enumeration-stall
         - guard-privileged-runs-from-foreign-signed-builds
-        - investigate-ax-observer-install-block
         - investigate-test-helper-ax-visibility
     - name: next
       todos: []
@@ -71,5 +70,6 @@ board:
         - discovery-merge-changed-metadata-items
         - discovery-stop-reading-unused-kind-attribute
         - discovery-share-catalog-between-policies
+        - investigate-ax-observer-install-block
       started: true
       finished: true

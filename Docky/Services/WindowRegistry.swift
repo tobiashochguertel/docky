@@ -208,6 +208,32 @@ final class WindowRegistry: ObservableObject {
     private var applicationObservers: [pid_t: AXObserver] = [:]
     private var observerRetries: [pid_t: DispatchWorkItem] = [:]
     private let observerRetryDelays: [TimeInterval] = [0.1, 0.25, 0.5, 1, 2]
+    /// AXObserverCreate and AXObserverAddNotification can block for tens of
+    /// seconds when an app's AX server is busy. Running them off main keeps
+    /// launch, Settings and dock updates responsive. Three at a time bounds
+    /// the threads a hung app can pin without serializing every install
+    /// behind the slowest one.
+    private let observerInstallQueue = DispatchQueue(
+        label: "gt.quintero.Docky.ax-observer-install",
+        qos: .userInitiated,
+        attributes: .concurrent
+    )
+    private let observerInstallLimit = DispatchSemaphore(value: 3)
+    private var observerInstallsInFlight: Set<pid_t> = []
+    private static let observerNotifications: [CFString] = [
+        kAXWindowCreatedNotification as CFString,
+        kAXUIElementDestroyedNotification as CFString,
+        kAXWindowMovedNotification as CFString,
+        kAXWindowResizedNotification as CFString,
+        kAXWindowMiniaturizedNotification as CFString,
+        kAXWindowDeminiaturizedNotification as CFString,
+        kAXTitleChangedNotification as CFString,
+        kAXFocusedWindowChangedNotification as CFString,
+        kAXMainWindowChangedNotification as CFString,
+        kAXApplicationActivatedNotification as CFString,
+        kAXApplicationHiddenNotification as CFString,
+        kAXApplicationShownNotification as CFString,
+    ]
     private var observedWindowClosures: [pid_t: Set<WindowID>] = [:]
     private var workspaceObservers: [NSObjectProtocol] = []
     private var permissionsCancellable: AnyCancellable?
@@ -527,6 +553,7 @@ final class WindowRegistry: ObservableObject {
             retry.cancel()
         }
         observerRetries.removeAll()
+        observerInstallsInFlight.removeAll()
 
         for (_, observer) in applicationObservers {
             CFRunLoopRemoveSource(
@@ -632,58 +659,75 @@ final class WindowRegistry: ObservableObject {
         let pid = app.processIdentifier
         guard observationsActive, !app.isTerminated, shouldTrack(app), pid > 0,
               observerRetries[pid] == nil,
+              !observerInstallsInFlight.contains(pid),
               applicationObservers[pid] == nil || attempt > 0 else {
             return
         }
+        observerInstallsInFlight.insert(pid)
 
-        var candidate = applicationObservers[pid]
-        if candidate == nil {
-            let createStatus = AXObserverCreate(pid, axObserverCallback, &candidate)
-            guard createStatus == .success else {
-                if createStatus == .cannotComplete {
-                    retryObserver(for: app, attempt: attempt)
+        let existing = applicationObservers[pid]
+        let bundleIdentifier = app.bundleIdentifier ?? "?"
+        let startedAt = ContinuousClock.now
+
+        observerInstallQueue.async { [weak self] in
+            guard let self else { return }
+            self.observerInstallLimit.wait()
+            defer { self.observerInstallLimit.signal() }
+
+            var observer = existing
+            var createStatus: AXError = .success
+            if observer == nil {
+                createStatus = AXObserverCreate(pid, axObserverCallback, &observer)
+            }
+            guard let observer else {
+                DispatchQueue.main.async { [weak self] in
+                    guard let self else { return }
+                    self.observerInstallsInFlight.remove(pid)
+                    if createStatus == .cannotComplete {
+                        self.retryObserver(for: app, attempt: attempt)
+                    }
                 }
                 return
             }
-        }
-        guard let observer = candidate else { return }
-        applicationObservers[pid] = observer
 
-        let appElement = AXUIElementCreateApplication(pid)
-        let context = Unmanaged.passUnretained(self).toOpaque()
-
-        let notifications: [CFString] = [
-            kAXWindowCreatedNotification as CFString,
-            kAXUIElementDestroyedNotification as CFString,
-            kAXWindowMovedNotification as CFString,
-            kAXWindowResizedNotification as CFString,
-            kAXWindowMiniaturizedNotification as CFString,
-            kAXWindowDeminiaturizedNotification as CFString,
-            kAXTitleChangedNotification as CFString,
-            kAXFocusedWindowChangedNotification as CFString,
-            kAXMainWindowChangedNotification as CFString,
-            kAXApplicationActivatedNotification as CFString,
-            kAXApplicationHiddenNotification as CFString,
-            kAXApplicationShownNotification as CFString,
-        ]
-
-        var needsRetry = false
-        for name in notifications {
-            if AXObserverAddNotification(observer, appElement, name, context) == .cannotComplete {
-                needsRetry = true
+            // AWT can announce its process before its AX server is ready.
+            // Creating an observer succeeds then, but its subscriptions fail.
+            // Retain successful subscriptions and retry only this app.
+            let appElement = AXUIElementCreateApplication(pid)
+            let context = Unmanaged.passUnretained(self).toOpaque()
+            var needsRetry = false
+            for name in Self.observerNotifications {
+                if AXObserverAddNotification(observer, appElement, name, context) == .cannotComplete {
+                    needsRetry = true
+                }
             }
-        }
-        // AWT can announce its process before its AX server is ready. Creating
-        // an observer succeeds then, but its subscriptions fail. Do not
-        // treat that observer as fully installed: retry only this app, for a
-        // bounded time. Retain successful subscriptions while retrying others.
-        CFRunLoopAddSource(
-            CFRunLoopGetMain(),
-            AXObserverGetRunLoopSource(observer),
-            .commonModes
-        )
-        if needsRetry {
-            retryObserver(for: app, attempt: attempt)
+            let elapsed = startedAt.duration(to: .now)
+
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.observerInstallsInFlight.remove(pid)
+                DockyLog.timing("ax", "install observer \(bundleIdentifier)", elapsed)
+                // The app may have quit, or observation may have stopped,
+                // while the AX server was blocked.
+                guard self.observationsActive, !app.isTerminated,
+                      self.shouldTrack(app),
+                      self.applicationObservers[pid] == nil else {
+                    return
+                }
+                self.applicationObservers[pid] = observer
+                CFRunLoopAddSource(
+                    CFRunLoopGetMain(),
+                    AXObserverGetRunLoopSource(observer),
+                    .commonModes
+                )
+                if needsRetry {
+                    self.retryObserver(for: app, attempt: attempt)
+                } else {
+                    // Recover windows created while AX subscriptions were
+                    // unavailable, including their frame and destruction events.
+                    self.syncWindows(for: pid)
+                }
+            }
         }
     }
 
