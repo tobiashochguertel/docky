@@ -1926,7 +1926,7 @@ todos:
         - 'Want: the daily test loop never moves the pointer or takes focus'
         - 'Want: an explicit opt-in e2e command and test plan'
         - 'Want: the VM/idle-Mac policy stated next to the e2e command'
-    status: in-progress
+    status: done
     priority: high
     tags:
       - testing
@@ -1944,7 +1944,7 @@ todos:
       - docs/performance-reports.md
     updated:
       date: '2026-12-13'
-      time: 14:19:02
+      time: 14:41:04
       timezone: +01:00
     comments:
       - date:
@@ -1961,7 +1961,7 @@ todos:
         - 'Want: headless assertions for every report state'
         - 'Want: timeline geometry and lane rules covered'
         - 'Want: no app launch, window, pointer or keyboard use'
-    status: in-progress
+    status: done
     priority: high
     tags:
       - testing
@@ -1984,7 +1984,7 @@ todos:
         text: 'Added 7 offscreen NSHostingView tests: complete/running/failed/empty renders, state-difference checks, background/SLOW rendering, and exact 35/83/20 ms timeline geometry. Hover/glossary interaction checks remain in the e2e/manual pass.'
     updated:
       date: '2026-12-13'
-      time: 14:19:03
+      time: 14:41:05
       timezone: +01:00
   - id: headless-app-icons-pane-tests
     title: Make App Icons UI tests run without a GUI session
@@ -1995,7 +1995,7 @@ todos:
         - 'Want: filtering and row states tested without XCUITest'
         - 'Want: services injectable so tests use fakes'
         - 'Want: scroll/pointer behaviour left to the e2e slice'
-    status: in-progress
+    status: done
     priority: high
     tags:
       - testing
@@ -2021,9 +2021,14 @@ todos:
           time: 14:28:05
           timezone: +01:00
         text: 'Added AppIconsOtherAppsModel and 5 headless state tests (loading, empty, noMatches, rows, paging); the view now uses the model and shows a no-match message. Remaining: row/service injection and offscreen row-state tests.'
+      - date:
+          date: '2026-12-13'
+          time: 14:43:12
+          timezone: +01:00
+        text: 'Completed headless coverage: AppIconsFilter (5), AppIconsOtherAppsModel (5) and AppIconOverridePresentation (5). Search, paging, loading/empty/no-match/rows states and override label/padding rules all run in docky:test with no GUI. Real hover, click and scroll gestures stay in the e2e suite.'
     updated:
       date: '2026-12-13'
-      time: 14:28:05
+      time: 14:43:13
       timezone: +01:00
   - id: optimize-app-icons-row-icon-loading
     title: Reduce App Icons row icon loading cost

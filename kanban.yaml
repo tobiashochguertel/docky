@@ -26,14 +26,11 @@ board:
       todos: []
       wip_limit: 4
     - name: in-progress
-      todos:
-        - headless-app-icons-pane-tests
+      todos: []
       wip_limit: 4
       started: true
     - name: review
       todos:
-        - split-headless-e2e-test-plans
-        - headless-performance-inspector-tests
         - optimize-app-icons-row-icon-loading
       started: true
       wip_limit: 2
@@ -71,5 +68,8 @@ board:
         - integrate-mas-sandbox-infrastructure
         - verify-upstream-merge-full-suite
         - discovery-show-cached-catalog-before-first-result
+        - split-headless-e2e-test-plans
+        - headless-performance-inspector-tests
+        - headless-app-icons-pane-tests
       started: true
       finished: true

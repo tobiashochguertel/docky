@@ -339,7 +339,7 @@ private struct AppIconOverrideRow: View {
                         .font(.caption)
                         .textSelection(.enabled)
 
-                    if let overrideName {
+                    if let overrideName = presentation.overrideName {
                         Text("Override: \(overrideName)")
                             .foregroundStyle(.secondary)
                             .font(.caption)
@@ -363,7 +363,7 @@ private struct AppIconOverrideRow: View {
                         .help("Pin the active theme's icon for this app as your override. Without this, the theme icon already applies; pinning it preserves the choice if you switch themes.")
                     }
 
-                    if overrideEntry != nil {
+                    if presentation.hasOverride {
                         Button("Clear") {
                             preferences.removeAppIconOverride(bundleIdentifier: entry.bundleIdentifier)
                         }
@@ -371,7 +371,7 @@ private struct AppIconOverrideRow: View {
                 }
             }
 
-            if overrideEntry != nil {
+            if presentation.hasOverride {
                 paddingSlider
             }
         }
@@ -392,7 +392,7 @@ private struct AppIconOverrideRow: View {
             Slider(value: paddingFractionBinding, in: 0...0.5, step: 0.01)
                 .controlSize(.small)
 
-            Text("\(Int((overrideEntry?.paddingFraction ?? 0) * 100))%")
+            Text("\(presentation.paddingPercent)%")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
@@ -417,12 +417,8 @@ private struct AppIconOverrideRow: View {
         preferences.appIconOverride(forBundleIdentifier: entry.bundleIdentifier)
     }
 
-    private var overrideName: String? {
-        guard let iconPath = overrideEntry?.iconPath, !iconPath.isEmpty else {
-            return nil
-        }
-
-        return URL(fileURLWithPath: iconPath).lastPathComponent
+    private var presentation: AppIconOverridePresentation {
+        AppIconOverridePresentation(override: overrideEntry)
     }
 
     private var placeholderIcon: NSImage {
