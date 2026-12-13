@@ -29,7 +29,7 @@
 
 .tl-row {
   display: grid;
-  grid-template-columns: 118px 1fr 52px;
+  grid-template-columns: 140px 1fr 52px;
   align-items: center;
   gap: 10px;
   height: 23px;
@@ -81,8 +81,13 @@
   color: var(--mac-slow-text);
 }
 
+.tl-step .mac-tag {
+  display: none;
+}
+
 .tl-row.is-slow .mac-tag {
   display: inline-flex;
+  margin-left: 4px;
 }
 
 .tl-lbl .mac-tag {
