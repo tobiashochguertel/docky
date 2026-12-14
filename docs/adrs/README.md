@@ -11,6 +11,8 @@ docs/adrs/<index>-<title>/
 | ADR | Title | Status | Date |
 | --- | --- | --- | --- |
 | [0001](0001-unified-app-discovery-service/README.md) | Unified App Discovery Service | Accepted | 2026-12-06 |
+| [0002](0002-all-displays-dock/README.md) | All-Displays Dock Mode | Proposed | 2026-12-13 |
+| [0003](0003-performance-inspector-dock-and-folders/README.md) | Extend the Performance Inspector to the dock, tiles and folders | Proposed | 2026-12-14 |
 
 ## Adding an ADR
 

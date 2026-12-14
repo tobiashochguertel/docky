@@ -5,6 +5,18 @@ board:
         - ui-tests-run-in-isolated-vm
         - grant-agent-host-screen-capture
         - physical-pointer-folder-drag-out
+        - perf-report-area-context
+        - perf-report-nested-series-budget
+        - perf-sink-overhead-and-persistence
+        - perf-recording-controls
+        - perf-inspector-area-lanes-budget
+        - perf-dock-reveal-report
+        - perf-dock-layout-report
+        - perf-dock-launch-report
+        - perf-folder-open-report
+        - perf-magnification-series
+        - perf-display-reconfigure-report
+        - perf-export-dock-visualizations
     - name: next
       todos: []
       wip_limit: 4

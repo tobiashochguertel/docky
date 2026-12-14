@@ -2547,3 +2547,262 @@ todos:
       date: "2026-12-14"
       time: "00:58:00"
       timezone: +01:00
+  - id: perf-display-reconfigure-report
+    title: Report display topology changes and panel lifecycle
+    description: "A display change reports event, topology plan, panels created/pinned/closed and overlays re-anchored, with the display ids in the context. This gives ADR-0002 P4 a measurement per change. Acceptance: the display e2e (menu-bar move, mirror/unmirror, vertical stack) asserts one report per change and no missing or duplicate panel steps."
+    status: todo
+    priority: low
+    tags:
+      - performance
+      - displays
+    created:
+      date: "2026-12-14"
+      time: "01:25:00"
+      timezone: "+01:00"
+    references:
+      - target: "docs/adrs/0003-performance-inspector-dock-and-folders/README.md"
+        kind: documentation
+        relation: relates-to
+        title: ADR-0003
+      - target: "docs/adrs/0002-all-displays-dock/README.md"
+        kind: documentation
+        relation: relates-to
+        title: ADR-0002
+  - id: perf-dock-launch-report
+    title: Report dock click to app frontmost for both launch branches
+    description: "A tile click creates a report that ends when the app is frontmost, for the running and the not-running branch, and fails when activation does not complete within 2 s. Acceptance: a probe or test drives both branches, each produces one report with its branch as a step, and a denied activation produces the failed state."
+    status: todo
+    priority: medium
+    tags:
+      - performance
+      - dock
+      - workspace
+    created:
+      date: "2026-12-14"
+      time: "01:25:00"
+      timezone: "+01:00"
+    references:
+      - target: "docs/adrs/0003-performance-inspector-dock-and-folders/README.md"
+        kind: documentation
+        relation: relates-to
+        title: ADR-0003
+      - target: "Docky/Services/WorkspaceService.swift"
+        kind: file
+        relation: relates-to
+        title: Activation and launch
+  - id: perf-dock-layout-report
+    title: Report dock layout passes with their tile and icon children
+    description: "One report per dock layout pass: pinned registry read, tile list rebuild, container layout, frames applied, with per-tile icon resolves as children or background. This makes the 46 rebuild call sites and their triggers visible. Acceptance: reports appear when the dock rebuilds, step durations sum plausibly to the total, and a repeated-rebuild burst shows several reports with a shared cause."
+    status: todo
+    priority: medium
+    tags:
+      - performance
+      - dock
+    created:
+      date: "2026-12-14"
+      time: "01:25:00"
+      timezone: "+01:00"
+    references:
+      - target: "docs/adrs/0003-performance-inspector-dock-and-folders/README.md"
+        kind: documentation
+        relation: relates-to
+        title: ADR-0003
+      - target: "Docky/Services/TileStore.swift"
+        kind: file
+        relation: relates-to
+        title: Tile store rebuild
+  - id: perf-dock-reveal-report
+    title: Report dock reveal and hide against the animation budget
+    description: "Reveal and hide become reports: pointer detected, presence confirmed, frame/alpha applied, hit-testable (and the inverse for hide), with the configured animation duration plus one frame as the budget. Acceptance: the pointer probe asserts a reveal report exists with those steps, and an over-budget reveal is flagged in the export."
+    status: todo
+    priority: medium
+    tags:
+      - performance
+      - dock
+    created:
+      date: "2026-12-14"
+      time: "01:25:00"
+      timezone: "+01:00"
+    references:
+      - target: "docs/adrs/0003-performance-inspector-dock-and-folders/README.md"
+        kind: documentation
+        relation: relates-to
+        title: ADR-0003
+      - target: "Docky/Views/MainWindow/MainWindow.swift"
+        kind: file
+        relation: relates-to
+        title: Panel visibility and reveal
+  - id: perf-export-dock-visualizations
+    title: Export dock, folder and display sections with findings and an SVG timeline
+    description: "The exporter gains Dock, Folders and Display sections, findings rules for reveal over budget, rebuild churn, icon gate saturation, folder open over budget and frame p95 over budget, and one self-contained SVG Gantt per report emitted without new dependencies. Acceptance: a recorded dock run exports end to end, fixture tests pin the Markdown and SVG output, and JSON from before this work still exports."
+    status: todo
+    priority: medium
+    tags:
+      - performance
+      - tooling
+      - docs
+    created:
+      date: "2026-12-14"
+      time: "01:25:00"
+      timezone: "+01:00"
+    references:
+      - target: "docs/adrs/0003-performance-inspector-dock-and-folders/README.md"
+        kind: documentation
+        relation: relates-to
+        title: ADR-0003
+      - target: "scripts/export-performance-reports.py"
+        kind: file
+        relation: relates-to
+        title: Report exporter
+  - id: perf-folder-open-report
+    title: Report folder open, first paint and reorder
+    description: "Opening a folder reports click, popover ordered front, first cell painted and all visible cells painted, with folder read/sort and icon loads attached as background that does not inflate the open total. Reordering gets a short report from drag end through store write to grid repaint. Acceptance: the folder probe asserts the reports and steps; the open budget of 100 ms to first painted cell is validated against the first baseline and adjusted if the baseline disagrees."
+    status: todo
+    priority: medium
+    tags:
+      - performance
+      - folders
+    created:
+      date: "2026-12-14"
+      time: "01:25:00"
+      timezone: "+01:00"
+    references:
+      - target: "docs/adrs/0003-performance-inspector-dock-and-folders/README.md"
+        kind: documentation
+        relation: relates-to
+        title: ADR-0003
+      - target: "Docky/Views/Tiles/AppFolderTileView.swift"
+        kind: file
+        relation: relates-to
+        title: Folder popover
+  - id: perf-inspector-area-lanes-budget
+    title: Show area filter, nesting, lane colours, budgets and series percentiles in the Inspector
+    description: "The Inspector gains an area filter with a badge in the sidebar, indentation for nested steps, lane colours taken from data instead of substring matching the step name, a budget reference line and a percentile row for series. The stacked layout stays the default and Settings reports must look unchanged. Acceptance: offscreen tests render a nested dock report, a series row and a budget line; the existing complete/failed/empty Settings snapshots do not change."
+    status: todo
+    priority: high
+    tags:
+      - performance
+      - tooling
+      - ui
+    created:
+      date: "2026-12-14"
+      time: "01:25:00"
+      timezone: "+01:00"
+    references:
+      - target: "docs/adrs/0003-performance-inspector-dock-and-folders/README.md"
+        kind: documentation
+        relation: relates-to
+        title: ADR-0003
+      - target: "Docky/Views/PerformanceHUD/PerformanceInspectorView.swift"
+        kind: file
+        relation: relates-to
+        title: Inspector view
+  - id: perf-magnification-series
+    title: Report magnification as per-display frame series
+    description: "A magnification gesture reports series for frame interval, resolve and apply instead of one step per frame, with the frame budget derived from the display refresh rate and one lane per display in all-displays mode. Acceptance: a gesture in the pointer probe produces a series whose p95 is checked against the budget; two displays produce two lanes; no per-frame step is persisted."
+    status: todo
+    priority: medium
+    tags:
+      - performance
+      - dock
+      - displays
+    created:
+      date: "2026-12-14"
+      time: "01:25:00"
+      timezone: "+01:00"
+    references:
+      - target: "docs/adrs/0003-performance-inspector-dock-and-folders/README.md"
+        kind: documentation
+        relation: relates-to
+        title: ADR-0003
+      - target: "Docky/Services/TileMagnificationState.swift"
+        kind: file
+        relation: relates-to
+        title: Magnification resolve
+  - id: perf-recording-controls
+    title: Make dock, folder and display recording opt-in
+    description: "Dock, folder and display report recording must be off by default, switched on per area from Settings > Debug, with a one-gesture record action and a DOCKY_PERF_AREA environment equivalent for probes. Acceptance: with recording off no dock/folder/display reports are created and the measurement window keeps Settings history; toggling an area creates one report for the next gesture; the choice survives relaunch; retention drops dock/folder reports before Settings ones."
+    status: todo
+    priority: medium
+    tags:
+      - performance
+      - tooling
+      - settings
+    created:
+      date: "2026-12-14"
+      time: "01:25:00"
+      timezone: "+01:00"
+    references:
+      - target: "docs/adrs/0003-performance-inspector-dock-and-folders/README.md"
+        kind: documentation
+        relation: relates-to
+        title: ADR-0003
+      - target: "Docky/Views/SettingsWindow/DebugSettingsView.swift"
+        kind: file
+        relation: relates-to
+        title: Debug settings pane
+  - id: perf-report-area-context
+    title: Give performance reports an area and a structured context
+    description: "Reports gain an area (settings, dock, folder, display, launch) and a structured context: subject kind and id (tile, folder, display, pane, application), subject label, display id and window mode. The sidebar can then group by area and the export can select by area instead of matching report titles. Existing Settings reports and older JSON exports must keep rendering. Acceptance: encoding/decoding tests with and without the new fields; the Settings report renders unchanged; the sidebar lists the new areas."
+    status: todo
+    priority: high
+    tags:
+      - performance
+      - instrumentation
+      - tooling
+    created:
+      date: "2026-12-14"
+      time: "01:25:00"
+      timezone: "+01:00"
+    references:
+      - target: "docs/adrs/0003-performance-inspector-dock-and-folders/README.md"
+        kind: documentation
+        relation: relates-to
+        title: ADR-0003
+      - target: "Docky/Services/PerformanceReportStore.swift"
+        kind: file
+        relation: relates-to
+        title: Report store
+  - id: perf-report-nested-series-budget
+    title: Add nested steps, aggregated series and per-report budgets
+    description: "A step gains parent id, depth, a lane name (pointer, layout, icons, animation, workspace, ax) and an optional aggregated series (count, min, p50, p95, max, sum). A report gains a budget with a label, milliseconds and source, so frame work is compared to the display refresh budget instead of the single 50 ms Settings constant. Acceptance: series percentiles match a unit-tested computation; nesting round-trips through persistence; Settings reports keep flat depth-0 steps and the 50 ms rule."
+    status: todo
+    priority: high
+    tags:
+      - performance
+      - instrumentation
+      - tooling
+    created:
+      date: "2026-12-14"
+      time: "01:25:00"
+      timezone: "+01:00"
+    references:
+      - target: "docs/adrs/0003-performance-inspector-dock-and-folders/README.md"
+        kind: documentation
+        relation: relates-to
+        title: ADR-0003
+      - target: "Docky/Services/PerformanceReportPersistence.swift"
+        kind: file
+        relation: relates-to
+        title: Report persistence
+  - id: perf-sink-overhead-and-persistence
+    title: Make measurement ingestion and report writes cheap enough for per-frame work
+    description: "Ingestion currently allocates a main-actor task per measurement, and every report step rewrites the whole JSON on the main actor. Replace the per-measurement task with an in-place accumulator, keep only series while an area is not recording, and coalesce writes per area. Acceptance: a synthetic 120 Hz stream for 10 s keeps the configured window with under 0.5 ms overhead per report and does not evict Settings history; the JSON is written at most once per 800 ms per area; a test asserts the write count."
+    status: todo
+    priority: high
+    tags:
+      - performance
+      - instrumentation
+    created:
+      date: "2026-12-14"
+      time: "01:25:00"
+      timezone: "+01:00"
+    references:
+      - target: "docs/adrs/0003-performance-inspector-dock-and-folders/README.md"
+        kind: documentation
+        relation: relates-to
+        title: ADR-0003
+      - target: "Docky/Services/PerformanceMeasurementStore.swift"
+        kind: file
+        relation: relates-to
+        title: Measurement store
