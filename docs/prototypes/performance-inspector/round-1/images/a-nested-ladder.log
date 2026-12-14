@@ -1,0 +1,46 @@
+{
+  "cost_usd": 0.071742,
+  "expires_at": 1797298343,
+  "images": [
+    {
+      "bytes": 1226091,
+      "height": 1817,
+      "media_type": "image/jpeg",
+      "path": 
+"docs/prototypes/performance-inspector/round-1/images/a-nested-ladder.jpg",
+      "width": 2272
+    }
+  ],
+  "model": "google/gemini-nano-banana-3",
+  "session": null,
+  "urls": [
+    {
+      "media_type": "image/jpeg",
+      "url": 
+"https://openrouter.ai/api/v1/images/media/MvB5-rdyoOevB2ojEBjYvfRp6Ldz9KPQsjWgr
+IuOdv0"
+    }
+  ],
+  "usage": {
+    "completion_tokens": 4175,
+    "completion_tokens_details": {
+      "image_tokens": 1680,
+      "reasoning_tokens": 2495
+    },
+    "cost": 0.071742,
+    "cost_details": {
+      "upstream_inference_completions_cost": 0.0691125,
+      "upstream_inference_cost": 0.071742,
+      "upstream_inference_prompt_cost": 0.0026295
+    },
+    "is_byok": false,
+    "prompt_tokens": 1753,
+    "prompt_tokens_details": {
+      "audio_tokens": 0,
+      "cache_write_tokens": 0,
+      "cached_tokens": 0,
+      "video_tokens": 0
+    },
+    "total_tokens": 5928
+  }
+}

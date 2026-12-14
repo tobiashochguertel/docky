@@ -2806,3 +2806,53 @@ todos:
         kind: file
         relation: relates-to
         title: Measurement store
+  - id: perf-ui-inspector-round-2
+    title: Refine the chosen Performance Inspector direction in prototype round 2
+    description: "Round 1 of docs/prototypes/performance-inspector has four directions (nested ladder, lane board, three-pane analyst, area cards) for showing area, nesting, budgets and series. Round 2 refines the direction the user picks into two or three variants that also keep the existing Settings report readable. Acceptance: round 2 recorded in prototype.yaml with prompts and images; the choice written as a decision in docs/design/performance-inspector-decisions.md; the gallery builds and serves."
+    status: todo
+    priority: medium
+    tags:
+      - performance
+      - tooling
+      - ui
+      - design
+    created:
+      date: "2026-12-14"
+      time: "02:36:00"
+      timezone: "+01:00"
+    references:
+      - target: "docs/prototypes/performance-inspector/prototype.yaml"
+        kind: file
+        relation: relates-to
+        title: Prototype rounds
+      - target: "docs/design/performance-inspector-decisions.md"
+        kind: file
+        relation: relates-to
+        title: Inspector decisions
+      - target: "docs/adrs/0003-performance-inspector-dock-and-folders/README.md"
+        kind: documentation
+        relation: relates-to
+        title: ADR-0003
+  - id: perf-ui-inspector-wireframe
+    title: Port the chosen Inspector direction into the committed wireframe and render it
+    description: "Turn the accepted prototype direction into the normative artifact the implementation follows: an HTML/CSS wireframe built from docs/design/kit parts, with a rendered PNG and the SwiftUI mapping checklist updated for nesting, lanes, the budget line, the percentile row and the area filter. Acceptance: wireframe page and render committed under docs/design, linked from ADR-0003; the mapping checklist covers every new element; no app code before the wireframe is approved."
+    status: todo
+    priority: medium
+    tags:
+      - performance
+      - tooling
+      - ui
+      - design
+    created:
+      date: "2026-12-14"
+      time: "02:36:00"
+      timezone: "+01:00"
+    references:
+      - target: "docs/design/performance-inspector-decisions.md"
+        kind: file
+        relation: relates-to
+        title: Inspector decisions
+      - target: "docs/adrs/0003-performance-inspector-dock-and-folders/README.md"
+        kind: documentation
+        relation: relates-to
+        title: ADR-0003

@@ -1,0 +1,253 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Performance Inspector — dock, tile and folder reports — Prototypes</title><style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px 24px 64px; background: #111; color: #eee;
+         font: 15px/1.55 system-ui, -apple-system, "Google Sans", sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: #999; margin: 0 0 28px; max-width: 760px; }
+  .round-header { margin: 44px 0 6px; padding-top: 20px;
+                  border-top: 3px solid #2c2c2c; }
+  .round-header h2 { margin: 0 0 2px; font-size: 18px; }
+  .round-header h2 .round-no { color: #a8c7fa; font-weight: 600; }
+  .round-meta { color: #999; font-size: 13px; margin: 0 0 14px; max-width: 760px; }
+  .round-meta .model { color: #7a9bbf; }
+  .intent { border-left: 3px solid #35507a; margin: 0 0 14px; padding: 8px 14px;
+            color: #b9c7dd; background: #1a2331; border-radius: 0 8px 8px 0;
+            max-width: 760px; font-size: 13.5px; }
+  .intent .who { color: #a8c7fa; font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+          gap: 28px; align-items: stretch; }
+  figure { margin: 0; background: #1c1c1c; border: 1px solid #2c2c2c; border-radius: 14px;
+           display: flex; flex-direction: column; position: relative; }
+  figure img { display: block; width: 100%; height: auto; border-radius: 13px 13px 0 0; }
+  figcaption { padding: 16px 18px 18px; flex: 1; display: flex; flex-direction: column; }
+  figcaption h3 { margin: 0 0 6px; font-size: 16px; display: flex; flex-wrap: wrap;
+                  gap: 4px 8px; align-items: baseline; }
+  .tag { display: inline-block; white-space: nowrap; font-size: 11px; font-weight: 600;
+         color: #a8c7fa; border: 1px solid #35507a;
+         border-radius: 999px; padding: 2px 8px; }
+  figcaption p { margin: 6px 0 10px; color: #bbb; font-size: 13px; }
+  figcaption ul { margin: 0; padding-left: 18px; color: #999; font-size: 12.5px; }
+  figcaption ul li { margin: 3px 0; }
+  details { margin-top: auto; padding-top: 10px; }
+  details summary { cursor: pointer; color: #7a9bbf; font-size: 12px; }
+  details pre { white-space: pre-wrap; color: #888; font-size: 11px; background: #161616;
+                border: 1px solid #242424; padding: 12px; border-radius: 8px; }
+  /* Open prompt panes float below the card like a dropdown: out of flow, so the
+     card and its row never grow, and card footers stay aligned. The pane expands
+     to the full prompt height — no inner scroll; the toggle handler below pads
+     the page bottom so the deepest pane is reachable by page scroll. */
+  details[open] > pre { position: absolute; left: -1px; right: -1px; top: 100%;
+                        margin-top: 6px; z-index: 5;
+                        box-shadow: 0 12px 32px rgba(0,0,0,.55); }
+  .baseline { border-color: #4a3a1a; }
+  .baseline .tag { color: #e8c468; border-color: #6b5726; }
+  a { color: #a8c7fa; text-decoration: none; }
+  .features { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px; }
+  .features a.card { display: block; background: #1c1c1c; border: 1px solid #2c2c2c;
+                     border-radius: 14px; overflow: hidden; color: inherit; }
+  .features a.card:hover { border-color: #35507a; }
+  .features a.card img { display: block; width: 100%; aspect-ratio: 4/3; object-fit: cover; }
+  .features .card-body { padding: 14px 16px 16px; }
+  .features .card-body h2 { margin: 0 0 4px; font-size: 16px; }
+  .features .card-body p { margin: 0; color: #999; font-size: 12.5px; }
+  .features .card-body .rounds { color: #7a9bbf; font-size: 11px; margin-top: 6px; }
+</style></head><body>
+<h1>Performance Inspector — dock, tile and folder reports</h1>
+<p class="sub">The Report tool only frames Settings actions: three reports (Open Settings, App launch, App Icons pane), flat rows, one 50 ms SLOW rule. ADR-0003 adds area, structured context, nesting, per-area budgets and aggregated series for dock/tile/folder/display work. This feature explores how to make those new numbers visible without losing the existing Settings view.</p>
+<section class="round-header"><h2><span class="round-no">Baseline</span> · current state</h2></section>
+<div class="grid">
+<figure class="baseline">
+  <img src="round-1/images/current.png" alt="Current (0.14.0-fork.1)" loading="lazy">
+  <figcaption>
+    <h3>Current (0.14.0-fork.1)<span class="tag">baseline</span></h3>
+    <p>The shipped Inspector: area-less report list, stacked foreground rows, a separate background lane, the steps table and the glossary. Only Settings actions create reports.</p>
+    <ul><li>Flat rows, so dock work has no containment (gesture → frame → layout → icon resolve).</li><li>One SLOW constant (50 ms) for every action, including per-frame work where it means nothing.</li><li>No area filter; dock timings exist only as raw measurements in the export appendix.</li></ul>
+    
+  </figcaption>
+</figure>
+</div>
+<section class="round-header"><h2><span class="round-no">Round 1</span> · Where the new dock numbers live</h2></section>
+<p class="intent"><span class="who">user:</span> Extend the Report UI so the data ADR-0003 defines (area, context, nested steps, budgets, per-display series) becomes visible, and explore the visual directions with prototypes before writing app code. Keep the existing Settings framing intact.</p>
+<p class="round-meta">Four divergent mental models. A (nested ladder) and D (area cards) keep the current sidebar + stacked shape and add nesting and grouping; B (lane board) replaces the rows with swimlanes on a shared time ruler; C (three-pane analyst) moves statistics into a dedicated column. A and B read best at 760 pt; D is the smallest change to the shipped UI.</p>
+<p class="round-meta">model <span class="model">google/gemini-nano-banana-3</span> · 2026-12-14</p>
+<div class="grid">
+<figure class="">
+  <img src="round-1/images/a-nested-ladder.jpg" alt="A · Nested ladder" loading="lazy">
+  <figcaption>
+    <h3>A · Nested ladder<span class="tag">closest to today</span></h3>
+    <p>The current stacked list with indented children, hairline connectors, a dashed budget marker and a series strip under the timeline.</p>
+    <ul><li>Smallest implementation delta; reuses the existing row renderer and hover card.</li><li>Nesting is readable at 760 pt without a second axis.</li><li>Overlapping siblings stay on separate rows, so concurrency is not obvious.</li></ul>
+    <details><summary>prompt · round-1/prompts/a-nested-ladder.txt</summary><pre>High-fidelity product UI mockup of a macOS developer tool, one window named "Performance Inspector",
+window size 760x640 points, dark graphite theme (#1b1c1f background, #26282c panels), Inter-like system
+font, 11-13 pt type, monospaced numbers, subtle 1 px hairline borders, 4 px corner radii, green / amber /
+red status dots, one violet accent (#7C6CF2). The window floats straight-on, centered on a light-gray
+studio background with a soft drop shadow, no perspective, no device frame. All text crisp, spelled
+exactly as listed, no extra words, no lorem ipsum. Numbers in milliseconds.
+
+
+Concept: "nested ladder". This is the smallest possible evolution of the current
+Inspector: same sidebar, same stacked rows, but children are indented under their parent with hairline
+connector lines, and every row gets a thin budget marker on the right end of its track.
+
+Left sidebar, width 190 pt: tiny uppercase label "REPORTS", then a segmented filter with five pills:
+"All" (selected), "Settings", "Dock", "Folders", "Display". Below it five report rows, each a status dot
+plus a time plus a title:
+"Dock reveal" (green dot, 121 ms), "Magnification gesture" (62 frames), "Folder open · AI Tools" (148 ms),
+"Open Settings" (210 ms), "Display reconfigure" (38 ms).
+
+Main detail, header: title "Dock reveal", small secondary line "dock panel · Studio Display 5K", a green
+chip "Complete", and a right-aligned chip "Budget 140 ms".
+
+Timeline rows, label on the left (132 pt), bar track on the right, duration at the far right:
+1. "Pointer detected" — 0 ms, no bar.
+2. "Presence confirmed" — bar near the start, 2.1 ms.
+3. "Frame + alpha applied" — long violet bar, 118 ms.
+4. indented child "NSAnimationContext" — long bar under the previous bar, 116 ms.
+5. indented child "display link frame" — short bar at the end of the previous, 2.1 ms.
+6. "Hit-testable" — bar starting after the animation, 121 ms, marked amber "SLOW".
+A faint vertical dashed line crosses the tracks at the budget position, labelled "budget" at the top.
+
+Bottom: a thin horizontal series strip labelled "frames 62 · p50 8.1 · p95 11.4 · max 19.8 ms" with a
+small sparkline of 62 vertical ticks, and a footer line "SLOW ≥ 50 ms · frame budget 16.7 ms".</pre></details>
+  </figcaption>
+</figure>
+<figure class="">
+  <img src="round-1/images/b-lane-board.jpg" alt="B · Lane board" loading="lazy">
+  <figcaption>
+    <h3>B · Lane board<span class="tag">best for concurrency</span></h3>
+    <p>One swimlane per kind of work (pointer, animation, icons, layout) on a shared time ruler, a budget line across the lanes, and a frame histogram with p50/p95.</p>
+    <ul><li>Shows overlap and concurrency, which the stacked view cannot.</li><li>Needs a lane taxonomy in the model (ADR-0003 lane field) and a new renderer.</li><li>Long labels compete with the ruler at 760 pt.</li></ul>
+    <details><summary>prompt · round-1/prompts/b-lane-board.txt</summary><pre>High-fidelity product UI mockup of a macOS developer tool, one window named "Performance Inspector",
+window size 760x640 points, dark graphite theme (#1b1c1f background, #26282c panels), Inter-like system
+font, 11-13 pt type, monospaced numbers, subtle 1 px hairline borders, 4 px corner radii, green / amber /
+red status dots, one violet accent (#7C6CF2). The window floats straight-on, centered on a light-gray
+studio background with a soft drop shadow, no perspective, no device frame. All text crisp, spelled
+exactly as listed, no extra words, no lorem ipsum. Numbers in milliseconds.
+
+
+Concept: "lane board". The detail becomes a set of horizontal swimlanes, one per kind
+of work, sharing a single time ruler, so overlapping and concurrent spans are readable.
+
+Left sidebar, 190 pt: label "REPORTS", filter pills "All" (selected), "Settings", "Dock", "Folders",
+"Display". Five report rows with status dot, time, title: "Dock reveal" (121 ms), "Magnification gesture"
+(62 frames), "Folder open · AI Tools" (148 ms), "Open Settings" (210 ms), "Display reconfigure" (38 ms).
+
+Main detail header: "Dock reveal", subtitle "dock panel · Studio Display 5K", green chip "Complete",
+right chip "Budget 140 ms".
+
+Under the header a time ruler with tick labels "0", "40", "80", "120 ms".
+Four lanes, each with a left label and a horizontal band containing bars:
+"Pointer" — two small bars at the very start, labels "detected" and "confirmed".
+"Animation" — one long violet bar from 3 ms to 119 ms labelled "frame + alpha".
+"Icons" — three short grey bars in the middle, labelled "resolve".
+"Layout" — one bar near the end labelled "hit-testable".
+A vertical dashed line at the right of the animation bar, labelled "budget 140 ms", crossing all lanes.
+A legend row: "foreground", "background", "series".
+
+Bottom band: "Magnification · 120 Hz" with a histogram strip of 62 frame ticks and the text
+"p50 8.1 · p95 11.4 · max 19.8 ms", plus a magenta marker at "budget 8.3 ms".</pre></details>
+  </figcaption>
+</figure>
+<figure class="">
+  <img src="round-1/images/c-three-pane-analyst.jpg" alt="C · Three-pane analyst" loading="lazy">
+  <figcaption>
+    <h3>C · Three-pane analyst<span class="tag">statistics-first</span></h3>
+    <p>A phase tree in the middle and a statistics column with p50/p95 bars, a frame-budget gauge and a per-display legend.</p>
+    <ul><li>Best home for series percentiles and per-display comparison.</li><li>The narrowest timeline of the four; the 760 pt panel loses breadth.</li><li>More chrome than a debug tool usually needs.</li></ul>
+    <details><summary>prompt · round-1/prompts/c-three-pane-analyst.txt</summary><pre>High-fidelity product UI mockup of a macOS developer tool, one window named "Performance Inspector",
+window size 760x640 points, dark graphite theme (#1b1c1f background, #26282c panels), Inter-like system
+font, 11-13 pt type, monospaced numbers, subtle 1 px hairline borders, 4 px corner radii, green / amber /
+red status dots, one violet accent (#7C6CF2). The window floats straight-on, centered on a light-gray
+studio background with a soft drop shadow, no perspective, no device frame. All text crisp, spelled
+exactly as listed, no extra words, no lorem ipsum. Numbers in milliseconds.
+
+
+Concept: "three-pane analyst". Left report list, centre a collapsible phase
+tree, right a statistics column with percentiles and per-display legend.
+
+Left sidebar, 175 pt: label "REPORTS", filter pills "All" (selected), "Settings", "Dock", "Folders",
+"Display"; rows "Dock reveal" 121 ms, "Magnification gesture" 62 frames, "Folder open · AI Tools" 148 ms,
+"Open Settings" 210 ms, "Display reconfigure" 38 ms.
+
+Centre column, header "Dock reveal" with a disclosure triangle and subtitle "dock panel · Studio Display
+5K". A phase tree with indentation and disclosure triangles:
+"Frame + alpha applied 118 ms"
+  "NSAnimationContext 116 ms"
+    "display link frame 2.1 ms"
+  "window frame write 1.4 ms"
+"Presence confirmed 2.1 ms"
+"Hit-testable 121 ms"
+Rows show a small violet bar proportional to duration.
+
+Right column, width 210 pt, header "STATISTICS": a frame-budget gauge labelled "p95 11.4 ms" with a red
+zone starting at "8.3 ms", three stacked bars labelled "p50 8.1", "p95 11.4", "max 19.8", and a legend
+with two coloured dots: "Studio Display 5K", "LG 4K". Below it a small block "Background · icons 4 loads
+· 22 ms".
+
+Footer: "SLOW ≥ 50 ms · frame budget 8.3 ms @ 120 Hz".</pre></details>
+  </figcaption>
+</figure>
+<figure class="">
+  <img src="round-1/images/d-area-cards.jpg" alt="D · Area cards" loading="lazy">
+  <figcaption>
+    <h3>D · Area cards<span class="tag">fastest to ship</span></h3>
+    <p>The report list grouped into DOCK / FOLDERS / SETTINGS / DISPLAY cards, each with a mini timeline and a budget tick, with the detail pane unchanged.</p>
+    <ul><li>Makes cross-area comparison immediate; the sidebar becomes the overview.</li><li>Cards eat vertical space as report count grows; needs a collapse or scroll strategy.</li><li>The detail pane stays exactly as shipped, so the design risk is confined to the sidebar.</li></ul>
+    <details><summary>prompt · round-1/prompts/d-area-cards.txt</summary><pre>High-fidelity product UI mockup of a macOS developer tool, one window named "Performance Inspector",
+window size 760x640 points, dark graphite theme (#1b1c1f background, #26282c panels), Inter-like system
+font, 11-13 pt type, monospaced numbers, subtle 1 px hairline borders, 4 px corner radii, green / amber /
+red status dots, one violet accent (#7C6CF2). The window floats straight-on, centered on a light-gray
+studio background with a soft drop shadow, no perspective, no device frame. All text crisp, spelled
+exactly as listed, no extra words, no lorem ipsum. Numbers in milliseconds.
+
+
+Concept: "area cards". The report list is grouped into area cards so dock, folder,
+settings and display work can be compared at a glance; one card is selected and its detail fills the
+main pane.
+
+Left sidebar, 210 pt: label "REPORTS", filter pills "All" (selected), "Settings", "Dock", "Folders",
+"Display". Below it four grouped cards with a small uppercase group header:
+"DOCK" — card "Dock reveal" with a mini timeline, a green dot, "121 ms" and "budget 140 ms";
+"Magnification gesture" with a mini histogram, "62 frames", "p95 11.4 ms".
+"FOLDERS" — card "Folder open · AI Tools" with a mini timeline, "148 ms", "budget 100 ms".
+"SETTINGS" — card "Open Settings" with a mini timeline, "210 ms".
+"DISPLAY" — card "Display reconfigure" with a mini timeline, "38 ms".
+The "Dock reveal" card has a violet selection outline.
+
+Main detail: header "Dock reveal", subtitle "dock panel · Studio Display 5K", green chip "Complete",
+right chip "Budget 140 ms". Four compact rows with bars and durations: "Pointer detected 0 ms",
+"Presence confirmed 2.1 ms", "Frame + alpha applied 118 ms", "Hit-testable 121 ms". A thin ruler with
+"0", "60", "120 ms" above the rows and a dashed budget marker at the right.
+
+Footer line: "Recorded 09:18:06 · dock area · display 1 of 2".</pre></details>
+  </figcaption>
+</figure>
+</div>
+<p class="sub" style="margin-top:40px">Generated by <code>openrouter-image gallery</code> · 2026-12-14 01:33 UTC · <a href="../index.html">all prototypes</a></p>
+<script>
+function _padForPanes() {
+  const pad = parseFloat(document.body.style.paddingBottom) || 0;
+  // In-flow bottom of the document: body's border box includes our padding but
+  // never the out-of-flow panes, unlike scrollHeight which may include them.
+  const base = document.body.getBoundingClientRect().bottom + window.scrollY - pad;
+  let need = 64; // keep at least the stylesheet's bottom padding
+  document.querySelectorAll('details[open] > pre').forEach(p => {
+    const bottom = p.getBoundingClientRect().bottom + window.scrollY;
+    need = Math.max(need, bottom + 32 - base);
+  });
+  document.body.style.paddingBottom = need + 'px';
+}
+document.addEventListener('toggle', e => {
+  if (e.target.tagName === 'DETAILS') requestAnimationFrame(_padForPanes);
+}, true);
+// Layout can still shift while a pane is open (lazy card images, late fonts)
+// and move the pane's bottom — recompute the padding on those changes too.
+document.addEventListener('load', e => {
+  if (e.target.tagName === 'IMG') _padForPanes();
+}, true);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(_padForPanes);
+</script>
+</body></html>

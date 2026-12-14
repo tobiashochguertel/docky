@@ -8,7 +8,7 @@
 | Decision owner | Tobias Hochgürtel |
 | Scope | `PerformanceReportStore`, `PerformanceMeasurementStore`, Performance Inspector, dock panels, tiles, app folders, performance export |
 | Supersedes | none |
-| Related | [ADR-0002](../0002-all-displays-dock/README.md), [Performance Inspector decisions](../../design/performance-inspector-decisions.md), [export](../../performance-reports.md), [settings metrics](../../settings-performance.md) |
+| Related | [ADR-0002](../0002-all-displays-dock/README.md), [Performance Inspector decisions](../../design/performance-inspector-decisions.md), [UI prototypes](../../prototypes/performance-inspector/index.html), [export](../../performance-reports.md), [settings metrics](../../settings-performance.md) |
 
 ## 1. Summary
 
@@ -193,12 +193,31 @@ Existing persisted keys keep their meaning; the exporter treats the new keys as 
 | Retention | one ring of 120 reports with per-area filters; dock/folder reports are dropped first when the ring is full |
 | Persistence | coalesced write per area, at most every 800 ms; a recording area writes on `finish` too |
 
+## 3.4 How the panel direction is chosen
+
+The interface change is prototyped before it is implemented; no app code is written from an
+unapproved direction. Round 1 of `docs/prototypes/performance-inspector/` explores four mental
+models against a live-shaped `Dock reveal` report (121 ms, budget 140 ms) and a magnification
+series (62 frames, p95 11.4 ms, budget 8.3 ms):
+
+| Concept | Shape | Strength | Cost |
+| --- | --- | --- | --- |
+| A · Nested ladder | Current stacked rows + indented children + budget marker | Smallest delta; reuses the row renderer and hover card | Concurrency stays implicit |
+| B · Lane board | Swimlanes (pointer, animation, icons, layout) on one ruler | Makes overlap and concurrency readable | Needs the lane taxonomy and a new renderer |
+| C · Three-pane analyst | Phase tree + statistics column + display legend | Best home for percentiles and per-display comparison | Narrowest timeline; most chrome |
+| D · Area cards | Sidebar grouped into DOCK / FOLDERS / SETTINGS / DISPLAY cards with mini timelines | Cross-area comparison; detail pane unchanged | Cards consume vertical space as reports grow |
+
+`mise`-free reproduction: `openrouter-image gallery serve` in the repository root, then open
+`/performance-inspector/`. The chosen direction becomes a design decision in
+[performance-inspector-decisions.md](../../design/performance-inspector-decisions.md) and then an
+HTML/CSS wireframe in `docs/design/kit/` before implementation.
+
 ## 4. Phases
 
 | Phase | Deliverable | Acceptance |
 | --- | --- | --- |
 | P0 | Model: area, context, nesting, series, budget; persistence backward compatible; sink without per-measurement task; coalesced persistence | Existing Settings reports render unchanged; JSON round-trips; a 120 Hz synthetic stream keeps 10 s of series with <0.5 ms per report overhead; unit tests for new fields |
-| P1 | Inspector: area filter, indentation, lane colours, budget line, series percentile row | Offscreen tests render a dock report with children, a lane-coloured step and a series row; Settings snapshot unchanged |
+| P1 | Inspector: area filter, indentation, lane colours, budget line, series percentile row; layout direction chosen from the prototype round | Offscreen tests render a dock report with children, a lane-coloured step and a series row; Settings snapshot unchanged; the chosen direction is recorded in the prototype gallery and the design decisions doc |
 | P2 | Dock reveal/hide + layout + launch reports; `pointer-probe` asserts them | `mise run docky:pointer-probe` fails if a reveal report is missing or over budget; export shows the three reports |
 | P3 | Folder open + reorder reports; `folder-probe` asserts them | `mise run docky:folder-probe` fails if the open/paint/reorder steps are missing; background icon loads attach to the open report |
 | P4 | Magnification series + per-display lanes; display reconfiguration report | A `.allDisplays` run produces one lane per display, frame p95 against the display's budget, and a reconfigure report per topology change |

@@ -1,0 +1,81 @@
+feature: performance-inspector
+title: Performance Inspector — dock, tile and folder reports
+description: >-
+  The Report tool only frames Settings actions: three reports (Open Settings, App launch, App Icons pane),
+  flat rows, one 50 ms SLOW rule. ADR-0003 adds area, structured context, nesting, per-area budgets and
+  aggregated series for dock/tile/folder/display work. This feature explores how to make those new numbers
+  visible without losing the existing Settings view.
+baseline:
+  image: round-1/images/current.png
+  name: Current (0.14.0-fork.1)
+  note: >-
+    The shipped Inspector: area-less report list, stacked foreground rows, a separate background lane, the
+    steps table and the glossary. Only Settings actions create reports.
+  points:
+    - Flat rows, so dock work has no containment (gesture → frame → layout → icon resolve).
+    - One SLOW constant (50 ms) for every action, including per-frame work where it means nothing.
+    - No area filter; dock timings exist only as raw measurements in the export appendix.
+rounds:
+  - round: 1
+    title: Where the new dock numbers live
+    date: 2026-12-14
+    intent: >-
+      Extend the Report UI so the data ADR-0003 defines (area, context, nested steps, budgets, per-display
+      series) becomes visible, and explore the visual directions with prototypes before writing app code.
+      Keep the existing Settings framing intact.
+    intent_by: user
+    summary: >-
+      Four divergent mental models. A (nested ladder) and D (area cards) keep the current
+      sidebar + stacked shape and add nesting and grouping; B (lane board) replaces the rows with swimlanes
+      on a shared time ruler; C (three-pane analyst) moves statistics into a dedicated column. A and B read
+      best at 760 pt; D is the smallest change to the shipped UI.
+    model: google/gemini-nano-banana-3
+    options:
+      - id: a-nested-ladder
+        name: A · Nested ladder
+        badge: closest to today
+        image: round-1/images/a-nested-ladder.jpg
+        prompt: round-1/prompts/a-nested-ladder.txt
+        description: >-
+          The current stacked list with indented children, hairline connectors, a dashed budget marker and a
+          series strip under the timeline.
+        points:
+          - Smallest implementation delta; reuses the existing row renderer and hover card.
+          - Nesting is readable at 760 pt without a second axis.
+          - Overlapping siblings stay on separate rows, so concurrency is not obvious.
+      - id: b-lane-board
+        name: B · Lane board
+        badge: best for concurrency
+        image: round-1/images/b-lane-board.jpg
+        prompt: round-1/prompts/b-lane-board.txt
+        description: >-
+          One swimlane per kind of work (pointer, animation, icons, layout) on a shared time ruler, a budget
+          line across the lanes, and a frame histogram with p50/p95.
+        points:
+          - Shows overlap and concurrency, which the stacked view cannot.
+          - Needs a lane taxonomy in the model (ADR-0003 lane field) and a new renderer.
+          - Long labels compete with the ruler at 760 pt.
+      - id: c-three-pane-analyst
+        name: C · Three-pane analyst
+        badge: statistics-first
+        image: round-1/images/c-three-pane-analyst.jpg
+        prompt: round-1/prompts/c-three-pane-analyst.txt
+        description: >-
+          A phase tree in the middle and a statistics column with p50/p95 bars, a frame-budget gauge and a
+          per-display legend.
+        points:
+          - Best home for series percentiles and per-display comparison.
+          - The narrowest timeline of the four; the 760 pt panel loses breadth.
+          - More chrome than a debug tool usually needs.
+      - id: d-area-cards
+        name: D · Area cards
+        badge: fastest to ship
+        image: round-1/images/d-area-cards.jpg
+        prompt: round-1/prompts/d-area-cards.txt
+        description: >-
+          The report list grouped into DOCK / FOLDERS / SETTINGS / DISPLAY cards, each with a mini timeline and
+          a budget tick, with the detail pane unchanged.
+        points:
+          - Makes cross-area comparison immediate; the sidebar becomes the overview.
+          - Cards eat vertical space as report count grows; needs a collapse or scroll strategy.
+          - The detail pane stays exactly as shipped, so the design risk is confined to the sidebar.

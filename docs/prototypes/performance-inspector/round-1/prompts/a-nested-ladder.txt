@@ -1,0 +1,32 @@
+High-fidelity product UI mockup of a macOS developer tool, one window named "Performance Inspector",
+window size 760x640 points, dark graphite theme (#1b1c1f background, #26282c panels), Inter-like system
+font, 11-13 pt type, monospaced numbers, subtle 1 px hairline borders, 4 px corner radii, green / amber /
+red status dots, one violet accent (#7C6CF2). The window floats straight-on, centered on a light-gray
+studio background with a soft drop shadow, no perspective, no device frame. All text crisp, spelled
+exactly as listed, no extra words, no lorem ipsum. Numbers in milliseconds.
+
+
+Concept: "nested ladder". This is the smallest possible evolution of the current
+Inspector: same sidebar, same stacked rows, but children are indented under their parent with hairline
+connector lines, and every row gets a thin budget marker on the right end of its track.
+
+Left sidebar, width 190 pt: tiny uppercase label "REPORTS", then a segmented filter with five pills:
+"All" (selected), "Settings", "Dock", "Folders", "Display". Below it five report rows, each a status dot
+plus a time plus a title:
+"Dock reveal" (green dot, 121 ms), "Magnification gesture" (62 frames), "Folder open · AI Tools" (148 ms),
+"Open Settings" (210 ms), "Display reconfigure" (38 ms).
+
+Main detail, header: title "Dock reveal", small secondary line "dock panel · Studio Display 5K", a green
+chip "Complete", and a right-aligned chip "Budget 140 ms".
+
+Timeline rows, label on the left (132 pt), bar track on the right, duration at the far right:
+1. "Pointer detected" — 0 ms, no bar.
+2. "Presence confirmed" — bar near the start, 2.1 ms.
+3. "Frame + alpha applied" — long violet bar, 118 ms.
+4. indented child "NSAnimationContext" — long bar under the previous bar, 116 ms.
+5. indented child "display link frame" — short bar at the end of the previous, 2.1 ms.
+6. "Hit-testable" — bar starting after the animation, 121 ms, marked amber "SLOW".
+A faint vertical dashed line crosses the tracks at the budget position, labelled "budget" at the top.
+
+Bottom: a thin horizontal series strip labelled "frames 62 · p50 8.1 · p95 11.4 · max 19.8 ms" with a
+small sparkline of 62 vertical ticks, and a footer line "SLOW ≥ 50 ms · frame budget 16.7 ms".

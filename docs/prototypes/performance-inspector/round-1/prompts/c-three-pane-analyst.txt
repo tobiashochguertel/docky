@@ -1,0 +1,31 @@
+High-fidelity product UI mockup of a macOS developer tool, one window named "Performance Inspector",
+window size 760x640 points, dark graphite theme (#1b1c1f background, #26282c panels), Inter-like system
+font, 11-13 pt type, monospaced numbers, subtle 1 px hairline borders, 4 px corner radii, green / amber /
+red status dots, one violet accent (#7C6CF2). The window floats straight-on, centered on a light-gray
+studio background with a soft drop shadow, no perspective, no device frame. All text crisp, spelled
+exactly as listed, no extra words, no lorem ipsum. Numbers in milliseconds.
+
+
+Concept: "three-pane analyst". Left report list, centre a collapsible phase
+tree, right a statistics column with percentiles and per-display legend.
+
+Left sidebar, 175 pt: label "REPORTS", filter pills "All" (selected), "Settings", "Dock", "Folders",
+"Display"; rows "Dock reveal" 121 ms, "Magnification gesture" 62 frames, "Folder open · AI Tools" 148 ms,
+"Open Settings" 210 ms, "Display reconfigure" 38 ms.
+
+Centre column, header "Dock reveal" with a disclosure triangle and subtitle "dock panel · Studio Display
+5K". A phase tree with indentation and disclosure triangles:
+"Frame + alpha applied 118 ms"
+  "NSAnimationContext 116 ms"
+    "display link frame 2.1 ms"
+  "window frame write 1.4 ms"
+"Presence confirmed 2.1 ms"
+"Hit-testable 121 ms"
+Rows show a small violet bar proportional to duration.
+
+Right column, width 210 pt, header "STATISTICS": a frame-budget gauge labelled "p95 11.4 ms" with a red
+zone starting at "8.3 ms", three stacked bars labelled "p50 8.1", "p95 11.4", "max 19.8", and a legend
+with two coloured dots: "Studio Display 5K", "LG 4K". Below it a small block "Background · icons 4 loads
+· 22 ms".
+
+Footer: "SLOW ≥ 50 ms · frame budget 8.3 ms @ 120 Hz".

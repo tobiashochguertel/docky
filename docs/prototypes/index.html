@@ -1,0 +1,62 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UI Prototypes</title><style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px 24px 64px; background: #111; color: #eee;
+         font: 15px/1.55 system-ui, -apple-system, "Google Sans", sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: #999; margin: 0 0 28px; max-width: 760px; }
+  .round-header { margin: 44px 0 6px; padding-top: 20px;
+                  border-top: 3px solid #2c2c2c; }
+  .round-header h2 { margin: 0 0 2px; font-size: 18px; }
+  .round-header h2 .round-no { color: #a8c7fa; font-weight: 600; }
+  .round-meta { color: #999; font-size: 13px; margin: 0 0 14px; max-width: 760px; }
+  .round-meta .model { color: #7a9bbf; }
+  .intent { border-left: 3px solid #35507a; margin: 0 0 14px; padding: 8px 14px;
+            color: #b9c7dd; background: #1a2331; border-radius: 0 8px 8px 0;
+            max-width: 760px; font-size: 13.5px; }
+  .intent .who { color: #a8c7fa; font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+          gap: 28px; align-items: stretch; }
+  figure { margin: 0; background: #1c1c1c; border: 1px solid #2c2c2c; border-radius: 14px;
+           display: flex; flex-direction: column; position: relative; }
+  figure img { display: block; width: 100%; height: auto; border-radius: 13px 13px 0 0; }
+  figcaption { padding: 16px 18px 18px; flex: 1; display: flex; flex-direction: column; }
+  figcaption h3 { margin: 0 0 6px; font-size: 16px; display: flex; flex-wrap: wrap;
+                  gap: 4px 8px; align-items: baseline; }
+  .tag { display: inline-block; white-space: nowrap; font-size: 11px; font-weight: 600;
+         color: #a8c7fa; border: 1px solid #35507a;
+         border-radius: 999px; padding: 2px 8px; }
+  figcaption p { margin: 6px 0 10px; color: #bbb; font-size: 13px; }
+  figcaption ul { margin: 0; padding-left: 18px; color: #999; font-size: 12.5px; }
+  figcaption ul li { margin: 3px 0; }
+  details { margin-top: auto; padding-top: 10px; }
+  details summary { cursor: pointer; color: #7a9bbf; font-size: 12px; }
+  details pre { white-space: pre-wrap; color: #888; font-size: 11px; background: #161616;
+                border: 1px solid #242424; padding: 12px; border-radius: 8px; }
+  /* Open prompt panes float below the card like a dropdown: out of flow, so the
+     card and its row never grow, and card footers stay aligned. The pane expands
+     to the full prompt height — no inner scroll; the toggle handler below pads
+     the page bottom so the deepest pane is reachable by page scroll. */
+  details[open] > pre { position: absolute; left: -1px; right: -1px; top: 100%;
+                        margin-top: 6px; z-index: 5;
+                        box-shadow: 0 12px 32px rgba(0,0,0,.55); }
+  .baseline { border-color: #4a3a1a; }
+  .baseline .tag { color: #e8c468; border-color: #6b5726; }
+  a { color: #a8c7fa; text-decoration: none; }
+  .features { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px; }
+  .features a.card { display: block; background: #1c1c1c; border: 1px solid #2c2c2c;
+                     border-radius: 14px; overflow: hidden; color: inherit; }
+  .features a.card:hover { border-color: #35507a; }
+  .features a.card img { display: block; width: 100%; aspect-ratio: 4/3; object-fit: cover; }
+  .features .card-body { padding: 14px 16px 16px; }
+  .features .card-body h2 { margin: 0 0 4px; font-size: 16px; }
+  .features .card-body p { margin: 0; color: #999; font-size: 12.5px; }
+  .features .card-body .rounds { color: #7a9bbf; font-size: 11px; margin-top: 6px; }
+</style></head><body>
+<h1>UI Prototypes</h1>
+<p class="sub">1 feature under <code>/Users/tobiashochgurtel/work/dev/github/tobiashochguertel/docky/docs/prototypes</code></p>
+<div class="features">
+<a class="card" href="performance-inspector/index.html"><img src="performance-inspector/round-1/images/current.png" alt="" loading="lazy"><div class="card-body"><h2>Performance Inspector — dock, tile and folder reports</h2><p>The Report tool only frames Settings actions: three reports (Open Settings, App launch, App Icons pane), flat rows, one 50 ms SLOW rule. ADR-0003 adds area, structured context, nesting, per-area budgets and aggregated series for dock/tile/folder/display work. This feature explores how to make those new numbers visible without losing the existing Settings view.</p><p class="rounds">1 round</p></div></a>
+</div></body></html>

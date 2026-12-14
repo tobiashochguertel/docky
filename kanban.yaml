@@ -17,6 +17,8 @@ board:
         - perf-magnification-series
         - perf-display-reconfigure-report
         - perf-export-dock-visualizations
+        - perf-ui-inspector-round-2
+        - perf-ui-inspector-wireframe
     - name: next
       todos: []
       wip_limit: 4

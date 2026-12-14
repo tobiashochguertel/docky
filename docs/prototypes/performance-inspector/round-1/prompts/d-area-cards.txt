@@ -1,0 +1,27 @@
+High-fidelity product UI mockup of a macOS developer tool, one window named "Performance Inspector",
+window size 760x640 points, dark graphite theme (#1b1c1f background, #26282c panels), Inter-like system
+font, 11-13 pt type, monospaced numbers, subtle 1 px hairline borders, 4 px corner radii, green / amber /
+red status dots, one violet accent (#7C6CF2). The window floats straight-on, centered on a light-gray
+studio background with a soft drop shadow, no perspective, no device frame. All text crisp, spelled
+exactly as listed, no extra words, no lorem ipsum. Numbers in milliseconds.
+
+
+Concept: "area cards". The report list is grouped into area cards so dock, folder,
+settings and display work can be compared at a glance; one card is selected and its detail fills the
+main pane.
+
+Left sidebar, 210 pt: label "REPORTS", filter pills "All" (selected), "Settings", "Dock", "Folders",
+"Display". Below it four grouped cards with a small uppercase group header:
+"DOCK" — card "Dock reveal" with a mini timeline, a green dot, "121 ms" and "budget 140 ms";
+"Magnification gesture" with a mini histogram, "62 frames", "p95 11.4 ms".
+"FOLDERS" — card "Folder open · AI Tools" with a mini timeline, "148 ms", "budget 100 ms".
+"SETTINGS" — card "Open Settings" with a mini timeline, "210 ms".
+"DISPLAY" — card "Display reconfigure" with a mini timeline, "38 ms".
+The "Dock reveal" card has a violet selection outline.
+
+Main detail: header "Dock reveal", subtitle "dock panel · Studio Display 5K", green chip "Complete",
+right chip "Budget 140 ms". Four compact rows with bars and durations: "Pointer detected 0 ms",
+"Presence confirmed 2.1 ms", "Frame + alpha applied 118 ms", "Hit-testable 121 ms". A thin ruler with
+"0", "60", "120 ms" above the rows and a dashed budget marker at the right.
+
+Footer line: "Recorded 09:18:06 · dock area · display 1 of 2".

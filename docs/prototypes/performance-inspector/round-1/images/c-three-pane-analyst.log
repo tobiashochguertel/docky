@@ -1,0 +1,46 @@
+{
+  "cost_usd": 0.06882,
+  "expires_at": 1797298341,
+  "images": [
+    {
+      "bytes": 1201432,
+      "height": 1817,
+      "media_type": "image/jpeg",
+      "path": 
+"docs/prototypes/performance-inspector/round-1/images/c-three-pane-analyst.jpg",
+      "width": 2272
+    }
+  ],
+  "model": "google/gemini-nano-banana-3",
+  "session": null,
+  "urls": [
+    {
+      "media_type": "image/jpeg",
+      "url": 
+"https://openrouter.ai/api/v1/images/media/bKcmEOrDa0hUhroeAj-f2sDvTNmeJL4d_RM30
+f-r9OY"
+    }
+  ],
+  "usage": {
+    "completion_tokens": 3804,
+    "completion_tokens_details": {
+      "image_tokens": 1680,
+      "reasoning_tokens": 2124
+    },
+    "cost": 0.06882,
+    "cost_details": {
+      "upstream_inference_completions_cost": 0.06633,
+      "upstream_inference_cost": 0.06882,
+      "upstream_inference_prompt_cost": 0.00249
+    },
+    "is_byok": false,
+    "prompt_tokens": 1660,
+    "prompt_tokens_details": {
+      "audio_tokens": 0,
+      "cache_write_tokens": 0,
+      "cached_tokens": 0,
+      "video_tokens": 0
+    },
+    "total_tokens": 5464
+  }
+}

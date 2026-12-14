@@ -1,0 +1,46 @@
+{
+  "cost_usd": 0.073206,
+  "expires_at": 1797298344,
+  "images": [
+    {
+      "bytes": 1249936,
+      "height": 1817,
+      "media_type": "image/jpeg",
+      "path": 
+"docs/prototypes/performance-inspector/round-1/images/b-lane-board.jpg",
+      "width": 2272
+    }
+  ],
+  "model": "google/gemini-nano-banana-3",
+  "session": null,
+  "urls": [
+    {
+      "media_type": "image/jpeg",
+      "url": 
+"https://openrouter.ai/api/v1/images/media/u1HT40H2IY3jGpr0qlRA0sc2KpmNREagr7bzU
+j5dTPw"
+    }
+  ],
+  "usage": {
+    "completion_tokens": 4384,
+    "completion_tokens_details": {
+      "image_tokens": 1680,
+      "reasoning_tokens": 2704
+    },
+    "cost": 0.073206,
+    "cost_details": {
+      "upstream_inference_completions_cost": 0.07068,
+      "upstream_inference_cost": 0.073206,
+      "upstream_inference_prompt_cost": 0.002526
+    },
+    "is_byok": false,
+    "prompt_tokens": 1684,
+    "prompt_tokens_details": {
+      "audio_tokens": 0,
+      "cache_write_tokens": 0,
+      "cached_tokens": 0,
+      "video_tokens": 0
+    },
+    "total_tokens": 6068
+  }
+}
