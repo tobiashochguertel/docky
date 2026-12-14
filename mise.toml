@@ -102,6 +102,10 @@ run = "defaults write gt.quintero.Docky docky.requireDualDisplayTests -bool YES;
 description = "Run the real display reconfiguration tests (menu-bar move, mirror/unmirror; restores the arrangement)"
 run = "defaults write gt.quintero.Docky docky.runDisplayE2E -bool YES; trap 'defaults write gt.quintero.Docky docky.runDisplayE2E -bool NO' EXIT; uv run --script scripts/docky.py test --only-testing DockyTests/DisplayConfigurationIntegrationTests"
 
+[tasks."docky:folder-probe"]
+description = "E2E the app-folder popover: drag reorder at 56/128 pt, live resize, autohide, spring-load"
+run = "uv run --script scripts/docky.py folder-probe"
+
 [tasks."docky:pointer-probe"]
 description = "Automate reveal/hide and hover/magnification on every dock panel (posts real mouse moves)"
 run = "uv run --script scripts/docky.py pointer-probe"

@@ -3,8 +3,8 @@ board:
     - name: backlog
       todos:
         - ui-tests-run-in-isolated-vm
-        - verify-folder-popover-interactions
         - grant-agent-host-screen-capture
+        - physical-pointer-folder-drag-out
     - name: next
       todos: []
       wip_limit: 4
@@ -80,5 +80,6 @@ board:
         - verify-stacked-display-hidden-dock
         - verify-icon-invalidation-live-repaint
         - verify-perf-prs-pointer-leftovers
+        - verify-folder-popover-interactions
       started: true
       finished: true

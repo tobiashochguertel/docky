@@ -550,6 +550,13 @@ struct AppFolderPopoverView: View {
                 isReorderMode = false
             }
         }
+        #if DEBUG
+        .onReceive(NotificationCenter.default.publisher(for: .dockyDebugSetAppFolderReorder)) { note in
+            if let enabled = note.object as? Bool {
+                isReorderMode = enabled
+            }
+        }
+        #endif
     }
 
     /// Apps in the order they should be rendered right now. With no

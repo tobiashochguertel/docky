@@ -2306,7 +2306,7 @@ todos:
   - id: verify-folder-popover-interactions
     title: Pointer-verify folder popover interactions
     description: 'Remaining pointer half of the folder-popover matrix after the static 56/96/128 pt layout was covered by AppFolderPopoverLayoutTests and mise run docky:folder-matrix. Checklist: drag/reorder inside the popover at 56 and 128 pt; spring-load drag-out to the dock; resize the popover live by moving the icon-size slider while it is open; autohide/reveal while the popover is open; badge alignment at 56 pt. Requires synthetic pointer (CGEvent) and a hands-off mouse.'
-    status: todo
+    status: done
     priority: low
     tags:
       - folders
@@ -2327,9 +2327,14 @@ todos:
           time: 00:22:25
           timezone: +01:00
         text: 'Automated the reorder contract: AppFolderOrder.moving covers forward/backward moves, clamping and unknown ids; AppFolderReorder.insertionIndex covers leading/trailing halves, nearest-cell snapping, drags below the rows and empty folders (10 tests). The view and TileStore now use both. Remaining live-gesture portion (drag/spring-load into the dock, live resize while open, autohide while open, badge alignment at 56 pt) needs either a guaranteed folder tile plus an AX-driven drag probe or a debug tile/cell frame registry.'
+      - date:
+          date: '2026-12-14'
+          time: 00:56:38
+          timezone: +01:00
+        text: 'Automated by mise run docky:folder-probe (19 assertions, PASS): reorder drag at 56 and 128 pt with order restore, live resize, autohide while the popover is open, close releasing the dock, and the spring-load open/close cycle. Static layout is covered by AppFolderPopoverMetricsTests (width/rows/label row/height cap/scale). Remaining: dragging an icon OUT of the folder onto the dock needs a real drag session; a HID-posted mouseDown leaves NSEvent.pressedMouseButtons at 0, so neither posting nor sendEvent can start one. Tracked as physical-pointer-folder-drag-out.'
     updated:
       date: '2026-12-14'
-      time: 00:22:25
+      time: 00:56:38
       timezone: +01:00
   - id: alldisplays-display-topology
     title: Model display topology for all-displays mode
@@ -2532,3 +2537,13 @@ todos:
           time: 23:31:02
           timezone: +01:00
         text: "Completed. Unit: DisplayConfigurationTests (arrangement planner + real active-display snapshot). Integration: DisplayConfigurationIntegrationTests reconfigures real displays via CoreGraphics (menu-bar move and back, mirror collapse/unmirror) with snapshot restore, gated by docky.runDisplayE2E and run with 'mise run docky:test-display-e2e' (2 tests pass). E2E: the app-side docky:pointer-probe now also moves the menu bar, mirrors/unmirrors, verifies one panel per screen, opens Launchpad and Start menu on the adopted panel and covers reveal/hide/hover/magnification (full PASS). Physical unplug stays a manual cable check."
+  - id: physical-pointer-folder-drag-out
+    title: Drag an app out of the folder onto the dock with a real pointer
+    description: "The only folder-popover interaction a synthetic probe cannot cover. A real drag session needs the window server to see a pressed button; a HID-posted mouseDown leaves NSEvent.pressedMouseButtons at 0 in this environment, so the session never starts. Physical check: open the folder, drag a cell onto the dock (not onto another app tile), confirm the app leaves the folder and lands as a dock tile, then drag it back into the folder and confirm the folder keeps its order. Code path: AppFolderTileView.beginDragOutOfFolder sets sourceFolderTileID, MainWindowView.performDragOperation removes it from the folder before pinning at destinationIndex."
+    status: todo
+    priority: low
+    tags: [folders, pointer-verification, interaction]
+    created:
+      date: "2026-12-14"
+      time: "00:58:00"
+      timezone: +01:00

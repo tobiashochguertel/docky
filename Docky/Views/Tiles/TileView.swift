@@ -631,6 +631,16 @@ struct TileView: View {
             .contentShape(Rectangle())
             .onHover(perform: updateHoverState)
             .onTapGesture(perform: handleTap)
+            #if DEBUG
+            .onReceive(NotificationCenter.default.publisher(for: .dockyDebugOpenAppFolderPopover)) { note in
+                guard let id = note.object as? String, id == tile.id else { return }
+                isAppFolderPopoverPresented = true
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .dockyDebugCloseAppFolderPopover)) { _ in
+                isAppFolderPopoverPresented = false
+                isAppFolderListMenuPresented = false
+            }
+            #endif
             .onGeometryChange(for: CGRect.self) { proxy in
                 proxy.frame(in: .global)
             } action: { newFrame in

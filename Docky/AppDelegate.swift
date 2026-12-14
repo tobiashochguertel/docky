@@ -107,6 +107,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         if ProcessInfo.processInfo.environment["DOCKY_POINTER_PROBE"] == "1" {
             PointerProbe.shared.start()
         }
+        if ProcessInfo.processInfo.environment["DOCKY_AX_DUMP"] == "1" {
+            AXTreeDump.start()
+        }
+        if ProcessInfo.processInfo.environment["DOCKY_FOLDER_PROBE"] == "1" {
+            FolderProbe.shared.start()
+        }
 
         let requestedPane = ProcessInfo.processInfo.environment["DOCKY_UI_TEST_SETTINGS_PANE"]
         DockyLog.write(.debug, "settings", "test hook env=\(requestedPane ?? "-")")

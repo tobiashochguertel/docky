@@ -191,6 +191,20 @@ New MAS work should start from `main`; use `feat/mas-sandbox` only as a referenc
   Accessibility-trusted; no shell grant needed). Report: `~/Library/Logs/Docky/pointer-probe.md`. Keep displays
   awake (the runner runs `caffeinate`). Extra panels own a separate `DockWindowContext` and
   `DockMagnificationService`, so the probe reads `panel.dockContext`.
+- `mise run docky:folder-probe` launches the local app with `DOCKY_FOLDER_PROBE=1` and drives the app-folder
+  popover end to end: it opens the first folder through a Debug notification, switches on reorder mode the same
+  way the header control does, drags a cell to the last position at 56 and at 128 pt through synthesized
+  `NSWindow.sendEvent` drag events, restores the original order each time, resizes the popover live, checks that
+  the open popover holds the dock visible under autohide and releases it on close, and finally drives the
+  spring-load timer to open and close the folder as a drag would. Two technique constraints: posting HID clicks
+  does not reach an inactive app's popover (the first click only activates), and a HID-posted `mouseDown` leaves
+  `NSEvent.pressedMouseButtons` at 0, so a real drag *session* (drag-out of the folder) cannot be synthesized —
+  that drop still needs a physical pointer. The probe mutates and restores the real dock, so it runs alone.
+  Report: `~/Library/Logs/Docky/folder-probe.md`.
+- `DOCKY_AX_DUMP=1` launches the Debug app, waits 4 s, writes Docky's own AX tree to
+  `~/Library/Logs/Docky/ax-tree.txt` and quits (`Docky/Debug/AXTreeDump.swift`). NSPopover windows do not
+  appear in the app's `AXWindows`, so a popover's contents cannot be reached that way; the folder probe
+  therefore derives cell centers from the popover metrics.
 - Two-screen tests live in `DockyTests/DualDisplayTests.swift`. With fewer than two screens they
   print the reason and return instead of failing, so a remote session on a single virtual display
   (Ferry) keeps the suite green. `mise run docky:test-dual-display` runs them;
