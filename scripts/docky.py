@@ -50,6 +50,7 @@ DEFAULT_IDENTITY = os.environ.get(
     "DOCKY_SIGN_IDENTITY",
     "Developer ID Application: Tobias Hochguertel (4ANN77GFL4)",
 )
+NOTARY_PROFILE = os.environ.get("DOCKY_NOTARY_PROFILE", "docky-notary")
 
 
 def run(cmd: list[str], **kwargs) -> subprocess.CompletedProcess[str]:
@@ -917,6 +918,22 @@ def permissions(
         )
 
 
+def notarize_app(app_path: Path, profile: str = NOTARY_PROFILE) -> None:
+    """Submit the signed bundle to Apple's notary service and staple it."""
+    logger.info("Notarizing {}", app_path)
+    with tempfile.TemporaryDirectory() as tmp:
+        zip_path = Path(tmp) / f"{app_path.stem}.zip"
+        run(["ditto", "-c", "-k", "--keepParent", str(app_path), str(zip_path)])
+        run([
+            "xcrun", "notarytool", "submit", str(zip_path),
+            "--keychain-profile", profile, "--wait",
+        ])
+    run(["xcrun", "stapler", "staple", str(app_path)])
+    run(["xcrun", "stapler", "validate", str(app_path)])
+    run(["spctl", "--assess", "--type", "execute", "-vv", str(app_path)])
+    logger.info("Notarized and stapled {}", app_path)
+
+
 @app.command()
 def release(
     config: str = typer.Option("Release", help="Build configuration to release."),
@@ -929,10 +946,17 @@ def release(
         False,
         help="Install a build whose code requirement differs from the installed app.",
     ),
+    notarize: bool = typer.Option(
+        True,
+        "--notarize/--no-notarize",
+        help="Notarize and staple the signed build before deploying.",
+    ),
 ) -> None:
-    """Build, verify, deploy and re-verify in one guarded step."""
+    """Build, verify, notarize, deploy and re-verify in one guarded step."""
     build(config=config, identity=identity, clean=False)
     verify(config=config, installed=False, allow_dirty=allow_dirty)
+    if notarize:
+        notarize_app(built_app(config))
     deploy(
         config=config,
         identity=identity,
