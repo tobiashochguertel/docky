@@ -20,8 +20,16 @@ board:
         - perf-ui-inspector-round-2
         - perf-ui-inspector-wireframe
     - name: next
-      todos: []
-      wip_limit: 4
+      todos:
+        - fix-app-notification-badges
+        - show-app-names-in-folders-opt-in
+        - force-kill-in-app-context-menu
+        - detect-hanging-apps-force-kill
+        - show-closed-app-background-processes-opt-in
+        - show-handoff-activity-in-dock
+        - fix-quit-detection-and-background-state
+        - fix-minimized-window-restore
+      wip_limit: 8
     - name: in-progress
       todos: []
       wip_limit: 4

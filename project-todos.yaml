@@ -2856,3 +2856,507 @@ todos:
         kind: documentation
         relation: relates-to
         title: ADR-0003
+  - id: fix-app-notification-badges
+    title: "Show notification badges for WhatsApp, Signal and other apps"
+    description: |
+      Problem: WhatsApp, Signal and other apps often show no notification badge on
+      their Docky tile when a new message or email arrives. DockBadgeService polls
+      LaunchServices `StatusLabel` for every regular app and falls back to the
+      Dock AX tree; the read path misses these apps (bundle id variants, badge
+      delivery that never reaches `StatusLabel`, or a lost badge after Docky
+      restarts the system Dock). Investigate the live sources and fix badge
+      discovery without regressing Mail, Messages or Calendar.
+
+      Acceptance criteria:
+      - WhatsApp (net.whatsapp.WhatsApp) and Signal (org.whisperSignal.signal)
+        tiles show the exact badge text/count within 2 s (one poll) of the app
+        setting a badge, including after Docky restarts the system Dock.
+      - Clearing the badge removes it from the tile within 2 s, and quitting the
+        app removes its badge immediately.
+      - Mail, Messages and Calendar keep their current badges; folder combined
+        and per-app badge modes reflect the corrected badge map.
+      - Badge reads stay off the main thread, never overlap, and fall back to the
+        accessibility source when LaunchServices symbols are unavailable.
+      - Badge changes log one trace line naming bundle id, text and source; a
+        missing badge is diagnosable from the debug log.
+
+      Tests:
+      - Unit: extend DockBadgeServiceTests with bundle-id alias/variant
+        resolution, source reconciliation (LaunchServices + Dock AX fallback),
+        clearing transitions, malformed payloads and poll-offset ordering.
+      - Integration: add opt-in DockyTests/BadgeIntegrationTests: DockyTestHelper
+        sets `NSApp.dockTile.badgeLabel = "3"` then clears it, and the test
+        asserts `DockBadgeService.readBadgeMap()` publishes and removes the badge
+        while the system Dock is hidden.
+      - E2E: extend the pointer/folder probe (or DockyUITests) to assert the
+        rendered helper tile's badge text/tooltip before and after clearing;
+        add a physical checklist for real WhatsApp and Signal notifications.
+    status: todo
+    priority: high
+    tags: [bug, badges, dock, notifications, tests]
+    created:
+      date: "2026-12-27"
+      time: "00:27:13"
+      timezone: "+01:00"
+    references:
+      - target: Docky/Services/DockBadgeService.swift
+        kind: file
+        relation: relates-to
+        title: Badge polling service
+      - target: Docky/Private/LaunchServicesPrivate.swift
+        kind: file
+        relation: relates-to
+        title: LaunchServices StatusLabel bridge
+      - target: Docky/Views/Tiles/AppFolderTileView.swift
+        kind: file
+        relation: relates-to
+        title: Folder badge rendering
+      - target: DockyTests/DockBadgeServiceTests.swift
+        kind: file
+        relation: relates-to
+        title: Existing badge unit tests
+  - id: show-app-names-in-folders-opt-in
+    title: "Show included app names in dock folders as an opt-in"
+    description: |
+      Problem: App folders in the Docky dock do not show the name of each included
+      app. An opened folder can show labels through `showsAppFolderLabels`
+      (default false, buried under Appearance > Tile Labels), but the dock folder
+      tile's own 2x2/stacked preview never paints names and the option is not
+      discoverable as a folder feature. Make app-name labels an explicit opt-in
+      that applies to both the opened folder and the folder tile preview, while
+      the default look stays unchanged.
+
+      Acceptance criteria:
+      - Default stays off; existing installs keep the current unlabeled look.
+      - With the opt-in on, every included app shows its display name in the
+        opened folder grid and in the dock folder tile preview without overlap or
+        clipping; long names truncate with an ellipsis and expose the full name in
+        the tooltip/accessibility label.
+      - The toggle is discoverable under Behavior > App Folders and/or linked
+        from Appearance > Tile Labels, persists across relaunch, and appears in
+        Settings reset-to-default behavior.
+      - Label placement (above/below) and font size preferences apply; opened
+        folder metrics/popover size recalculate when toggled; reorder drag and
+        drag-out still work with labels visible.
+      - The preview caps labels to the apps the preview actually shows and keeps
+        the tile's visual bounds unchanged.
+
+      Tests:
+      - Unit: extend AppFolderPopoverMetricsTests for label row height/popover
+        size with labels on/off; DockyPreferences default/persistence/reset tests;
+        add a truncation helper unit test.
+      - Integration: extend FolderPopoverMatrixTests and add an offscreen
+        NSHostingView render test for AppFolderTileView asserting label texts and
+        frames with labels on, and no label text with labels off.
+      - E2E: extend Docky/Debug/FolderProbe.swift and `docky:folder-probe` to
+        toggle the setting, open a folder, assert cell label text and popover
+        size, and capture a PNG; extend DockyUITests to toggle the Settings
+        control and verify it persists after relaunch.
+    status: todo
+    priority: medium
+    tags: [feature, folders, labels, settings, tests]
+    created:
+      date: "2026-12-27"
+      time: "00:27:13"
+      timezone: "+01:00"
+    references:
+      - target: Docky/Views/Tiles/AppFolderTileView.swift
+        kind: file
+        relation: relates-to
+        title: Folder preview and opened folder view
+      - target: Docky/Services/DockyPreferences.swift
+        kind: file
+        relation: relates-to
+        title: showsAppFolderLabels preference
+      - target: Docky/Views/SettingsWindow/AppearanceSettingsView.swift
+        kind: file
+        relation: relates-to
+        title: Tile label settings
+      - target: Docky/Views/SettingsWindow/BehaviorSettingsView.swift
+        kind: file
+        relation: relates-to
+        title: App folders settings section
+      - target: DockyTests/AppFolderPopoverMetricsTests.swift
+        kind: file
+        relation: relates-to
+        title: Folder metrics tests
+  - id: force-kill-in-app-context-menu
+    title: "Offer Force Kill in the app tile context menu when Command is held"
+    description: |
+      Problem: The Docky dock app context menu swaps Quit for Force Quit only when
+      Option is held (`modifierFlags.contains(.option)` in TileView.swift).
+      Holding Command shows a plain Quit item and no Force Kill option at all.
+      Match the original Dock's Force Quit affordance and make Command work too.
+
+      Acceptance criteria:
+      - Right-clicking a running app tile shows Quit normally.
+      - Holding Command or Option (alone or together, and regardless of Caps
+        Lock/Shift state) while opening the context menu replaces Quit with a
+        destructive "Force Kill" item.
+      - Activating Force Kill calls force terminate through WorkspaceService and
+        kills an app that ignores a polite quit request; plain Quit still sends a
+        polite terminate and leaves a quit-ignoring app running.
+      - Both the AX-derived context-menu path and the fallback menu follow the
+        same modifier policy; non-running apps and Finder/system restrictions
+        stay unchanged; the sandboxed build disables or routes the action through
+        the helper instead of silently doing nothing.
+      - Menu strings are localized and the destructive item role/styling is
+        applied.
+
+      Tests:
+      - Unit: extract and test a pure modifier-to-action policy (no modifier,
+        Option, Command, Command+Option, Shift+CapsLock) and keep the
+        WorkspaceQuitAction force mapping tests.
+      - Integration: add a DockyTestHelper mode that ignores a polite terminate;
+        extend IntegrationTests to assert WorkspaceService.quit(force: false)
+        leaves it running and quit(force: true) terminates it within 2 s.
+      - E2E: extend the pointer probe (or DockyUITests) to right-click the helper
+        tile with Command held, assert the Force Kill menu item appears, click
+        it, and assert the helper leaves the running list and its tile disappears.
+    status: todo
+    priority: high
+    tags: [bug, context-menu, quit, dock, tests]
+    created:
+      date: "2026-12-27"
+      time: "00:27:13"
+      timezone: "+01:00"
+    references:
+      - target: Docky/Views/Tiles/TileView.swift
+        kind: file
+        relation: relates-to
+        title: fallbackAppContextActions modifier handling
+      - target: Docky/Services/WorkspaceService.swift
+        kind: file
+        relation: relates-to
+        title: quit(bundleIdentifier:force:)
+      - target: Docky/Services/WorkspaceSnapshot.swift
+        kind: file
+        relation: relates-to
+        title: WorkspaceQuitAction
+      - target: DockyTests/IntegrationTests.swift
+        kind: file
+        relation: relates-to
+        title: Helper lifecycle integration test
+  - id: detect-hanging-apps-force-kill
+    title: "Detect unresponsive apps and offer Force Kill directly in the context menu"
+    description: |
+      Problem: Docky never checks whether a running app responds. A hanging app
+      gets no not-responding state on its tile and the context menu stays the
+      same as for a healthy app. The original Dock detects hanging apps and shows
+      "Force Quit" directly for them. Add bounded responsiveness detection and
+      surface Force Kill for hung apps.
+
+      Acceptance criteria:
+      - A responsiveness monitor probes every running regular app off the main
+        thread with a bounded timeout (AX probe with messaging timeout) and marks
+        it not responding after a debounce (for example two consecutive failures
+        totalling at most 5 s); a responsive but busy app (long main-thread work
+        that still answers within the timeout) is not flagged.
+      - A hung app's tile shows a visible not-responding indicator and its
+        accessibility label says it is not responding.
+      - The context menu for a hung app shows an enabled destructive "Force Kill"
+        item at the top without needing a modifier; Force Kill terminates a
+        hung/SIGSTOPped app and clears the tile state.
+      - State clears automatically when the app responds again or quits; the
+        monitor stops on quit, never blocks the main thread, and degrades
+        gracefully (no false positives, logged reason) without Accessibility
+        permission.
+
+      Tests:
+      - Unit: ResponsivenessPolicyTests with fake clock/probe covering debounce,
+        recovery, timeout, multiple apps, permission denial and no false positives
+        on normal responses.
+      - Integration: DockyTestHelper gains a hang mode (main-thread spin or
+        SIGSTOP); assert the service flags it not responding within the timeout,
+        the context action provider promotes Force Kill, and SIGCONT/exit clears
+        the state.
+      - E2E: extend the pointer probe to assert the hung helper tile renders the
+        not-responding state and exposes Force Kill in its context menu, and that
+        activating it kills the helper and clears the tile; capture a PNG.
+    status: todo
+    priority: high
+    tags: [feature, hang-detection, context-menu, quit, tests]
+    created:
+      date: "2026-12-27"
+      time: "00:27:13"
+      timezone: "+01:00"
+    references:
+      - target: Docky/Views/Tiles/TileView.swift
+        kind: file
+        relation: relates-to
+        title: App tile context menu builder
+      - target: Docky/Services/WorkspaceService.swift
+        kind: file
+        relation: relates-to
+        title: Running app state and quit actions
+      - target: Docky/Services/WindowRegistry.swift
+        kind: file
+        relation: relates-to
+        title: AX window probing helpers
+      - target: DockyTestHelper/DockyTestHelperApp.swift
+        kind: file
+        relation: relates-to
+        title: Integration helper app
+  - id: show-closed-app-background-processes-opt-in
+    title: "Show closed-app background processes in the dock as an opt-in"
+    description: |
+      Problem: WorkspaceSnapshot keeps only `activationPolicy == .regular` apps, so
+      an app that closes all its windows but keeps a background/accessory process
+      running disappears from the Docky dock completely. The newer macOS Dock
+      shows those closed-app background processes as tiles while the process
+      lives. Add the same capability as an opt-in feature.
+
+      Acceptance criteria:
+      - New preference (for example `showsBackgroundProcessApps`, default false)
+        under Behavior > Visibility persists across relaunch, is covered by
+        reset-to-defaults, and off reproduces today's behavior exactly.
+      - When on, an app whose last window closed or that runs as a background-only
+        user-facing agent (has bundle id, display name and icon) remains as a
+        tile with a distinct background/closed-window marker until its process
+        exits; clicking it reopens a window or activates the app, and Quit /
+        Force Kill from its context menu work.
+      - Apps running with `activationPolicy == .accessory`/`.prohibited`, Docky's
+        own helpers, and system daemons without a user-facing app bundle are
+        excluded by an explicit eligibility rule.
+      - Running state records an explicit kind (regular vs background) so quit
+        detection and folder grouping/badges treat background processes
+        correctly; one tile per bundle id, deterministic ordering.
+
+      Tests:
+      - Unit: extend WorkspaceSnapshotTests with the opt-in eligibility matrix
+        (accessory/prohibited/regular, missing bundle/name/icon, Docky helper,
+        dedupe, ordering, background kind); DockyPreferences default/persistence/
+        reset tests.
+      - Integration: extend IntegrationTests with a DockyTestHelper mode that
+        closes its window but stays alive as a background process; assert the
+        workspace contains the background entry when the opt-in is on, omits it
+        when off, and removes it promptly on quit.
+      - E2E: extend the pointer probe (or DockyUITests) to toggle the Settings
+        switch, launch the helper background mode, close the window, assert the
+        tile stays with its background indicator, click to reopen/activate, and
+        quit to remove it; capture screenshots for both opt-in states.
+    status: todo
+    priority: medium
+    tags: [feature, background-processes, dock, settings, tests]
+    created:
+      date: "2026-12-27"
+      time: "00:27:13"
+      timezone: "+01:00"
+    references:
+      - target: Docky/Services/WorkspaceSnapshot.swift
+        kind: file
+        relation: relates-to
+        title: Running app filter and mapping
+      - target: Docky/Services/WorkspaceService.swift
+        kind: file
+        relation: relates-to
+        title: Workspace running app state
+      - target: Docky/Services/DockyPreferences.swift
+        kind: file
+        relation: relates-to
+        title: Preference keys and defaults
+      - target: Docky/Views/SettingsWindow/BehaviorSettingsView.swift
+        kind: file
+        relation: relates-to
+        title: Visibility settings section
+      - target: DockyTests/WorkspaceSnapshotTests.swift
+        kind: file
+        relation: relates-to
+        title: Workspace snapshot unit tests
+  - id: show-handoff-activity-in-dock
+    title: "Show iPhone/iPad Handoff activity as a dock tile"
+    description: |
+      Problem: A Handoff browser activity offered by a nearby iPhone or iPad is
+      not represented in the Docky dock, while the original Dock shows an app
+      icon tile for the Handoff exchange. Add a Handoff tile that appears for the
+      duration of the activity and opens the continuation.
+
+      Acceptance criteria:
+      - While a nearby iPhone/iPad advertises a Handoff activity, the Docky dock
+        shows a dedicated tile with the providing app's icon and a device
+        kind/name indicator; the tile has an accessibility label naming app and
+        device (for example "Continue from Tobias's iPhone").
+      - Clicking the tile opens or continues the activity in the corresponding
+        app when that app is installed; otherwise it shows a safe fallback (no
+        crash, clear error/log). The tile disappears when the activity clears,
+        expires after an idle timeout (for example 30 s), or the device leaves.
+      - Multiple simultaneous activities produce one tile per device/activity with
+        stable ordering; duplicate advertisements of the same activity update the
+        existing tile.
+      - The feature works only when Handoff/Wi-Fi/Bluetooth are available; a
+        missing provider or permission is non-fatal and logged; no extra permission
+        prompt is raised at launch.
+
+      Tests:
+      - Unit: add HandoffActivityPolicyTests with fake clock/provider covering
+        arrive/update/clear, dedupe, idle expiry, ordering, device-kind icon and
+        accessibility label mapping, and unavailable provider producing no tiles.
+      - Integration: add DockyTests/HandoffIntegrationTests with a synthetic
+        activity-provider seam: publishing an activity creates the dock tile,
+        clear/expiry removes it, and click resolution maps the activity to the
+        expected app bundle/URL.
+      - E2E: add a debug fixture (for example DOCKY_HANDOFF_FIXTURE=1 or a debug
+        notification) so the pointer/folder probe renders the Handoff tile in the
+        dock, asserts its label/icon and click outcome, and captures a PNG; keep a
+        physical iPhone/iPad manual checklist for the real Continuity path.
+    status: todo
+    priority: medium
+    tags: [feature, handoff, continuity, dock, tests]
+    created:
+      date: "2026-12-27"
+      time: "00:27:13"
+      timezone: "+01:00"
+    references:
+      - target: Docky/Services/TileStore.swift
+        kind: file
+        relation: relates-to
+        title: Dock tile model and storage
+      - target: Docky/Views/Tiles/TileView.swift
+        kind: file
+        relation: relates-to
+        title: App tile view and click handling
+      - target: Docky/Views/MainWindow/MainWindowView.swift
+        kind: file
+        relation: relates-to
+        title: Dock tile composition
+      - target: Docky/Debug/PointerProbe.swift
+        kind: file
+        relation: relates-to
+        title: Live dock e2e probe
+  - id: fix-quit-detection-and-background-state
+    title: "Detect app quit quickly and separate quit from background leftovers"
+    description: |
+      Problem: After quitting an app, the Docky dock often takes very long to
+      notice it left. Some apps keep running as background processes after their
+      last window closes, and Docky does not distinguish "quit" from "still
+      running without windows": the bundle-keyed running map treats the leftover
+      process as still running, so the running dot/tile lingers. QuitLatencyTracker
+      only logs the latency; there is no budget or state model.
+
+      Acceptance criteria:
+      - Running state is tracked per process/bundle with explicit states (regular
+        windowed app, background leftover, exited), driven by NSWorkspace
+        launch/terminate plus WindowRegistry window lifecycle.
+      - A real quit clears the tile's running indicator (or removes a running-only
+        tile) within 500 ms, target 250 ms, of process exit and does not wait for
+        the 2 s badge poll.
+      - Closing the last window while the process stays alive transitions to the
+        background state rather than looking quit; with the background opt-in off
+        it no longer shows as a regular running app, and with the opt-in on it
+        renders as the background tile.
+      - Multi-instance bundles (same bundle id, different pids) and a terminate
+        notification arriving before or after a snapshot refresh settle to the
+        correct state without resurrecting stale entries; relaunching the same
+        bundle works.
+      - QuitLatencyTracker records outcome (polite/forced/background) and logs
+        the measured latency at info; the test asserts the budget.
+
+      Tests:
+      - Unit: add a WorkspaceRunningStateTests reducer suite covering
+        regular->background->exited, terminate-before-refresh and
+        refresh-before-terminate, multiple pids, relaunch; extend
+        QuitLatencyTrackerTests for outcome/pid handling and budget flags.
+      - Integration: extend IntegrationTests.helperLifecycle to measure and
+        assert quit clears within the budget, and add a helper mode that closes
+        its window while staying alive to assert the background transition and
+        subsequent exit.
+      - E2E: extend the pointer probe (or DockyUITests) to quit the helper via
+        the context menu and assert the running dot clears within 500 ms, and with
+        the background opt-in on assert the tile remains marked background and
+        disappears when its process exits; record timing in the probe report.
+    status: todo
+    priority: high
+    tags: [bug, quit, workspace, background-processes, tests]
+    created:
+      date: "2026-12-27"
+      time: "00:27:13"
+      timezone: "+01:00"
+    references:
+      - target: Docky/Services/WorkspaceService.swift
+        kind: file
+        relation: relates-to
+        title: Running app refresh and workspace notifications
+      - target: Docky/Services/WorkspaceSnapshot.swift
+        kind: file
+        relation: relates-to
+        title: Running app mapping
+      - target: Docky/Services/QuitLatencyTracker.swift
+        kind: file
+        relation: relates-to
+        title: Quit latency measurement
+      - target: Docky/Services/WindowRegistry.swift
+        kind: file
+        relation: relates-to
+        title: Window lifecycle notifications
+      - target: DockyTests/QuitLatencyTrackerTests.swift
+        kind: file
+        relation: relates-to
+        title: Existing quit latency tests
+  - id: fix-minimized-window-restore
+    title: "Restore minimized app windows reliably from the dock tile and Cmd+Tab"
+    description: |
+      Problem: A minimized app often does not come back when clicking its tile in
+      the Docky dock or switching to it via Cmd+Tab. `activateOrOpen` restores
+      only when Accessibility is granted, all AX windows are minimized and the
+      most recent minimized entry is in `minimizedWindows`, using a possibly stale
+      `WindowRegistry.isMinimized`; `WindowRegistry.focus` sets AX minimized false
+      and immediately calls the SLPS path, racing the deminiaturize animation.
+      Docky's Cmd-Tab-style switcher (Option+Tab by default) has its own selection
+      path that must also restore minimized windows.
+
+      Acceptance criteria:
+      - Clicking a running app's dock tile when it has minimized windows
+        deminiaturizes, raises and focuses the most recently minimized (or
+        last-used visible) window, unhides the app and brings the window to the
+        current Space; repeating click/minimize cycles stays reliable.
+      - Mixed state (one visible, one minimized window) raises a visible window
+        instead of no-op; a stale registry entry triggers a fresh registry/AX
+        read and retry instead of silently doing nothing.
+      - Docky's Cmd-Tab-style switcher (with `includesMinimizedWindows` on)
+        selecting an app/window restores and focuses a minimized window; default
+        Option+Tab and a custom shortcut both work.
+      - Clarify and document the platform limit that system Cmd+Tab does not
+        deminiaturize windows for apps without Docky, and expose Docky's switcher
+        configuration as the supported path (with opt-in text pointing users to
+        it). Never intercept system Cmd+Tab without explicit user opt-in.
+
+      Tests:
+      - Unit: add a pure restoration-plan suite (all minimized, mixed, none,
+        stale registry, missing AX element, retry/focus ordering) and test the
+        deminiaturize-then-raise sequencing with a fake AX/SLPS driver.
+      - Integration: extend IntegrationTests with DockyTestHelper minimizing its
+        window via AX: call activateOrOpen and assert the window is no longer
+        minimized and is frontmost/focused; repeat three times; cover hidden app
+        and the window-switcher restore path.
+      - E2E: extend the pointer probe (or a DockyUITests case) to minimize the
+        helper window, click its dock tile, and assert via CGWindowList/AX that
+        the window is onscreen and focused within 1 s; invoke the switcher
+        shortcut and select the minimized entry; record screenshots.
+    status: todo
+    priority: high
+    tags: [bug, windows, minimized, activation, switcher, tests]
+    created:
+      date: "2026-12-27"
+      time: "00:27:13"
+      timezone: "+01:00"
+    references:
+      - target: Docky/Services/WorkspaceService.swift
+        kind: file
+        relation: relates-to
+        title: activateOrOpen and restoreMinimizedWindow
+      - target: Docky/Services/WindowRegistry.swift
+        kind: file
+        relation: relates-to
+        title: focus/deminiaturize path
+      - target: Docky/Services/WindowSwitcherService.swift
+        kind: file
+        relation: relates-to
+        title: Cmd-Tab-style window switcher
+      - target: Docky/Services/DockyPreferences.swift
+        kind: file
+        relation: relates-to
+        title: includesMinimizedWindows and switcher shortcut
+      - target: DockyTests/WorkspaceSnapshotTests.swift
+        kind: file
+        relation: relates-to
+        title: Workspace unit tests
