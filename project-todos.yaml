@@ -2891,7 +2891,7 @@ todos:
       - E2E: extend the pointer/folder probe (or DockyUITests) to assert the
         rendered helper tile's badge text/tooltip before and after clearing;
         add a physical checklist for real WhatsApp and Signal notifications.
-    status: todo
+    status: in-progress
     priority: high
     tags: [bug, badges, dock, notifications, tests]
     created:
@@ -2915,6 +2915,16 @@ todos:
         kind: file
         relation: relates-to
         title: Existing badge unit tests
+    comments:
+      - date:
+          date: '2026-12-27'
+          time: 02:44:56
+          timezone: +01:00
+        text: "Implemented in 2c42106: DockBadgeService merges LaunchServices and Dock AX maps, matches bundle ids case-insensitively, refreshes on activation/launch, and normalizes values. Tests: DockBadgeServiceTests merge/normalize cases; IntegrationTests.badgeHelperIntegration (helper sets NSApp.dockTile.badgeLabel='3'). Remaining: verify with real WhatsApp/Signal notifications; live-probe assertion not added."
+    updated:
+      date: '2026-12-27'
+      time: 02:45:11
+      timezone: +01:00
   - id: show-app-names-in-folders-opt-in
     title: "Show included app names in dock folders as an opt-in"
     description: |
@@ -2952,7 +2962,7 @@ todos:
         toggle the setting, open a folder, assert cell label text and popover
         size, and capture a PNG; extend DockyUITests to toggle the Settings
         control and verify it persists after relaunch.
-    status: todo
+    status: in-progress
     priority: medium
     tags: [feature, folders, labels, settings, tests]
     created:
@@ -2980,6 +2990,16 @@ todos:
         kind: file
         relation: relates-to
         title: Folder metrics tests
+    comments:
+      - date:
+          date: '2026-12-27'
+          time: 02:44:58
+          timezone: +01:00
+        text: 'Implemented in 2c42106: AppFolderTileView paints truncated app names in the dock folder preview grid when showsAppFolderLabels is on (default off); Behavior > App Folders gained a toggle; accessibility labels keep full names. Tests: AppFolderPreviewLabelTests (formatter + offscreen render diff), DockBehaviorPreferencesTests opt-in/reset. Remaining: live folder-probe label assertion.'
+    updated:
+      date: '2026-12-27'
+      time: 02:45:14
+      timezone: +01:00
   - id: force-kill-in-app-context-menu
     title: "Offer Force Kill in the app tile context menu when Command is held"
     description: |
@@ -3013,7 +3033,7 @@ todos:
       - E2E: extend the pointer probe (or DockyUITests) to right-click the helper
         tile with Command held, assert the Force Kill menu item appears, click
         it, and assert the helper leaves the running list and its tile disappears.
-    status: todo
+    status: in-progress
     priority: high
     tags: [bug, context-menu, quit, dock, tests]
     created:
@@ -3037,6 +3057,16 @@ todos:
         kind: file
         relation: relates-to
         title: Helper lifecycle integration test
+    comments:
+      - date:
+          date: '2026-12-27'
+          time: 02:44:59
+          timezone: +01:00
+        text: 'Implemented in 2c42106: AppContextActionPolicy maps Command/Option/both to destructive Force Kill; fallback and catalog menus use it; MenuCatalog app.quit alternate is Force Kill; WorkspaceService.quit targets the tracked pid; DockyTestHelper ignoreQuit mode. Tests: AppContextActionPolicyTests; IntegrationTests.forceKillHonorsPolicy. Remaining: interactive pointer-probe menu assertion.'
+    updated:
+      date: '2026-12-27'
+      time: 02:45:15
+      timezone: +01:00
   - id: detect-hanging-apps-force-kill
     title: "Detect unresponsive apps and offer Force Kill directly in the context menu"
     description: |
@@ -3073,7 +3103,7 @@ todos:
       - E2E: extend the pointer probe to assert the hung helper tile renders the
         not-responding state and exposes Force Kill in its context menu, and that
         activating it kills the helper and clears the tile; capture a PNG.
-    status: todo
+    status: in-progress
     priority: high
     tags: [feature, hang-detection, context-menu, quit, tests]
     created:
@@ -3097,6 +3127,16 @@ todos:
         kind: file
         relation: relates-to
         title: Integration helper app
+    comments:
+      - date:
+          date: '2026-12-27'
+          time: 02:45:02
+          timezone: +01:00
+        text: 'Implemented in 2c42106: ResponsivenessPolicy + AppResponsivenessService bounded AX probe off-main (2 failures debounce, recovery), red not-responding tile marker, Force Kill promoted to top of the menu. Tests: ResponsivenessPolicy unit tests, live probe smoke, IntegrationTests.hangDetectionIntegration (SIGSTOP/SIGCONT). Remaining: pointer-probe visual/menu assertion.'
+    updated:
+      date: '2026-12-27'
+      time: 02:45:17
+      timezone: +01:00
   - id: show-closed-app-background-processes-opt-in
     title: "Show closed-app background processes in the dock as an opt-in"
     description: |
@@ -3135,7 +3175,7 @@ todos:
         switch, launch the helper background mode, close the window, assert the
         tile stays with its background indicator, click to reopen/activate, and
         quit to remove it; capture screenshots for both opt-in states.
-    status: todo
+    status: in-progress
     priority: medium
     tags: [feature, background-processes, dock, settings, tests]
     created:
@@ -3163,6 +3203,16 @@ todos:
         kind: file
         relation: relates-to
         title: Workspace snapshot unit tests
+    comments:
+      - date:
+          date: '2026-12-27'
+          time: 02:45:04
+          timezone: +01:00
+        text: 'Implemented in 2c42106: showsBackgroundProcessApps preference (default off, Visibility toggle), WorkspaceSnapshot eligibility rules, RunningProcessKind.background, gear tile marker, 1s workspace backstop refresh. Tests: WorkspaceSnapshotTests eligibility matrix, DockBehaviorPreferencesTests, IntegrationTests.backgroundProcessOptIn (helper background mode). Remaining: live probe UI toggle assertion.'
+    updated:
+      date: '2026-12-27'
+      time: 02:45:19
+      timezone: +01:00
   - id: show-handoff-activity-in-dock
     title: "Show iPhone/iPad Handoff activity as a dock tile"
     description: |
@@ -3199,7 +3249,7 @@ todos:
         notification) so the pointer/folder probe renders the Handoff tile in the
         dock, asserts its label/icon and click outcome, and captures a PNG; keep a
         physical iPhone/iPad manual checklist for the real Continuity path.
-    status: todo
+    status: in-progress
     priority: medium
     tags: [feature, handoff, continuity, dock, tests]
     created:
@@ -3223,6 +3273,16 @@ todos:
         kind: file
         relation: relates-to
         title: Live dock e2e probe
+    comments:
+      - date:
+          date: '2026-12-27'
+          time: 02:45:06
+          timezone: +01:00
+        text: 'Implemented in 2c42106: HandoffActivityPolicy + HandoffActivityService seam, dock tiles with device marker and accessibility label, tile click continuation, DOCKY_HANDOFF_FIXTURE debug fixture. Tests: HandoffActivityPolicyTests + service seam tests. Remaining: macOS has no public API to observe real remote Continuity Handoff activities; a real system provider still needs wiring and a live-device probe assertion.'
+    updated:
+      date: '2026-12-27'
+      time: 02:45:20
+      timezone: +01:00
   - id: fix-quit-detection-and-background-state
     title: "Detect app quit quickly and separate quit from background leftovers"
     description: |
@@ -3264,7 +3324,7 @@ todos:
         the context menu and assert the running dot clears within 500 ms, and with
         the background opt-in on assert the tile remains marked background and
         disappears when its process exits; record timing in the probe report.
-    status: todo
+    status: in-progress
     priority: high
     tags: [bug, quit, workspace, background-processes, tests]
     created:
@@ -3292,6 +3352,16 @@ todos:
         kind: file
         relation: relates-to
         title: Existing quit latency tests
+    comments:
+      - date:
+          date: '2026-12-27'
+          time: 02:45:07
+          timezone: +01:00
+        text: 'Implemented in 2c42106: RunningProcessKind regular/background, pid-aware quit and latency outcome/budget (500 ms) logging, terminate notifications, 1s workspace backstop refresh. Tests: WorkspaceSnapshotTests, QuitLatencyTrackerTests outcome/budget, IntegrationTests helper lifecycle/force kill/background. Remaining: e2e running-dot-clear timing probe.'
+    updated:
+      date: '2026-12-27'
+      time: 02:45:23
+      timezone: +01:00
   - id: fix-minimized-window-restore
     title: "Restore minimized app windows reliably from the dock tile and Cmd+Tab"
     description: |
@@ -3332,7 +3402,7 @@ todos:
         helper window, click its dock tile, and assert via CGWindowList/AX that
         the window is onscreen and focused within 1 s; invoke the switcher
         shortcut and select the minimized entry; record screenshots.
-    status: todo
+    status: in-progress
     priority: high
     tags: [bug, windows, minimized, activation, switcher, tests]
     created:
@@ -3360,3 +3430,13 @@ todos:
         kind: file
         relation: relates-to
         title: Workspace unit tests
+    comments:
+      - date:
+          date: '2026-12-27'
+          time: 02:45:08
+          timezone: +01:00
+        text: 'Implemented in 2c42106: MinimizedWindowRestorePlan, fresh AX enumeration in activateOrOpen, deminiaturize-then-raise retry schedule in WindowRegistry.focus, switcher includes minimized windows. Tests: MinimizedWindowRestorePlanTests, IntegrationTests.minimizedWindowRestores (3 cycles with onscreen check). Remaining: live pointer-probe restore assertion.'
+    updated:
+      date: '2026-12-27'
+      time: 02:45:25
+      timezone: +01:00

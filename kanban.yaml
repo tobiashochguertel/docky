@@ -20,6 +20,13 @@ board:
         - perf-ui-inspector-round-2
         - perf-ui-inspector-wireframe
     - name: next
+      todos: []
+      wip_limit: 8
+    - name: in-progress
+      todos: []
+      wip_limit: 4
+      started: true
+    - name: review
       todos:
         - fix-app-notification-badges
         - show-app-names-in-folders-opt-in
@@ -29,15 +36,8 @@ board:
         - show-handoff-activity-in-dock
         - fix-quit-detection-and-background-state
         - fix-minimized-window-restore
+      started: true
       wip_limit: 8
-    - name: in-progress
-      todos: []
-      wip_limit: 4
-      started: true
-    - name: review
-      todos: []
-      started: true
-      wip_limit: 2
     - name: done
       todos:
         - analyze-upstream-changes
