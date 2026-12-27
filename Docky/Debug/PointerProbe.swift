@@ -75,6 +75,7 @@ final class PointerProbe {
         for (index, panel) in panels.enumerated() {
             await test(panel, index: index, magnificationOn: magnificationOn)
         }
+        await assertPerformanceReports(panels: panels)
         await testDisplayTransitions(displaySnapshot)
         await testStackedDisplays(displaySnapshot)
 
@@ -192,6 +193,68 @@ final class PointerProbe {
                 magnification.strength < 0.1,
                 "strength=\(String(format: "%.2f", magnification.strength))"
             )
+        }
+    }
+
+    /// Asserts the dock instrumentation produced the ADR-0003 reveal/hide and
+    /// layout reports with their required steps and budgets.
+    private func assertPerformanceReports(panels: [MainWindow]) async {
+        try? await Task.sleep(for: .milliseconds(1200))
+        let dockReports = PerformanceReportStore.shared.reports(in: .dock)
+        let reveals = dockReports.filter { $0.title == "Dock reveal" }
+        let hides = dockReports.filter { $0.title == "Dock hide" }
+        let layouts = dockReports.filter { $0.title == "Dock layout pass" }
+
+        let revealSteps = ["Pointer detected", "Presence confirmed", "Frame applied", "Alpha applied", "Hit-testable"]
+        let hideSteps = ["Pointer left", "Presence lost", "Frame applied", "Alpha applied", "Ignores mouse events"]
+
+        func hasSteps(_ report: PerformanceReport, _ names: [String]) -> Bool {
+            names.allSatisfy { name in report.steps.contains { $0.name == name } }
+        }
+
+        let revealOK = reveals.contains { report in
+            hasSteps(report, revealSteps) && report.budget != nil
+                && report.structuredContext.displayID != nil
+        }
+        record(
+            "dock reveal report exists with required steps and budget",
+            revealOK,
+            "reveals=\(reveals.count) complete=\(reveals.filter { $0.state == .complete }.count)"
+        )
+
+        let hideOK = hides.contains { report in
+            hasSteps(report, hideSteps) && report.budget != nil
+        }
+        record(
+            "dock hide report exists with required steps and budget",
+            hideOK,
+            "hides=\(hides.count) complete=\(hides.filter { $0.state == .complete }.count)"
+        )
+
+        let layoutOK = !layouts.isEmpty && layouts.contains { report in
+            ["Pinned registry read", "Tile list rebuild", "Container layout", "Frames applied"]
+                .allSatisfy { name in report.steps.contains { $0.name == name } }
+        }
+        let causes = Set(layouts.map(\.context))
+        record(
+            "dock layout reports exist with tile and frame steps",
+            layoutOK,
+            "passes=\(layouts.count) causes=\(causes.sorted().joined(separator: ","))"
+        )
+        let budgetFlagged = dockReports.contains { report in
+            guard let budget = report.budget else { return false }
+            return report.steps.contains { $0.durationMilliseconds > budget.milliseconds }
+        }
+        lines.append("- info: over-budget dock steps flagged=\(budgetFlagged)")
+        let titles = Dictionary(grouping: dockReports, by: \.title).mapValues(\.count)
+        let states = Dictionary(grouping: dockReports, by: { "\($0.title):\($0.state.rawValue)" }).mapValues(\.count)
+        lines.append("- info: dock titles=\(titles.sorted { $0.key < $1.key })")
+        lines.append("- info: dock states=\(states.sorted { $0.key < $1.key })")
+        if let runningLayout = layouts.first(where: { $0.state == .running }) {
+            lines.append("- info: running layout steps=\(runningLayout.steps.map(\.name))")
+        }
+        if let sample = layouts.last(where: { $0.steps.contains { $0.name == "Container layout" } || $0.steps.contains { $0.name == "Frames applied" } }) {
+            lines.append("- info: sample layout state=\(sample.state.rawValue) steps=\(sample.steps.map(\.name))")
         }
     }
 

@@ -560,6 +560,11 @@ struct AppFolderPopoverView: View {
                     .coordinateSpace(name: Self.gridCoordinateSpace)
                     .onPreferenceChange(AppFolderCellFramePreference.self) { frames in
                         cellFrames = frames
+                        DockPerformanceRecorder.shared.markFolderCellsPainted(
+                            tileID: tileID,
+                            totalApps: tile.apps.count,
+                            paintedCount: frames.count
+                        )
                     }
 
                     // The dragged icon renders as a free-floating overlay
@@ -753,11 +758,16 @@ struct AppFolderPopoverView: View {
         }
         guard let state = dragState, state.bundleIdentifier == bundleIdentifier else { return }
         guard state.targetIndex != state.originIndex else { return }
+        DockPerformanceRecorder.shared.beginFolderReorder(
+            tileID: tileID,
+            folderName: tile.displayName
+        )
         TileStore.shared.reorderAppsInFolder(
             tileID: tileID,
             movingBundleIdentifier: bundleIdentifier,
             toIndex: state.targetIndex
         )
+        DockPerformanceRecorder.shared.markFolderReorderStoreWrite(tileID: tileID)
     }
 
     /// Maps the cursor location to the post-removal insertion index.
@@ -1264,10 +1274,37 @@ struct AppFolderPopoverPresenter: NSViewRepresentable {
             // host view smaller than the SwiftUI content when the tile grew
             // between opens (e.g. 3 → 4 apps), clipping the new row out of the
             // hit-test region.
+            DockPerformanceRecorder.shared.beginFolderOpen(
+                tileID: tileID,
+                folderName: tile.displayName,
+                appCount: tile.apps.count
+            )
             updateContentSize(AppFolderPopoverView.popoverSize(forAppCount: tile.apps.count))
             popover.show(relativeTo: anchorRect(in: view.bounds), of: view, preferredEdge: preferredEdge)
+            DockPerformanceRecorder.shared.markFolderPopoverShown(tileID: tileID)
+            scheduleFolderPaintCompletion(tileID: tileID, appCount: tile.apps.count)
             installClickAwayMonitors()
             installDragEndSubscriptionIfNeeded()
+        }
+
+        /// SwiftUI preference updates can be coalesced for a hosted popover;
+        /// record the first and all-visible paint steps on the next frames if
+        /// the cell-frame callback has not already completed the report.
+        private func scheduleFolderPaintCompletion(tileID: String, appCount: Int) {
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(16))
+                DockPerformanceRecorder.shared.markFolderCellsPainted(
+                    tileID: tileID,
+                    totalApps: appCount,
+                    paintedCount: 1
+                )
+                try? await Task.sleep(for: .milliseconds(34))
+                DockPerformanceRecorder.shared.markFolderCellsPainted(
+                    tileID: tileID,
+                    totalApps: appCount,
+                    paintedCount: min(max(appCount, 1), AppFolderPopoverView.columns * 3)
+                )
+            }
         }
 
         func close() {

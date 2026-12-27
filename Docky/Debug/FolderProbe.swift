@@ -85,6 +85,7 @@ final class FolderProbe {
         await liveResize(popover: popover)
         await autohideWhileOpen(popover: popover)
         await springLoad(tileID: folderInfo.tileID, folderX: popover.frame.midX)
+        await assertPerformanceReports()
 
         finish()
     }
@@ -302,6 +303,37 @@ final class FolderProbe {
         )
         await movePointer(to: NSPoint(x: zone.midX, y: zone.midY))
         try? await Task.sleep(for: .milliseconds(1000))
+    }
+
+    // MARK: - Performance reports
+
+    private func assertPerformanceReports() async {
+        try? await Task.sleep(for: .milliseconds(500))
+        let reports = PerformanceReportStore.shared.reports(in: .folder)
+        let open = reports.first { $0.title.hasPrefix("Folder open ") }
+        let openSteps = ["Click", "Popover ordered front", "First cell painted", "All visible cells painted"]
+        let openOK = open.map { report in
+            openSteps.allSatisfy { name in report.steps.contains { $0.name == name } }
+                && report.background.contains { $0.name == "Folder read/sort" }
+                && report.background.contains { $0.name == "Icon loads" }
+                && report.budget?.label == "folder open"
+        } ?? false
+        record(
+            "folder open report exists with paint steps and background work",
+            openOK,
+            "open=\(open != nil) steps=\(open?.steps.map(\.name).joined(separator: ",") ?? "-")"
+        )
+        let reorderOK = reports.contains { report in
+            report.title.hasPrefix("Folder reorder ")
+                && ["Drag end", "Store write", "Grid repaint"].allSatisfy { name in
+                    report.steps.contains { $0.name == name }
+                }
+        }
+        record(
+            "folder reorder report exists with store write and repaint",
+            reorderOK,
+            "reorders=\(reports.filter { $0.title.hasPrefix("Folder reorder ") }.count)"
+        )
     }
 
     // MARK: - State

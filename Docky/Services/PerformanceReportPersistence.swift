@@ -24,11 +24,16 @@ enum PerformanceReportPersistence {
         return base.appendingPathComponent("Docky/performance-reports.json")
     }
 
+    /// Test/probe hook fired for every attempted save so coalescing write
+    /// counts can be asserted without touching the real report file.
+    static var saveObserver: (([PerformanceReport]) -> Void)?
+
     static func save(
         reports: [PerformanceReport],
         measurements: [PerformanceMeasurementRecord],
         sessionStartedAt: Date
     ) {
+        saveObserver?(reports)
         // Unit tests create stores; do not overwrite the user's report file.
         let environment = ProcessInfo.processInfo.environment
         let isTestHost = environment["XCTestBundlePath"] != nil
@@ -99,6 +104,9 @@ enum PerformanceReportPersistence {
         let completedAt: Date?
         let steps: [Step]
         let background: [Step]
+        let area: String
+        let structuredContext: Context
+        let budget: Budget?
 
         init(_ report: PerformanceReport) {
             id = report.id.uuidString
@@ -111,6 +119,37 @@ enum PerformanceReportPersistence {
             completedAt = report.completedAt
             steps = report.steps.map(Step.init)
             background = report.background.map(Step.init)
+            area = report.area.rawValue
+            structuredContext = Context(report.structuredContext)
+            budget = report.budget.map(Budget.init)
+        }
+    }
+
+    private struct Context: Encodable {
+        let subject: String?
+        let subjectID: String?
+        let subjectLabel: String?
+        let displayID: UInt32?
+        let windowMode: String?
+
+        init(_ context: PerformanceContext) {
+            subject = context.subject?.rawValue
+            subjectID = context.subjectID
+            subjectLabel = context.subjectLabel
+            displayID = context.displayID
+            windowMode = context.windowMode
+        }
+    }
+
+    private struct Budget: Encodable {
+        let label: String
+        let milliseconds: Double
+        let source: String
+
+        init(_ budget: PerformanceBudget) {
+            label = budget.label
+            milliseconds = budget.milliseconds
+            source = budget.source
         }
     }
 
@@ -140,6 +179,9 @@ enum PerformanceReportPersistence {
         let lane: String
         let cause: String?
         let isSlow: Bool
+        let parentID: String?
+        let depth: Int
+        let series: Series?
 
         init(_ step: PerformanceStep) {
             index = step.index
@@ -151,6 +193,27 @@ enum PerformanceReportPersistence {
             lane = step.lane.rawValue
             cause = step.cause
             isSlow = step.isSlow
+            parentID = step.parentID?.uuidString
+            depth = step.depth
+            series = step.series.map(Series.init)
+        }
+    }
+
+    private struct Series: Encodable {
+        let count: Int
+        let min: Double
+        let p50: Double
+        let p95: Double
+        let max: Double
+        let sum: Double
+
+        init(_ series: PerformanceSeries) {
+            count = series.count
+            min = series.min
+            p50 = series.p50
+            p95 = series.p95
+            max = series.max
+            sum = series.sum
         }
     }
 }

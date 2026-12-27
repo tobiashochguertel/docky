@@ -5,15 +5,7 @@ board:
         - ui-tests-run-in-isolated-vm
         - grant-agent-host-screen-capture
         - physical-pointer-folder-drag-out
-        - perf-report-area-context
-        - perf-report-nested-series-budget
-        - perf-sink-overhead-and-persistence
-        - perf-recording-controls
-        - perf-inspector-area-lanes-budget
-        - perf-dock-reveal-report
-        - perf-dock-layout-report
         - perf-dock-launch-report
-        - perf-folder-open-report
         - perf-magnification-series
         - perf-display-reconfigure-report
         - perf-export-dock-visualizations
@@ -36,8 +28,16 @@ board:
         - show-handoff-activity-in-dock
         - fix-quit-detection-and-background-state
         - fix-minimized-window-restore
+        - perf-report-area-context
+        - perf-report-nested-series-budget
+        - perf-sink-overhead-and-persistence
+        - perf-recording-controls
+        - perf-inspector-area-lanes-budget
+        - perf-dock-reveal-report
+        - perf-dock-layout-report
+        - perf-folder-open-report
       started: true
-      wip_limit: 8
+      wip_limit: 16
     - name: done
       todos:
         - analyze-upstream-changes

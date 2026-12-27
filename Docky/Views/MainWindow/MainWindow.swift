@@ -804,6 +804,7 @@ final class MainWindow: NSPanel {
             pointerPresenceConfirmedByTrackingArea = true
             updateRevealMonitoring()
         }
+        DockPerformanceRecorder.shared.markRevealPresenceConfirmed(key: performanceGestureKey)
         pointerDidEnterWindow()
     }
 
@@ -812,6 +813,15 @@ final class MainWindow: NSPanel {
         hideWorkItem?.cancel()
 
         guard effectivelyAutohides else { return }
+
+        if visibilityState != .visible {
+            DockPerformanceRecorder.shared.beginReveal(
+                key: performanceGestureKey,
+                displayID: assignedDisplayID,
+                windowMode: preferences.windowDisplayTarget.rawValue,
+                animationDuration: autohideAnimationDuration
+            )
+        }
 
         if shouldDwellBeforeReveal {
             scheduleFullscreenReveal()
@@ -822,12 +832,25 @@ final class MainWindow: NSPanel {
     }
 
     func pointerDidExitWindow() {
+        let wasVisibleOrInside = isPointerInsideWindow || visibilityState == .visible
         isPointerInsideWindow = false
         pointerPresenceConfirmedByTrackingArea = false
         updateRevealMonitoring()
+        if wasVisibleOrInside {
+            DockPerformanceRecorder.shared.beginHide(
+                key: performanceGestureKey,
+                displayID: assignedDisplayID,
+                windowMode: preferences.windowDisplayTarget.rawValue,
+                animationDuration: autohideAnimationDuration
+            )
+        }
         fullscreenRevealWorkItem?.cancel()
         fullscreenRevealWorkItem = nil
         scheduleHideIfNeeded()
+    }
+
+    private var performanceGestureKey: String {
+        assignedDisplayID.map { "display:\($0)" } ?? "dock"
     }
 
     private var shouldDwellBeforeReveal: Bool {
@@ -957,8 +980,20 @@ final class MainWindow: NSPanel {
         updateRevealMonitoring()
         applyCurrentFrame(animated: animated)
         if state == .visible {
+            DockPerformanceRecorder.shared.markRevealPresenceConfirmed(key: performanceGestureKey)
+            DockPerformanceRecorder.shared.markRevealApplied(
+                key: performanceGestureKey,
+                animationDuration: autohideAnimationDuration,
+                animated: animated
+            )
             schedulePostRevealPointerCheck()
         } else {
+            DockPerformanceRecorder.shared.markHidePresenceLost(key: performanceGestureKey)
+            DockPerformanceRecorder.shared.markHideApplied(
+                key: performanceGestureKey,
+                animationDuration: autohideAnimationDuration,
+                animated: animated
+            )
             postRevealPointerCheckWorkItem?.cancel()
             postRevealPointerCheckWorkItem = nil
         }

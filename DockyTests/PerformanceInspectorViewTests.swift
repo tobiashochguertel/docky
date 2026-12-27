@@ -152,6 +152,77 @@ struct PerformanceInspectorViewTests {
         assertRenders(PerformanceInspectorView(store: store))
     }
 
+    @Test("Nested dock report with budget and series renders offscreen")
+    func nestedDockReportRenders() {
+        let store = PerformanceReportStore()
+        let id = store.beginReport(
+            title: "Dock layout pass",
+            context: "Cause: workspace running apps changed",
+            summary: "Nested dock layout report.",
+            at: start,
+            area: .dock,
+            structuredContext: PerformanceContext(displayID: 1, windowMode: "primaryDisplay"),
+            budget: PerformanceBudget(label: "frame 60 Hz", milliseconds: 16.7, source: "test")
+        )
+        store.addForegroundStep(
+            to: id,
+            name: "Tile list rebuild",
+            definition: "Parent step.",
+            start: start,
+            durationMilliseconds: 3,
+            lane: .layout
+        )
+        let parentID = store.reports[0].steps[0].id
+        store.addForegroundStep(
+            to: id,
+            name: "Icon resolve",
+            definition: "Child step.",
+            start: start.addingTimeInterval(0.003),
+            durationMilliseconds: 2,
+            lane: .icons,
+            parentID: parentID,
+            depth: 1
+        )
+        store.addForegroundSeries(
+            to: id,
+            name: "Frame interval",
+            definition: "Frame series.",
+            start: start.addingTimeInterval(0.005),
+            samples: [4, 6, 8, 10],
+            lane: .animation,
+            depth: 1
+        )
+        store.addBackgroundStep(
+            to: id,
+            name: "Icon resolve com.example.app",
+            definition: "Background icon work.",
+            start: start,
+            durationMilliseconds: 1,
+            cause: "tile paint"
+        )
+        store.finish(id, at: start.addingTimeInterval(0.02))
+        let rendered = render(PerformanceInspectorView(store: store))
+        #expect(rendered?.isEmpty == false)
+    }
+
+    @Test("Area filter keeps Settings reports rendering unchanged in the detail pane")
+    func areaFilterRendersSettings() {
+        let store = makeStore()
+        store.beginReport(
+            title: "Dock reveal",
+            context: "reveal",
+            summary: "dock",
+            at: start.addingTimeInterval(1),
+            area: .dock,
+            budget: PerformanceBudget(label: "reveal", milliseconds: 236.7, source: "test")
+        )
+        // Select the Settings report so the detail view renders the legacy shape.
+        if let settings = store.reports.first(where: { $0.area == .settings }) {
+            store.select(settings.id)
+        }
+        assertRenders(PerformanceInspectorView(store: store))
+    }
+
     // MARK: - Helpers
 
     private func makeStep(

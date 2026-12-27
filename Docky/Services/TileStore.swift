@@ -74,15 +74,15 @@ final class TileStore: ObservableObject {
         }
         WorkspaceService.shared.$runningApps
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in self?.rebuildTiles() }
+            .sink { [weak self] _ in self?.rebuildTiles(cause: "workspace running apps changed") }
             .store(in: &cancellables)
         WorkspaceService.shared.$minimizedWindows
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in self?.rebuildTiles() }
+            .sink { [weak self] _ in self?.rebuildTiles(cause: "minimized windows changed") }
             .store(in: &cancellables)
         HandoffActivityService.shared.$activities
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in self?.rebuildTiles() }
+            .sink { [weak self] _ in self?.rebuildTiles(cause: "handoff activity changed") }
             .store(in: &cancellables)
         // `DockyPreferences` is `@Observable`. We observe each
         // property bundle through `observeChanges` so the same change
@@ -92,31 +92,41 @@ final class TileStore: ObservableObject {
         //, calling `rebuildTiles` etc. then is safe and idempotent.)
         observeChanges { [weak self] in
             _ = DockyPreferences.shared.pinnedItems
-            self?.synchronizeAppWidgetDisplaysWithFolders()
-            self?.refreshPinnedTilesFromPreferences()
-            self?.rebuildTiles()
+            DispatchQueue.main.async { [weak self] in
+                self?.synchronizeAppWidgetDisplaysWithFolders()
+                self?.refreshPinnedTilesFromPreferences()
+                self?.rebuildTiles(cause: "pinned items changed")
+            }
         }
         .store(in: &cancellables)
         observeChanges { [weak self] in
             _ = DockyPreferences.shared.widgetPlacements
-            self?.rebuildTiles()
+            DispatchQueue.main.async { [weak self] in
+                self?.rebuildTiles(cause: "widget placements changed")
+            }
         }
         .store(in: &cancellables)
         observeChanges { [weak self] in
             _ = DockyPreferences.shared.appWidgetDisplays
-            self?.rebuildTiles()
+            DispatchQueue.main.async { [weak self] in
+                self?.rebuildTiles(cause: "app widget displays changed")
+            }
         }
         .store(in: &cancellables)
         observeChanges { [weak self] in
             _ = DockyPreferences.shared.hiddenAppBundleIdentifiers
-            self?.refreshPinnedTilesFromPreferences()
-            self?.rebuildTiles()
+            DispatchQueue.main.async { [weak self] in
+                self?.refreshPinnedTilesFromPreferences()
+                self?.rebuildTiles(cause: "hidden apps changed")
+            }
         }
         .store(in: &cancellables)
         observeChanges { [weak self] in
             _ = DockyPreferences.shared.trailingItems
-            self?.refreshTrailingTilesFromPreferences()
-            self?.rebuildTiles()
+            DispatchQueue.main.async { [weak self] in
+                self?.refreshTrailingTilesFromPreferences()
+                self?.rebuildTiles(cause: "trailing items changed")
+            }
         }
         .store(in: &cancellables)
         observeChanges { [weak self] in
@@ -128,7 +138,9 @@ final class TileStore: ObservableObject {
             _ = DockyPreferences.shared.shelveHidesFinder
             _ = DockyPreferences.shared.shelveHidesTrash
             _ = DockyPreferences.shared.hidesRecentApps
-            self?.rebuildTiles()
+            DispatchQueue.main.async { [weak self] in
+                self?.rebuildTiles(cause: "dock preference changed")
+            }
         }
         .store(in: &cancellables)
         mediaPlayback.$statesByBundleIdentifier
@@ -136,7 +148,7 @@ final class TileStore: ObservableObject {
             .sink { [weak self] _ in
                 self?.refreshPinnedTilesFromPreferences()
                 self?.refreshTrailingTilesFromPreferences()
-                self?.rebuildTiles()
+                self?.rebuildTiles(cause: "media playback changed")
             }
             .store(in: &cancellables)
     }
@@ -685,7 +697,7 @@ final class TileStore: ObservableObject {
         )
         preferences.pinnedItems = pinnedItems
         refreshPinnedTilesFromPreferences()
-        rebuildTiles()
+        rebuildTiles(cause: "folder reorder")
     }
 
     func setAppFolderContentViewMode(tileID: String, mode: FolderTileContentViewMode) {
@@ -2189,14 +2201,24 @@ final class TileStore: ObservableObject {
         }
     }
 
-    private func rebuildTiles() {
+    private func rebuildTiles(cause: String = "tiles changed") {
+        let clock = ContinuousClock()
+        let started = clock.now
+        DockPerformanceRecorder.shared.beginLayoutPass(cause: cause)
         DockyLog.time("tiles", "rebuildTiles") { rebuildTileList() }
+        let duration = started.duration(to: clock.now).milliseconds
+        DockPerformanceRecorder.shared.recordTileListRebuild(durationMilliseconds: duration)
     }
 
     private func rebuildTileList() {
+        let pinClock = ContinuousClock()
+        let pinnedStart = pinClock.now
         let pinnedWithoutFinder = pinnedTiles.filter { !Self.isFinder($0) }
         let pinnedBundleIDs = Self.bundleIdentifiers(in: pinnedWithoutFinder)
         let hiddenBundleIDs = Set(preferences.hiddenAppBundleIdentifiers)
+        DockPerformanceRecorder.shared.recordPinnedRegistryRead(
+            durationMilliseconds: pinnedStart.duration(to: pinClock.now).milliseconds
+        )
 
         let currentUnpinned = WorkspaceService.shared.runningApps
             .filter {

@@ -198,11 +198,12 @@ struct PerformanceReportStoreTests {
         #expect(abs(store.reports[0].totalMilliseconds - 2_000) < 0.001)
     }
 
-    @Test("Retention keeps the newest forty reports")
+    @Test("Retention keeps the newest reports, dropping non-Settings areas first")
     func retention() {
         let store = PerformanceReportStore()
+        let total = PerformanceReportStore.maximumReports + 5
 
-        for index in 0..<45 {
+        for index in 0..<total {
             store.beginReport(
                 title: "Report \(index)",
                 context: "context",
@@ -212,7 +213,7 @@ struct PerformanceReportStoreTests {
         }
 
         #expect(store.reports.count == PerformanceReportStore.maximumReports)
-        #expect(store.reports.first?.title == "Report 44")
+        #expect(store.reports.first?.title == "Report \(total - 1)")
         #expect(store.reports.last?.title == "Report 5")
     }
 

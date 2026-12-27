@@ -373,6 +373,8 @@ def folder_probe(
                 "-n",
                 "--env",
                 "DOCKY_FOLDER_PROBE=1",
+                "--env",
+                "DOCKY_PERF_AREA=folder",
                 str(app),
             ],
             check=True,
@@ -424,7 +426,15 @@ def pointer_probe(
     caffeinate = subprocess.Popen(["caffeinate", "-d", "-u", "-t", str(timeout)])
     try:
         subprocess.run(
-            ["open", "-n", "--env", "DOCKY_POINTER_PROBE=1", str(app)],
+            [
+                "open",
+                "-n",
+                "--env",
+                "DOCKY_POINTER_PROBE=1",
+                "--env",
+                "DOCKY_PERF_AREA=dock",
+                str(app),
+            ],
             check=True,
         )
         deadline = time.time() + timeout

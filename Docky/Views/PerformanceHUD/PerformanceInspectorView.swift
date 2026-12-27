@@ -12,13 +12,14 @@ import SwiftUI
 
 struct PerformanceInspectorView: View {
     @Bindable var store: PerformanceReportStore
+    @State private var areaFilter: PerformanceArea?
 
     var body: some View {
         HStack(spacing: 0) {
             sidebar
             Divider()
             Group {
-                if let report = store.selectedReport {
+                if let report = displayedReport {
                     ReportDetailView(report: report)
                 } else {
                     ContentUnavailableView(
@@ -33,6 +34,17 @@ struct PerformanceInspectorView: View {
         .background(.regularMaterial)
     }
 
+    private var filteredReports: [PerformanceReport] {
+        store.reports(in: areaFilter)
+    }
+
+    private var displayedReport: PerformanceReport? {
+        if let selected = store.selectedReport, areaFilter == nil || selected.area == areaFilter {
+            return selected
+        }
+        return filteredReports.first
+    }
+
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("REPORTS")
@@ -43,7 +55,11 @@ struct PerformanceInspectorView: View {
                 .padding(.top, 16)
                 .padding(.bottom, 6)
 
-            if store.reports.isEmpty {
+            areaFilterPicker
+                .padding(.horizontal, 10)
+                .padding(.bottom, 6)
+
+            if filteredReports.isEmpty {
                 Text("No reports yet")
                     .font(.system(size: 10.5))
                     .foregroundStyle(.tertiary)
@@ -52,7 +68,7 @@ struct PerformanceInspectorView: View {
                 Spacer(minLength: 0)
             } else {
                 List(selection: $store.selectedID) {
-                    ForEach(store.reports) { report in
+                    ForEach(filteredReports) { report in
                         reportRow(report)
                             .tag(report.id)
                     }
@@ -71,6 +87,26 @@ struct PerformanceInspectorView: View {
         .frame(width: 190)
     }
 
+    private var areaFilterPicker: some View {
+        Picker("Area", selection: $areaFilter) {
+            Text("All areas").tag(Optional<PerformanceArea>.none)
+            ForEach(PerformanceArea.allCases) { area in
+                Text(area.title).tag(Optional(area))
+            }
+        }
+        .labelsHidden()
+        .pickerStyle(.menu)
+        .font(.system(size: 10.5))
+        .onChange(of: areaFilter) { filter in
+            if let selected = store.selectedReport, filter == nil || selected.area == filter {
+                return
+            }
+            if let first = store.reports(in: filter).first {
+                store.select(first.id)
+            }
+        }
+    }
+
     private func reportRow(_ report: PerformanceReport) -> some View {
         HStack(spacing: 5) {
             Circle()
@@ -82,6 +118,15 @@ struct PerformanceInspectorView: View {
             Text(report.title)
                 .font(.system(size: 11, weight: .medium))
                 .lineLimit(1)
+            Spacer(minLength: 0)
+            if report.area != .settings {
+                Text(report.area.title.lowercased())
+                    .font(.system(size: 8, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 1)
+                    .background(Capsule().fill(.quaternary.opacity(0.6)))
+            }
         }
         .padding(.vertical, 2)
     }
@@ -144,7 +189,7 @@ private struct ReportDetailView: View {
 
                         if !report.steps.isEmpty {
                             sectionLabel("Steps")
-                            StepsTableView(steps: report.steps)
+                            StepsTableView(steps: report.steps, report: report)
                         }
                     }
                 }
@@ -173,6 +218,15 @@ private struct ReportDetailView: View {
         HStack(spacing: 8) {
             ReportChip(label: "Started", value: PerformanceFormat.timestamp(report.startedAt))
             ReportChip(label: "Total", value: PerformanceFormat.duration(totalMilliseconds))
+            if report.area != .settings {
+                ReportChip(label: "Area", value: report.area.title)
+            }
+            if let budget = report.budget {
+                ReportChip(
+                    label: "Budget",
+                    value: "\(budget.label) · \(PerformanceFormat.milliseconds(budget.milliseconds))"
+                )
+            }
             StatusChip(state: report.state)
         }
     }
@@ -335,25 +389,97 @@ private struct StackedTimelineView: View {
         )
     }
 
+    private static let nameWidth: Double = 132
+    private static let durationWidth: Double = 62
+    private static let columnSpacing: Double = 10
+
     var body: some View {
-        VStack(spacing: 2) {
-            ForEach(report.steps) { step in
-                row(step)
+        GeometryReader { proxy in
+            ZStack(alignment: .topLeading) {
+                VStack(spacing: 2) {
+                    ForEach(report.steps) { step in
+                        row(step)
+                        if let series = step.series {
+                            seriesRow(series, step: step)
+                        }
+                    }
+                }
+
+                if let budget = report.budget {
+                    budgetLine(budget, availableWidth: proxy.size.width, height: proxy.size.height)
+                }
             }
         }
+        .frame(height: timelineHeight)
+    }
+
+    private var timelineHeight: Double {
+        var height: Double = 0
+        for step in report.steps {
+            height += 22 + 2
+            if step.series != nil {
+                height += 18 + 2
+            }
+        }
+        return max(height, 22)
+    }
+
+    @ViewBuilder
+    private func budgetLine(_ budget: PerformanceBudget, availableWidth: Double, height: Double) -> some View {
+        let timelineWidth = max(
+            0,
+            availableWidth - Self.nameWidth - Self.durationWidth - Self.columnSpacing * 2
+        )
+        let xOffset = Self.nameWidth + Self.columnSpacing
+            + min(max(0, budget.milliseconds / total), 1) * timelineWidth
+        let atRightEdge = xOffset > availableWidth - 60
+        Path { path in
+            path.move(to: CGPoint(x: xOffset, y: 0))
+            path.addLine(to: CGPoint(x: xOffset, y: height))
+        }
+        .stroke(
+            Color.orange.opacity(0.85),
+            style: StrokeStyle(lineWidth: 1, dash: [3, 3])
+        )
+        .allowsHitTesting(false)
+        Text("\(budget.label) \(PerformanceFormat.milliseconds(budget.milliseconds))")
+            .font(.system(size: 8, weight: .medium, design: .monospaced))
+            .foregroundStyle(.orange)
+            .padding(.horizontal, 3)
+            .background(Color(nsColor: .windowBackgroundColor).opacity(0.8))
+            .offset(x: atRightEdge ? max(0, xOffset - 120) : xOffset + 3, y: 0)
+            .allowsHitTesting(false)
+    }
+
+    private func seriesRow(_ series: PerformanceSeries, step: PerformanceStep) -> some View {
+        HStack(spacing: 10) {
+            Text("n=\(series.count) · min \(PerformanceFormat.milliseconds(series.min)) · p50 \(PerformanceFormat.milliseconds(series.p50)) · p95 \(PerformanceFormat.milliseconds(series.p95)) · max \(PerformanceFormat.milliseconds(series.max))")
+                .font(.system(size: 9.5, design: .monospaced))
+                .foregroundStyle(report.exceedsBudget(step) ? .red : .secondary)
+                .lineLimit(1)
+                .padding(.leading, Self.nameWidth + Self.columnSpacing + CGFloat(step.depth) * 10)
+            Spacer(minLength: 0)
+        }
+        .frame(height: 18)
     }
 
     private func row(_ step: PerformanceStep) -> some View {
         HStack(spacing: 10) {
             HStack(spacing: 4) {
+                if step.depth > 0 {
+                    Image(systemName: "arrow.turn.down.right")
+                        .font(.system(size: 8, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                }
                 Text(step.name)
                     .font(.system(size: 11.5, weight: .medium))
                     .lineLimit(1)
-                if step.isSlow {
+                if report.exceedsBudget(step) {
                     SlowTag()
                 }
             }
-            .frame(width: 132, alignment: .leading)
+            .padding(.leading, CGFloat(step.depth) * 10)
+            .frame(width: Self.nameWidth, alignment: .leading)
 
             GeometryReader { geometry in
                 let frame = PerformanceTimelineGeometry.frame(
@@ -388,8 +514,8 @@ private struct StackedTimelineView: View {
 
             Text(PerformanceFormat.milliseconds(step.durationMilliseconds))
                 .font(.system(size: 10.5, design: .monospaced))
-                .foregroundStyle(step.isSlow ? .red : .secondary)
-                .frame(width: 62, alignment: .trailing)
+                .foregroundStyle(report.exceedsBudget(step) ? .red : .secondary)
+                .frame(width: Self.durationWidth, alignment: .trailing)
         }
         .frame(height: 22)
         .zIndex(hoveredStepID == step.id ? 10 : 0)
@@ -404,13 +530,25 @@ private struct StackedTimelineView: View {
     }
 
     private func color(_ step: PerformanceStep) -> Color {
-        if step.isSlow { return .red }
+        if report.exceedsBudget(step) { return .red }
         if step.durationMilliseconds == 0 { return .secondary }
-        let name = step.name.lowercased()
-        if name.contains("shown") { return .blue.opacity(0.6) }
-        if name.contains("ready") { return .blue }
-        if name.contains("installed") || name.contains("appear") { return .purple }
-        return .blue
+        switch step.lane {
+        case .pointer: return .pink
+        case .layout: return .teal
+        case .icons: return .orange
+        case .animation: return .purple
+        case .workspace: return .green
+        case .ax: return .indigo
+        case .background: return .secondary
+        case .foreground:
+            // Preserve the shipped Settings colours for the flat Settings
+            // reports; dock/folder reports carry an explicit lane instead.
+            let name = step.name.lowercased()
+            if name.contains("shown") { return .blue.opacity(0.6) }
+            if name.contains("ready") { return .blue }
+            if name.contains("installed") || name.contains("appear") { return .purple }
+            return .blue
+        }
     }
 }
 
@@ -418,6 +556,7 @@ private struct StackedTimelineView: View {
 
 private struct StepsTableView: View {
     let steps: [PerformanceStep]
+    let report: PerformanceReport
 
     var body: some View {
         VStack(spacing: 0) {
@@ -466,6 +605,7 @@ private struct StepsTableView: View {
                 .frame(width: 20, alignment: .leading)
             Text(step.name)
                 .font(.system(size: 10.5, weight: .medium))
+                .padding(.leading, CGFloat(step.depth) * 10)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(PerformanceFormat.timestamp(step.start))
                 .font(.system(size: 10.5, design: .monospaced))
@@ -473,15 +613,15 @@ private struct StepsTableView: View {
                 .frame(width: 82, alignment: .leading)
             Text(PerformanceFormat.milliseconds(step.durationMilliseconds))
                 .font(.system(size: 10.5, design: .monospaced))
-                .foregroundStyle(step.isSlow ? .red : .secondary)
+                .foregroundStyle(report.exceedsBudget(step) ? .red : .secondary)
                 .frame(width: 62, alignment: .trailing)
             Text(PerformanceFormat.timestamp(step.end))
                 .font(.system(size: 10.5, design: .monospaced))
                 .foregroundStyle(.secondary)
                 .frame(width: 82, alignment: .leading)
-            Text(step.lane == .foreground ? "FG" : "BG")
+            Text(step.lane.shortLabel)
                 .font(.system(size: 10, weight: .medium))
-                .foregroundStyle(step.lane == .foreground ? .blue : .secondary)
+                .foregroundStyle(step.lane == .background ? Color.secondary : Color.blue)
                 .frame(width: 30, alignment: .leading)
         }
         .padding(.horizontal, 10)

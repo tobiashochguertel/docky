@@ -48,7 +48,16 @@ struct TileContainerView: View {
 
         GeometryReader { proxy in
             overflowWrappedContent(in: proxy)
-            .onPreferenceChange(TileFramePreferenceKey.self) { tileFrames = $0 }
+            .onPreferenceChange(TileFramePreferenceKey.self) { tileFrames = $0
+                let appBundleIDs = displayTiles.compactMap { tile -> String? in
+                    if case .app(let app) = tile.content { return app.bundleIdentifier }
+                    return nil
+                }
+                DockPerformanceRecorder.shared.markLayoutFramesApplied(
+                    tileIDs: Array($0.keys),
+                    appBundleIDs: appBundleIDs
+                )
+            }
             .onAppear { layout.setTileCanvasFrame(proxy.frame(in: .global)) }
             .onChange(of: proxy.frame(in: .global)) { frame in
                 layout.setTileCanvasFrame(frame)
@@ -94,6 +103,7 @@ struct TileContainerView: View {
             centersContent: shouldCenterContent(in: proxy, scrollableSectionLayout: scrollableSectionLayout)
         ))
         reportLayoutIfNeeded()
+        DockPerformanceRecorder.shared.markLayoutContainerLayout()
         return ZStack(alignment: .topLeading) {
             contentStack(scrollableSectionLayout: scrollableSectionLayout)
                 .modifier(MagnificationAnchorOffset(isVertical: position.isVertical, state: magnificationState))

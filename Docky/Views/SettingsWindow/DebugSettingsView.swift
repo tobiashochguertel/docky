@@ -11,6 +11,8 @@ struct DebugSettingsView: View {
     @State private var loggingEnabled = DockyDebugLogging.isEnabled
     @State private var isRecordingShortcut = false
     @AppStorage("docky.perfHUD") private var showsPerformanceHUD = false
+    @Bindable private var recording = PerformanceRecordingService.shared
+    @State private var nextGestureArea: PerformanceArea = .dock
 
     var body: some View {
         Form {
@@ -62,6 +64,37 @@ struct DebugSettingsView: View {
                             NSWorkspace.shared.activateFileViewerSelecting([
                                 PerformanceReportPersistence.fileURL,
                             ])
+                        }
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+
+            Section("Dock Performance") {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Record dock, folder and display actions as reports. Off by default; Settings reports stay on. Environment override: DOCKY_PERF_AREA=dock,folder,display.")
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Toggle("Record Dock gestures (reveal, hide, layout)", isOn: $recording.recordsDock)
+                    Toggle("Record Folder opens and reorders", isOn: $recording.recordsFolders)
+                    Toggle("Record Display reconfigurations", isOn: $recording.recordsDisplays)
+
+                    HStack {
+                        Picker("Next gesture area", selection: $nextGestureArea) {
+                            ForEach([PerformanceArea.dock, .folder, .display]) { area in
+                                Text(area.title).tag(area)
+                            }
+                        }
+                        .frame(maxWidth: 220)
+
+                        Button(recording.isArmed ? "Armed — Record Next Gesture" : "Record Next Gesture") {
+                            recording.armNextGesture(nextGestureArea)
+                        }
+                        .disabled(recording.isArmed)
+
+                        Button("Clear Dock Reports", role: .destructive) {
+                            PerformanceReportStore.shared.clearReports(in: [.dock, .folder, .display, .launch])
                         }
                     }
                 }
