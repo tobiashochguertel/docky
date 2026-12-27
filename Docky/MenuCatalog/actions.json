@@ -103,15 +103,15 @@
         {
           "id": "app.quit",
           "title": "Quit",
-          "alternateTitle": "Force Quit",
-          "alternateTitleWhen": { "flag": "optionKey" },
+          "alternateTitle": "Force Kill",
+          "alternateTitleWhen": { "flag": "forceKillKey" },
           "kind": "builtin",
           "builtinIdentifier": "quitApp",
           "tileTypes": ["app"],
           "permissions": [],
           "inputs": [],
           "destructive": false,
-          "destructiveWhen": { "flag": "optionKey" },
+          "destructiveWhen": { "flag": "forceKillKey" },
           "requiresFrontmost": false,
           "holdOption": false,
           "when": {

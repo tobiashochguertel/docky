@@ -67,4 +67,45 @@ struct DockBadgeServiceTests {
         // completes and returns a map (SPI path, or AX fallback).
         _ = DockBadgeService.readBadgeMap()
     }
+
+    @Test("Primary source wins and fallback fills missing bundles")
+    func mergePrimaryWinsFallbackFills() {
+        let merged = DockBadgeService.mergeBadgeMaps(
+            primary: ["com.apple.mail": "5"],
+            fallback: [
+                "com.apple.mail": "99",
+                "net.whatsapp.WhatsApp": "3",
+                "org.whisperSignal.signal": "2",
+            ]
+        )
+        #expect(merged["com.apple.mail"] == "5")
+        #expect(merged["net.whatsapp.WhatsApp"] == "3")
+        #expect(merged["org.whisperSignal.signal"] == "2")
+    }
+
+    @Test("Bundle keys match case-insensitively across sources")
+    func mergeCaseInsensitiveKeys() {
+        let merged = DockBadgeService.mergeBadgeMaps(
+            primary: ["net.whatsapp.WhatsApp": ""],
+            fallback: ["net.whatsapp.whatsapp": "4"]
+        )
+        // Primary value is empty so it is dropped; fallback fills the badge.
+        #expect(merged.count == 1)
+        #expect(merged.values.first == "4")
+    }
+
+    @Test("Normalization trims values and drops empty entries and duplicates")
+    func normalizeDropsEmptyAndDuplicates() {
+        let normalized = DockBadgeService.normalizeBadgeMap([
+            "com.example.b": "  7  ",
+            "com.example.empty": "   ",
+            "com.example.B": "9",
+        ])
+        // Case-only duplicates collapse to one entry (deterministic key
+        // order picks the uppercase key first), and empty values drop.
+        #expect(normalized.count == 1)
+        #expect(normalized.values.first == "9")
+        #expect(normalized["com.example.empty"] == nil)
+        #expect(normalized.keys.allSatisfy { $0.lowercased() == "com.example.b" })
+    }
 }

@@ -193,8 +193,16 @@ struct AppFolderTileView: View {
 
     private func iconGrid(in size: CGSize) -> some View {
         let displayedApps = Array(tile.apps.prefix(4))
-        let side = min(size.width, size.height) * 0.36
-        let gap = min(size.width, size.height) * (preferences.effectiveTileClipShape == .circle ? 0 : 0.06)
+        let showsLabels = preferences.showsAppFolderLabels
+        // Labels need room inside the fixed tile box: shrink the icons and
+        // the gaps slightly when they are on so the two rows plus their name
+        // rows still fit without clipping.
+        let side = min(size.width, size.height) * (showsLabels ? 0.27 : 0.36)
+        let gap = min(size.width, size.height) * (preferences.effectiveTileClipShape == .circle
+            ? 0
+            : (showsLabels ? 0.035 : 0.06))
+        let labelFontSize = max(6, min(size.width, size.height) * 0.075)
+        let labelRowHeight = showsLabels ? TileLabelMetrics.labelHeight(fontSize: labelFontSize) : 0
 
         // Background hugs the padded grid (rather than filling the slot)
         // so folder tiles keep optical margins like app icons do.
@@ -206,9 +214,13 @@ struct AppFolderTileView: View {
                             let index = row * 2 + column
                             Group {
                                 if index < displayedApps.count {
-                                    gridIcon(
-                                        forBundleIdentifier: displayedApps[index].bundleIdentifier,
-                                        side: side
+                                    let app = displayedApps[index]
+                                    folderPreviewCell(
+                                        app: app,
+                                        side: side,
+                                        showsLabels: showsLabels,
+                                        labelFontSize: labelFontSize,
+                                        labelRowHeight: labelRowHeight
                                     )
                                 } else {
                                     if preferences.effectiveTileClipShape == .circle {
@@ -222,12 +234,12 @@ struct AppFolderTileView: View {
                                     }
                                 }
                             }
-                            .frame(width: side, height: side)
+                            .frame(width: side, height: side + (showsLabels ? labelRowHeight + TileLabelMetrics.spacing : 0))
                         }
                     }
                 }
             }
-            .padding(size.width * 0.12)
+            .padding(size.width * (showsLabels ? 0.09 : 0.12))
             .background(.ultraThinMaterial)
             .clipShape(.rect(cornerRadius: cornerRadius, style: .continuous))
             .overlay {
@@ -238,6 +250,45 @@ struct AppFolderTileView: View {
             .padding(.top, 1)
             .padding(.bottom, 2)
         )
+    }
+
+    @ViewBuilder
+    private func folderPreviewCell(
+        app: AppTile,
+        side: CGFloat,
+        showsLabels: Bool,
+        labelFontSize: CGFloat,
+        labelRowHeight: CGFloat
+    ) -> some View {
+        let label = AppFolderPreviewLabels.formatted(app.displayName)
+        let showsAbove = preferences.tileLabelPlacement == .above
+        VStack(spacing: TileLabelMetrics.spacing) {
+            if showsLabels, showsAbove {
+                folderPreviewLabel(label: label, fullName: app.displayName, fontSize: labelFontSize, rowHeight: labelRowHeight, width: side)
+            }
+            gridIcon(forBundleIdentifier: app.bundleIdentifier, side: side)
+                .frame(width: side, height: side)
+            if showsLabels, !showsAbove {
+                folderPreviewLabel(label: label, fullName: app.displayName, fontSize: labelFontSize, rowHeight: labelRowHeight, width: side)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func folderPreviewLabel(
+        label: String,
+        fullName: String,
+        fontSize: CGFloat,
+        rowHeight: CGFloat,
+        width: CGFloat
+    ) -> some View {
+        Text(label)
+            .font(.system(size: fontSize, weight: .medium))
+            .foregroundStyle(.primary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.65)
+            .frame(width: width, height: rowHeight)
+            .accessibilityLabel(fullName)
     }
 
     @ViewBuilder

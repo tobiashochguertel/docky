@@ -271,7 +271,7 @@ final class MenuCatalogService: ObservableObject {
                 appBundlePath: bundleURL?.path,
                 folderPath: nil,
                 filePath: bundleURL?.path,
-                isRunning: WorkspaceService.shared.isRunning(bundleIdentifier: app.bundleIdentifier),
+                isRunning: WorkspaceService.shared.runningProcessKind(bundleIdentifier: app.bundleIdentifier) != nil,
                 isPinned: isPinned,
                 canTogglePin: app.bundleIdentifier != finderBundleIdentifier,
                 isFinder: app.bundleIdentifier == finderBundleIdentifier

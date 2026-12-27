@@ -29,6 +29,25 @@ struct RunningApp: Hashable, Identifiable {
     let bundleURL: URL?
     let launchDate: Date?
     let isHidden: Bool
+    let processKind: RunningProcessKind
+
+    init(
+        bundleIdentifier: String,
+        localizedName: String,
+        processIdentifier: pid_t,
+        bundleURL: URL?,
+        launchDate: Date?,
+        isHidden: Bool,
+        processKind: RunningProcessKind = .regular
+    ) {
+        self.bundleIdentifier = bundleIdentifier
+        self.localizedName = localizedName
+        self.processIdentifier = processIdentifier
+        self.bundleURL = bundleURL
+        self.launchDate = launchDate
+        self.isHidden = isHidden
+        self.processKind = processKind
+    }
 
     var id: String { bundleIdentifier }
 }
@@ -50,10 +69,21 @@ final class WorkspaceService: ObservableObject {
     private var runningByBundleID: [String: RunningApp] = [:]
     private var quitLatency = QuitLatencyTracker()
 
+    /// Every running entry (regular and, when the opt-in is on, background
+    /// processes). Kept for tile composition and ghost resolution.
     var runningBundleIdentifiers: Set<String> { Set(runningByBundleID.keys) }
+
+    /// Only regular windowed apps, used where a background leftover must not
+    /// look like an open app (folder grouping, active window dots).
+    var regularRunningBundleIdentifiers: Set<String> {
+        Set(runningByBundleID.compactMap { key, value in
+            value.processKind == .regular ? key : nil
+        })
+    }
 
     private var observers: [NSObjectProtocol] = []
     private var cancellables: Set<AnyCancellable> = []
+    private var refreshTimer: Timer?
     private var attemptedMinimizedWindowPreviewIDs: Set<String> = []
     private var attemptedAppWindowPreviewIDs: Set<String> = []
     private var liveFocusPreviewSession: LiveWindowPreviewSession?
@@ -88,17 +118,45 @@ final class WorkspaceService: ObservableObject {
         subscribe()
         subscribeToPermissions()
         subscribeToRegistry()
+        observeChanges { [weak self] in
+            _ = DockyPreferences.shared.showsBackgroundProcessApps
+            self?.refresh()
+        }
+        .store(in: &cancellables)
+
+        // NSWorkspace has no notification for activation-policy changes (an
+        // app closing its last window and becoming a background/accessory
+        // process) or for a missed terminate event. A lightweight one-second
+        // backstop keeps the background-process opt-in and running state
+        // honest without waiting for an unrelated notification.
+        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refresh() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        refreshTimer = timer
     }
 
     deinit {
+        refreshTimer?.invalidate()
         let center = NSWorkspace.shared.notificationCenter
         for observer in observers {
             center.removeObserver(observer)
         }
     }
 
+    /// A regular windowed app. Background-only leftovers are tracked
+    /// separately so their tile never paints a normal running dot.
     func isRunning(bundleIdentifier: String) -> Bool {
-        runningByBundleID[bundleIdentifier] != nil
+        runningByBundleID[bundleIdentifier]?.processKind == .regular
+    }
+
+    /// A closed-window / background-process entry shown by the opt-in.
+    func isBackgroundProcess(bundleIdentifier: String) -> Bool {
+        runningByBundleID[bundleIdentifier]?.processKind == .background
+    }
+
+    func runningProcessKind(bundleIdentifier: String) -> RunningProcessKind? {
+        runningByBundleID[bundleIdentifier]?.processKind
     }
 
     func isFrontmost(bundleIdentifier: String) -> Bool {
@@ -123,7 +181,15 @@ final class WorkspaceService: ObservableObject {
         }
 
         let accessibilityGranted = PermissionsService.shared.accessibility == .granted
-        let allWindows = accessibilityGranted ? appWindows(bundleIdentifier: bundleIdentifier) : []
+        // Read a fresh AX list for this activation: the registry snapshot can
+        // lag a minimize that just happened (or miss a deminiaturized window),
+        // which used to make a tile click silently do nothing. Fall back to
+        // the cached registry when AX enumeration returns nothing.
+        var allWindows: [AppWindow] = []
+        if accessibilityGranted {
+            let fresh = WindowRegistry.shared.liveWindows(for: runningApp.processIdentifier)
+            allWindows = fresh.isEmpty ? appWindows(bundleIdentifier: bundleIdentifier) : fresh
+        }
         let visibleWindows = allWindows.filter { !$0.isMinimized }
         let isFrontmost = NSWorkspace.shared.frontmostApplication?.bundleIdentifier == bundleIdentifier
             && !runningApp.isHidden
@@ -140,10 +206,36 @@ final class WorkspaceService: ObservableObject {
             return
         }
 
-        // Running but every window is minimized: restore the most-recently-minimized.
-        if accessibilityGranted, visibleWindows.isEmpty, !allWindows.isEmpty,
-           let lastMinimized = minimizedWindows.last(where: { $0.bundleIdentifier == bundleIdentifier }) {
-            _ = restoreMinimizedWindow(lastMinimized)
+        // Every window is minimized: use the shared restore plan (MRU fresh
+        // window, else newest registry minimized fallback) and retry against
+        // a re-read list if the first focus targets a stale element.
+        if accessibilityGranted, visibleWindows.isEmpty, !allWindows.isEmpty {
+            let fallback = minimizedWindows
+                .filter { $0.bundleIdentifier == bundleIdentifier }
+                .map { WindowRestoreCandidate(identifier: $0.windowIdentifier, isMinimized: $0.isMinimized) }
+            let choice = MinimizedWindowRestorePlan.choice(
+                windows: allWindows.map { WindowRestoreCandidate(identifier: $0.windowIdentifier, isMinimized: $0.isMinimized) },
+                fallbackMinimized: fallback
+            )
+            let target: AppWindow?
+            switch choice {
+            case .restoreMinimized(let identifier), .focusVisible(let identifier):
+                target = allWindows.first { $0.windowIdentifier == identifier }
+                    ?? minimizedWindows.last { $0.bundleIdentifier == bundleIdentifier }
+            case .none:
+                target = minimizedWindows.last { $0.bundleIdentifier == bundleIdentifier }
+            }
+            if let target, focus(window: target) {
+                return
+            }
+            let refreshed = appWindows(bundleIdentifier: bundleIdentifier)
+            if MinimizedWindowRestorePlan.shouldRetry(focusSucceeded: false, hasFreshWindows: !refreshed.isEmpty),
+               let retryTarget = refreshed.first(where: { !$0.isMinimized }) ?? refreshed.first,
+               focus(window: retryTarget) {
+                return
+            }
+            runningApp.unhide()
+            runningApp.activateTransferringFrontmost(options: [.activateAllWindows])
             return
         }
 
@@ -159,8 +251,15 @@ final class WorkspaceService: ObservableObject {
         // A Dock tile targets the last-used window instead of raising every
         // window of a background app. Other activation callers keep their behavior.
         if focusSingleWindow, let window = visibleWindows.first ?? allWindows.first {
-            _ = focus(window: window)
-            return
+            if focus(window: window) {
+                return
+            }
+            // Stale element: refresh and retry once before the broad activate.
+            let refreshed = appWindows(bundleIdentifier: bundleIdentifier)
+            if let retry = refreshed.first(where: { !$0.isMinimized }) ?? refreshed.first,
+               focus(window: retry) {
+                return
+            }
         }
 
         // Default: bring the app forward.
@@ -627,12 +726,25 @@ final class WorkspaceService: ObservableObject {
     }
 
     func quit(bundleIdentifier: String, force: Bool = false) {
-        guard let runningApp = NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier).first else {
+        // Prefer the tracked entry's pid: a bundle can have a regular app and
+        // a background helper, and NSRunningApplication's first match may be
+        // either one.
+        let runningApp: NSRunningApplication?
+        if let entry = runningByBundleID[bundleIdentifier] {
+            runningApp = NSRunningApplication(processIdentifier: entry.processIdentifier)
+                ?? NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier).first
+        } else {
+            runningApp = NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier).first
+        }
+        guard let runningApp else {
             return
         }
 
-        quitLatency.recordRequest(bundleIdentifier)
-        DockyLog.write(.debug, "quit", "requested \(bundleIdentifier) force=\(force)")
+        let outcome: QuitRequestOutcome = force
+            ? .forced
+            : (isBackgroundProcess(bundleIdentifier: bundleIdentifier) ? .background : .polite)
+        quitLatency.recordRequest(bundleIdentifier, outcome: outcome)
+        DockyLog.write(.debug, "quit", "requested \(bundleIdentifier) force=\(force) pid=\(runningApp.processIdentifier)")
         #if APP_STORE_SANDBOX
         // `terminate` / `forceTerminate` on other apps return false
         // from the sandbox. We could attempt anyway, but routing
@@ -673,7 +785,8 @@ final class WorkspaceService: ObservableObject {
         }
         let ordered = WorkspaceSnapshot.runningApps(
             from: observed,
-            excludingBundleIdentifier: Bundle.main.bundleIdentifier
+            excludingBundleIdentifier: Bundle.main.bundleIdentifier,
+            includeBackgroundProcesses: DockyPreferences.shared.showsBackgroundProcessApps
         )
         let newMap = Dictionary(
             uniqueKeysWithValues: ordered.map { ($0.bundleIdentifier, $0) }

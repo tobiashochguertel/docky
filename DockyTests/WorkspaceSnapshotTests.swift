@@ -17,12 +17,14 @@ struct WorkspaceSnapshotTests {
         pid: pid_t = 42,
         launched: Date? = nil,
         hidden: Bool = false,
-        policy: NSApplication.ActivationPolicy = .regular
+        policy: NSApplication.ActivationPolicy = .regular,
+        bundleURL: URL? = nil
     ) -> WorkspaceRunningApp {
         WorkspaceRunningApp(
             bundleIdentifier: bundleIdentifier,
             localizedName: name,
             processIdentifier: pid,
+            bundleURL: bundleURL,
             launchDate: launched,
             isHidden: hidden,
             activationPolicy: policy
@@ -121,5 +123,82 @@ struct WorkspaceSnapshotTests {
     func quitAction() {
         #expect(WorkspaceQuitAction.action(force: false) == .terminate)
         #expect(WorkspaceQuitAction.action(force: true) == .forceTerminate)
+    }
+
+    // MARK: - Background process opt-in
+
+    private let appBundle = URL(fileURLWithPath: "/Applications/Example.app")
+    private let systemBundle = URL(fileURLWithPath: "/System/Applications/Mail.app")
+
+    @Test("Background processes are excluded unless the opt-in is on")
+    func backgroundExcludedByDefault() {
+        let observed = [app("com.example.background", name: "Example", policy: .accessory, bundleURL: appBundle)]
+        #expect(WorkspaceSnapshot.runningApps(from: observed, excludingBundleIdentifier: nil).isEmpty)
+        let included = WorkspaceSnapshot.runningApps(
+            from: observed,
+            excludingBundleIdentifier: nil,
+            includeBackgroundProcesses: true
+        )
+        #expect(included.map(\.bundleIdentifier) == ["com.example.background"])
+        #expect(included.first?.processKind == .background)
+    }
+
+    @Test("Background eligibility requires a user-facing bundle outside system paths")
+    func backgroundEligibilityMatrix() {
+        let candidates = [
+            app("com.example.accessory", name: "Accessory", policy: .accessory, bundleURL: appBundle),
+            app("com.example.prohibited", name: "Prohibited", policy: .prohibited, bundleURL: appBundle),
+            app("com.example.nameless", name: nil, policy: .accessory, bundleURL: appBundle),
+            app("com.example.no-url", name: "No URL", policy: .accessory),
+            app("com.apple.mail", name: "Mail", policy: .accessory, bundleURL: systemBundle),
+            app("com.apple.dock", name: "Dock", policy: .accessory, bundleURL: appBundle),
+            app("com.example.regular", name: "Regular", policy: .regular, bundleURL: appBundle),
+        ]
+        let eligible = WorkspaceSnapshot.runningApps(
+            from: candidates,
+            excludingBundleIdentifier: nil,
+            includeBackgroundProcesses: true
+        )
+        #expect(
+            eligible.map(\.bundleIdentifier) == [
+                "com.example.accessory",
+                "com.example.prohibited",
+                "com.example.regular",
+            ]
+        )
+        #expect(eligible.first { $0.bundleIdentifier == "com.example.regular" }?.processKind == .regular)
+        #expect(eligible.first { $0.bundleIdentifier == "com.example.accessory" }?.processKind == .background)
+    }
+
+    @Test("A regular process wins over a background process of the same bundle")
+    func regularWinsOverBackgroundDuplicate() {
+        let observed = [
+            app("com.example.mixed", name: "Mixed", pid: 1, launched: base, policy: .accessory, bundleURL: appBundle),
+            app("com.example.mixed", name: "Mixed", pid: 2, launched: base.addingTimeInterval(5), policy: .regular, bundleURL: appBundle),
+        ]
+        let included = WorkspaceSnapshot.runningApps(
+            from: observed,
+            excludingBundleIdentifier: nil,
+            includeBackgroundProcesses: true
+        )
+        #expect(included.count == 1)
+        #expect(included.first?.processKind == .regular)
+        #expect(included.first?.processIdentifier == 2)
+    }
+
+    @Test("Docky itself is excluded from background entries")
+    func backgroundExcludesDocky() {
+        let observed = [app(
+            "gt.quintero.Docky",
+            name: "Docky",
+            policy: .accessory,
+            bundleURL: URL(fileURLWithPath: "/Applications/Docky.app")
+        )]
+        let included = WorkspaceSnapshot.runningApps(
+            from: observed,
+            excludingBundleIdentifier: "gt.quintero.Docky",
+            includeBackgroundProcesses: true
+        )
+        #expect(included.isEmpty)
     }
 }

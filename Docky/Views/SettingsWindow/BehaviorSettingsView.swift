@@ -397,6 +397,17 @@ struct BehaviorSettingsView: View {
             .padding(.vertical, 4)
 
             VStack(alignment: .leading, spacing: 8) {
+                Toggle("Show Background Processes", isOn: $preferences.showsBackgroundProcessApps)
+                    .font(.headline)
+
+                Text("Keeps a tile for an app that closed its last window but still runs as a background process, like the current macOS Dock. The tile carries a background marker and disappears once the process exits.")
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.vertical, 4)
+            .disabled(!preferences.showsRunningApps)
+
+            VStack(alignment: .leading, spacing: 8) {
                 Toggle("Dim Idle App Icons", isOn: $preferences.dimsIdleAppIcons)
                     .font(.headline)
 
@@ -645,6 +656,16 @@ struct BehaviorSettingsView: View {
     @ViewBuilder
     private var appFoldersSection: some View {
         Section {
+            VStack(alignment: .leading, spacing: 8) {
+                Toggle("Show App Names in Folders", isOn: $preferences.showsAppFolderLabels)
+                    .font(.headline)
+
+                Text("Shows each included app's display name in an opened folder and in the folder tile's icon preview. Off by default so folders stay icon-only.")
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.vertical, 4)
+
             VStack(alignment: .leading, spacing: 8) {
                 Toggle("Shows Grouped Opened Apps In Dock", isOn: $preferences.showsGroupedOpenedAppsInDock)
                     .font(.headline)

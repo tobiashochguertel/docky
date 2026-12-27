@@ -41,11 +41,19 @@ final class DockBadgeService: ObservableObject {
     /// Bumped by `stop()` so a cancelled read cannot publish into a later
     /// `start()` generation.
     private var readGeneration: UInt64 = 0
+    private var observers: [NSObjectProtocol] = []
 
     private init() {}
 
     func badge(forBundleIdentifier bundleIdentifier: String) -> String? {
-        badgesByBundleID[bundleIdentifier]
+        if let exact = badgesByBundleID[bundleIdentifier] {
+            return exact
+        }
+        // Bundle ids are case-insensitive in practice (some apps ship a
+        // different capitalization than the Dock reports); fall back to a
+        // case-insensitive match so a variant never silently loses its badge.
+        let lowered = bundleIdentifier.lowercased()
+        return badgesByBundleID.first { $0.key.lowercased() == lowered }?.value
     }
 
     func start() {
@@ -59,6 +67,7 @@ final class DockBadgeService: ObservableObject {
         }
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
+        installWorkspaceObserversIfNeeded()
     }
 
     func stop() {
@@ -67,6 +76,30 @@ final class DockBadgeService: ObservableObject {
         readGeneration &+= 1
         readTask?.cancel()
         readTask = nil
+        for observer in observers {
+            NSWorkspace.shared.notificationCenter.removeObserver(observer)
+        }
+        observers.removeAll()
+    }
+
+    /// Public immediate refresh for probes/tests and Dock restarts.
+    func refreshNow() {
+        refresh()
+    }
+
+    /// Focus switches are the usual moment an app sets or clears its badge
+    /// (opening WhatsApp/Signal marks the conversation read). Also refresh
+    /// when the system Dock restarts so a recreated Dock cannot leave a stale
+    /// map around.
+    private func installWorkspaceObserversIfNeeded() {
+        guard observers.isEmpty else { return }
+        let center = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.didActivateApplicationNotification, NSWorkspace.didLaunchApplicationNotification] {
+            let token = center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.refresh() }
+            }
+            observers.append(token)
+        }
     }
 
     // MARK: - Polling
@@ -111,10 +144,49 @@ final class DockBadgeService: ObservableObject {
     /// detached task in `refresh()`; `internal` so integration probes and
     /// tests can exercise the real data path.
     nonisolated static func readBadgeMap() -> [String: String] {
+        let accessibility = AXIsProcessTrusted() ? readBadgesViaAccessibility() : [:]
         if let functions = LaunchServicesPrivate.functions {
-            return readBadgesViaLaunchServices(functions)
+            let launchServices = readBadgesViaLaunchServices(functions)
+            return mergeBadgeMaps(primary: launchServices, fallback: accessibility)
         }
-        return readBadgesViaAccessibility()
+        return normalizeBadgeMap(accessibility)
+    }
+
+    /// Merges the primary (LaunchServices) map with a secondary (Dock AX)
+    /// map. Primary wins when both know a bundle; the fallback fills apps the
+    /// primary missed (WhatsApp/Signal in the reported badge loss). Keys are
+    /// matched case-insensitively, values trimmed, empty values dropped.
+    nonisolated static func mergeBadgeMaps(
+        primary: [String: String],
+        fallback: [String: String]
+    ) -> [String: String] {
+        var result = normalizeBadgeMap(primary)
+        var seen = Set(result.keys.map { $0.lowercased() })
+        for (bundleID, rawValue) in fallback {
+            let trimmed = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { continue }
+            let lowered = bundleID.lowercased()
+            guard !seen.contains(lowered) else { continue }
+            result[bundleID] = trimmed
+            seen.insert(lowered)
+        }
+        return result
+    }
+
+    /// Canonicalizes one source map: trims values, drops empty entries and
+    /// collapses case-only duplicate bundle keys (first wins).
+    nonisolated static func normalizeBadgeMap(_ map: [String: String]) -> [String: String] {
+        var result: [String: String] = [:]
+        var seen = Set<String>()
+        for (bundleID, rawValue) in map.sorted(by: { $0.key < $1.key }) {
+            let trimmed = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { continue }
+            let lowered = bundleID.lowercased()
+            guard !seen.contains(lowered) else { continue }
+            result[bundleID] = trimmed
+            seen.insert(lowered)
+        }
+        return result
     }
 
     // MARK: - LaunchServices

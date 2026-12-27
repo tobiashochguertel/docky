@@ -53,6 +53,8 @@ struct TileView: View {
     @ObservedObject private var windowPreview = WindowPreviewWindowController.shared
     @ObservedObject private var tilePress = TilePressService.shared
     @ObservedObject private var dockBadges = DockBadgeService.shared
+    @ObservedObject private var responsiveness = AppResponsivenessService.shared
+    @ObservedObject private var handoff = HandoffActivityService.shared
 
     private static let finderBundleIdentifier = "com.apple.finder"
     private static let folderPopoverRetapGuardInterval: TimeInterval = 0.25
@@ -79,6 +81,8 @@ struct TileView: View {
         self._widgetExpansion = ObservedObject(wrappedValue: WidgetExpansionWindowController.shared)
         self._dockDrag = ObservedObject(wrappedValue: DockDragService.shared)
         self._dockBadges = ObservedObject(wrappedValue: DockBadgeService.shared)
+        self._responsiveness = ObservedObject(wrappedValue: AppResponsivenessService.shared)
+        self._handoff = ObservedObject(wrappedValue: HandoffActivityService.shared)
     }
 
     private func contextActions(modifierFlags: NSEvent.ModifierFlags) -> [ContextAction] {
@@ -513,12 +517,81 @@ struct TileView: View {
         }
     }
 
+    /// App bundle that this tile represents as a background-process leftover,
+    /// or `nil` for regular tiles.
+    private var backgroundProcessMarkerApp: AppTile? {
+        guard case .app(let app) = tile.content,
+              workspace.isBackgroundProcess(bundleIdentifier: app.bundleIdentifier) else {
+            return nil
+        }
+        return app
+    }
+
+    /// Active Handoff activity attached to this tile, if any.
+    private var handoffActivity: HandoffActivity? {
+        handoff.activity(forTileID: tile.id)
+    }
+
+    /// Small device marker painted on a Handoff tile so the device kind is
+    /// visible next to the providing app's icon.
+    private func handoffMarker(for activity: HandoffActivity) -> some View {
+        let side = max(12, effectiveTileSize * 0.24)
+        return Image(systemName: activity.deviceKind.symbolName)
+            .font(.system(size: side * 0.58, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: side, height: side)
+            .background(Color.accentColor.opacity(0.92), in: Circle())
+            .overlay {
+                Circle().strokeBorder(.white.opacity(0.25), lineWidth: 0.5)
+            }
+            .accessibilityLabel(activity.accessibilityLabel)
+    }
+
+    /// App tile currently classified as not responding, or `nil`.
+    private var notRespondingApp: AppTile? {
+        guard case .app(let app) = tile.content,
+              responsiveness.isNotResponding(bundleIdentifier: app.bundleIdentifier) else {
+            return nil
+        }
+        return app
+    }
+
+    /// Warning marker painted on a hung app's tile. The accessibility label
+    /// states the state explicitly for probes and VoiceOver.
+    private var notRespondingMarker: some View {
+        let side = max(12, effectiveTileSize * 0.24)
+        return Image(systemName: "exclamationmark.triangle.fill")
+            .font(.system(size: side * 0.58, weight: .bold))
+            .foregroundStyle(.white)
+            .frame(width: side, height: side)
+            .background(Color.red.opacity(0.92), in: Circle())
+            .overlay {
+                Circle().strokeBorder(.white.opacity(0.25), lineWidth: 0.5)
+            }
+            .accessibilityLabel(String(localized: "Not Responding"))
+    }
+
+    /// Small gear marker painted on closed-window/background-process tiles so
+    /// they read differently from regular running apps.
+    private var backgroundProcessMarker: some View {
+        let side = max(10, effectiveTileSize * 0.20)
+        return Image(systemName: "gearshape.2.fill")
+            .font(.system(size: side * 0.62, weight: .semibold))
+            .foregroundStyle(.primary.opacity(0.9))
+            .frame(width: side, height: side)
+            .background(.ultraThinMaterial, in: Circle())
+            .overlay {
+                Circle().strokeBorder(.white.opacity(0.16), lineWidth: 0.5)
+            }
+            .accessibilityLabel(String(localized: "Background process"))
+    }
+
     /// Notification badge text to paint over this tile, or `nil` when the
     /// feature is off or the app has no badge. App folders show the summed
     /// numeric badge of the apps they contain (mirroring how the count rolls
     /// up when running apps collapse into a folder).
     private var badgeText: String? {
-        guard preferences.showsAppBadges else { return nil }
+        guard preferences.showsAppBadges, handoffActivity == nil else { return nil }
         switch tile.content {
         case .app(let app):
             return dockBadges.badge(forBundleIdentifier: app.bundleIdentifier)
@@ -622,9 +695,27 @@ struct TileView: View {
                         .padding(appliedTileIconPadding)
                 }
             }
+            .overlay(alignment: .bottomTrailing) {
+                if backgroundProcessMarkerApp != nil {
+                    backgroundProcessMarker
+                        .padding(appliedTileIconPadding)
+                }
+            }
+            .overlay(alignment: .bottomLeading) {
+                if notRespondingApp != nil {
+                    notRespondingMarker
+                        .padding(appliedTileIconPadding)
+                }
+            }
             .overlay(alignment: .topLeading) {
                 if preferences.showsLayoutOverlay {
                     layoutDebugReadout
+                }
+            }
+            .overlay(alignment: .topLeading) {
+                if let handoffActivity {
+                    handoffMarker(for: handoffActivity)
+                        .padding(appliedTileIconPadding)
                 }
             }
             .border(preferences.showsLayoutOverlay ? Color.blue : Color.clear)
@@ -1324,25 +1415,34 @@ struct TileView: View {
     private var tooltipTitle: String? {
         switch tile.content {
         case .app(let app):
-            app.displayName
+            if let handoffActivity {
+                return "\(handoffActivity.displayName) — \(String(localized: "Continue from \(handoffActivity.deviceName)"))"
+            }
+            if responsiveness.isNotResponding(bundleIdentifier: app.bundleIdentifier) {
+                return String(localized: "\(app.displayName) — Not Responding")
+            }
+            if workspace.isBackgroundProcess(bundleIdentifier: app.bundleIdentifier) {
+                return String(localized: "\(app.displayName) — Background Process")
+            }
+            return app.displayName
         case .minimizedWindow(let window):
-            window.windowTitle
+            return window.windowTitle
         case .appFolder(let folder):
-            folder.displayName
+            return folder.displayName
         case .launchpad(let launchpad):
-            launchpad.title
+            return launchpad.title
         case .startMenu(let menu):
-            menu.title
+            return menu.title
         case .widget(let widget):
-            widget.title
+            return widget.title
         case .smartStack(let stack):
-            stack.title
+            return stack.title
         case .folder(let folder):
-            folder.displayName
+            return folder.displayName
         case .trash:
-            "Trash"
+            return "Trash"
         case .spacer, .flexibleSpacer, .divider:
-            nil
+            return nil
         }
     }
 
@@ -1579,6 +1679,10 @@ struct TileView: View {
         switch tile.content {
         case .app(let app):
             isTooltipPresented = false
+            if let handoffActivity {
+                _ = handoff.open(activity: handoffActivity)
+                return
+            }
             // Finder override: when the preference is on, clicking the
             // Finder tile opens the Start menu instead of activating
             // Finder. Gated on the Start menu being enabled so flipping
@@ -1830,12 +1934,37 @@ struct TileView: View {
             return []
         }
 
+        // A Handoff tile is a temporary continuation target, not a normal app
+        // instance: offer only the continuation action.
+        if let handoffActivity {
+            return [
+                .action(
+                    String(localized: "Continue \(handoffActivity.appName) from \(handoffActivity.deviceName)")
+                ) {
+                    _ = handoff.open(activity: handoffActivity)
+                },
+            ]
+        }
+
         let workspace = WorkspaceService.shared
         let windows = workspace.appWindows(bundleIdentifier: app.bundleIdentifier)
-        let actions = if let baseActions {
+        var actions = if let baseActions {
             injectingDockyAppOptions(into: baseActions, for: app)
         } else {
             fallbackAppContextActions(for: app, modifierFlags: modifierFlags)
+        }
+        // Promote Force Kill to the top for a hung app on the catalog path
+        // too, so both menu implementations behave the same. The fallback
+        // path has already inserted it above.
+        if baseActions != nil,
+           responsiveness.isNotResponding(bundleIdentifier: app.bundleIdentifier) {
+            let forceKill = ContextAction.action(
+                String(localized: "Force Kill"),
+                isDestructive: true
+            ) {
+                WorkspaceService.shared.quit(bundleIdentifier: app.bundleIdentifier, force: true)
+            }
+            actions = [forceKill, .divider] + actions
         }
         let withWindows = injectingAppWindowActions(windows, into: actions)
         let withFinder = injectingFinderHomeNavigation(into: withWindows, for: app)
@@ -1958,15 +2087,35 @@ struct TileView: View {
         modifierFlags: NSEvent.ModifierFlags
     ) -> [ContextAction] {
         let workspace = WorkspaceService.shared
-        let isRunning = workspace.isRunning(bundleIdentifier: app.bundleIdentifier)
+        let processKind = workspace.runningProcessKind(bundleIdentifier: app.bundleIdentifier)
+        let isRunning = processKind == .regular
+        let hasRunningProcess = processKind != nil
         let isPinned = tile.id.hasPrefix("pinned:")
         let canTogglePinned = app.bundleIdentifier != Self.finderBundleIdentifier
-        let useForceQuit = modifierFlags.contains(.option)
-        var actions: [ContextAction] = [
-            .action(String(localized: "Open")) {
-                workspace.activateOrOpen(bundleIdentifier: app.bundleIdentifier)
-            }
-        ]
+        let isNotResponding = responsiveness.isNotResponding(bundleIdentifier: app.bundleIdentifier)
+        let quitAction = AppContextActionPolicy.quitAction(
+            modifierFlags: modifierFlags,
+            isNotResponding: isNotResponding
+        )
+        let forceKill = {
+            workspace.quit(bundleIdentifier: app.bundleIdentifier, force: true)
+        }
+        var actions: [ContextAction] = []
+
+        // A hung app gets Force Kill at the very top without a modifier,
+        // mirroring the system Dock's Force Quit prompt.
+        if case .forceKill(promoted: true) = quitAction {
+            actions.append(.action(
+                String(localized: "Force Kill"),
+                isDestructive: true,
+                handler: forceKill
+            ))
+            actions.append(.divider)
+        }
+
+        actions.append(.action(String(localized: "Open")) {
+            workspace.activateOrOpen(bundleIdentifier: app.bundleIdentifier)
+        })
 
         if isRunning {
             actions.append(.action(String(localized: "Show All Windows")) {
@@ -1984,17 +2133,31 @@ struct TileView: View {
             })
         }
 
-        if isRunning && app.bundleIdentifier != Self.finderBundleIdentifier {
+        if hasRunningProcess && app.bundleIdentifier != Self.finderBundleIdentifier {
             actions.append(.divider)
             actions.append(.action(String(localized: "Hide")) {
                 workspace.hide(bundleIdentifier: app.bundleIdentifier)
             })
-            actions.append(.action(
-                useForceQuit ? "Force Quit" : "Quit",
-                isDestructive: useForceQuit
-            ) {
-                workspace.quit(bundleIdentifier: app.bundleIdentifier, force: useForceQuit)
-            })
+            // The promoted Force Kill already sits at the top; keep a polite
+            // Quit available below it instead of duplicating the item.
+            let secondary: AppQuitMenuAction
+            if case .forceKill(promoted: true) = quitAction {
+                secondary = .quit
+            } else {
+                secondary = quitAction
+            }
+            switch secondary {
+            case .quit:
+                actions.append(.action(String(localized: "Quit")) {
+                    workspace.quit(bundleIdentifier: app.bundleIdentifier, force: false)
+                })
+            case .forceKill:
+                actions.append(.action(
+                    String(localized: "Force Kill"),
+                    isDestructive: true,
+                    handler: forceKill
+                ))
+            }
         }
 
         return actions

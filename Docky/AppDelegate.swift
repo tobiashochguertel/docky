@@ -131,6 +131,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         WindowReservationService.shared.start()
         AutoQuitService.shared.start()
         DockBadgeService.shared.start()
+        AppResponsivenessService.shared.start()
+        HandoffActivityService.shared.start()
         AppIconInvalidationService.shared.start()
 
         // Must precede TileStore.syncPreferencesFromSystemDockIfNeeded

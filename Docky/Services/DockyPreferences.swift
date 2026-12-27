@@ -2101,6 +2101,16 @@ enum LaunchpadSortMode: String, CaseIterable, Codable, Identifiable {
         }
     }
 
+    /// Whether Docky keeps a tile for a closed-window app whose process is
+    /// still alive as a background/accessory agent, like the current macOS
+    /// Dock. Off by default.
+    var showsBackgroundProcessApps: Bool {
+        didSet {
+            guard showsBackgroundProcessApps != oldValue else { return }
+            defaults.set(showsBackgroundProcessApps, forKey: Keys.showsBackgroundProcessApps)
+        }
+    }
+
     /// Behavior when clicking an app tile whose app is already frontmost with at least one
     /// visible window. `.none` is the default; `.cycleWindows` and `.minimizeAll` are pro-only.
     var appTileFrontmostClickBehavior: AppTileFrontmostClickBehavior {
@@ -3801,6 +3811,7 @@ enum LaunchpadSortMode: String, CaseIterable, Codable, Identifiable {
         static let widgetHoverPreviewDelay = "docky.widgetHoverGrowDelay"
         static let showsActivePinnedSeparator = "docky.showsActivePinnedSeparator"
         static let showsRunningApps = "docky.showsRunningApps"
+        static let showsBackgroundProcessApps = "docky.showsBackgroundProcessApps"
         static let showsMinimizedWindows = "docky.showsMinimizedWindows"
         static let hidesDuringFullscreen = "docky.hidesDuringFullscreen"
         static let enablesShelveMode = "docky.enablesShelveMode"
@@ -3926,6 +3937,7 @@ enum LaunchpadSortMode: String, CaseIterable, Codable, Identifiable {
         static let widgetHoverPreviewDelay: TimeInterval = 1
         static let showsActivePinnedSeparator = true
         static let showsRunningApps = true
+        static let showsBackgroundProcessApps = false
         static let showsMinimizedWindows = true
         static let hidesDuringFullscreen = true
         static let enablesShelveMode = false
@@ -4076,6 +4088,7 @@ enum LaunchpadSortMode: String, CaseIterable, Codable, Identifiable {
         let storedWidgetHoverPreviewDelay = defaults.object(forKey: Keys.widgetHoverPreviewDelay) as? Double
         let storedShowsActivePinnedSeparator = defaults.object(forKey: Keys.showsActivePinnedSeparator) as? Bool
         let storedShowsRunningApps = defaults.object(forKey: Keys.showsRunningApps) as? Bool
+        let storedShowsBackgroundProcessApps = defaults.object(forKey: Keys.showsBackgroundProcessApps) as? Bool
         let storedShowsMinimizedWindows = defaults.object(forKey: Keys.showsMinimizedWindows) as? Bool
         let storedEnablesShelveMode = defaults.object(forKey: Keys.enablesShelveMode) as? Bool
         let storedShelveHidesFinder = defaults.object(forKey: Keys.shelveHidesFinder) as? Bool
@@ -4226,6 +4239,7 @@ enum LaunchpadSortMode: String, CaseIterable, Codable, Identifiable {
         self.widgetHoverPreviewDelay = max(storedWidgetHoverPreviewDelay ?? DefaultValues.widgetHoverPreviewDelay, 0)
         self.showsActivePinnedSeparator = storedShowsActivePinnedSeparator ?? DefaultValues.showsActivePinnedSeparator
         self.showsRunningApps = storedShowsRunningApps ?? DefaultValues.showsRunningApps
+        self.showsBackgroundProcessApps = storedShowsBackgroundProcessApps ?? DefaultValues.showsBackgroundProcessApps
         self.showsMinimizedWindows = storedShowsMinimizedWindows ?? DefaultValues.showsMinimizedWindows
         self.hidesDuringFullscreen = (defaults.object(forKey: Keys.hidesDuringFullscreen) as? Bool) ?? DefaultValues.hidesDuringFullscreen
         self.enablesShelveMode = storedEnablesShelveMode ?? DefaultValues.enablesShelveMode
@@ -4516,6 +4530,7 @@ enum LaunchpadSortMode: String, CaseIterable, Codable, Identifiable {
         shelveHidesTrash = DefaultValues.shelveHidesTrash
         hidesRecentApps = DefaultValues.hidesRecentApps
         showsRunningApps = DefaultValues.showsRunningApps
+        showsBackgroundProcessApps = DefaultValues.showsBackgroundProcessApps
         showsMinimizedWindows = DefaultValues.showsMinimizedWindows
         showsActivePinnedSeparator = DefaultValues.showsActivePinnedSeparator
 
@@ -4593,6 +4608,7 @@ enum LaunchpadSortMode: String, CaseIterable, Codable, Identifiable {
         widgetHoverPreviewDelay = DefaultValues.widgetHoverPreviewDelay
         showsActivePinnedSeparator = DefaultValues.showsActivePinnedSeparator
         showsRunningApps = DefaultValues.showsRunningApps
+        showsBackgroundProcessApps = DefaultValues.showsBackgroundProcessApps
         showsMinimizedWindows = DefaultValues.showsMinimizedWindows
         hidesDuringFullscreen = DefaultValues.hidesDuringFullscreen
         enablesShelveMode = DefaultValues.enablesShelveMode

@@ -38,6 +38,7 @@ enum CatalogContextFlag: String, Codable {
     case canTogglePin
     case isFinder
     case optionKey
+    case forceKillKey
 }
 
 enum CatalogInputKey: String, Codable, CaseIterable {
@@ -250,6 +251,8 @@ struct CatalogActionContext {
         case .canTogglePin: return canTogglePin
         case .isFinder: return isFinder
         case .optionKey: return modifierFlags.contains(.option)
+        case .forceKillKey:
+            return AppContextActionPolicy.usesForceKill(modifierFlags: modifierFlags)
         }
     }
 

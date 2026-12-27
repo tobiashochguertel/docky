@@ -86,4 +86,39 @@ struct QuitLatencyTrackerTests {
 
         #expect(env.captured.isEmpty)
     }
+
+    @Test("Samples record the outcome and flag over-budget departures")
+    func outcomeAndBudget() {
+        let env = LogEnvironment(level: "info")
+        let start = ContinuousClock.now
+        var instant = start
+        var tracker = QuitLatencyTracker(now: { instant })
+
+        tracker.recordRequest("com.example.forced", outcome: .forced)
+        tracker.recordRequest("com.example.background", outcome: .background)
+        instant = start.advanced(by: .milliseconds(750))
+        let samples = tracker.reportDeparted(["com.example.forced", "com.example.background"])
+        let byID = Dictionary(uniqueKeysWithValues: samples.map { ($0.bundleIdentifier, $0) })
+        #expect(byID["com.example.forced"]?.outcome == .forced)
+        #expect(byID["com.example.forced"]?.overBudget == true)
+        #expect(byID["com.example.background"]?.outcome == .background)
+        #expect(byID["com.example.background"]?.overBudget == true)
+        #expect(env.captured.count == 2)
+        #expect(env.captured.allSatisfy { $0.message.contains("SLOW budget=500ms") })
+    }
+
+    @Test("Departures inside the budget are not flagged")
+    func insideBudget() {
+        let env = LogEnvironment(level: "info")
+        let start = ContinuousClock.now
+        var instant = start
+        var tracker = QuitLatencyTracker(now: { instant })
+
+        tracker.recordRequest("com.example.app")
+        instant = start.advanced(by: .milliseconds(120))
+        let samples = tracker.reportDeparted(["com.example.app"])
+        #expect(samples.first?.overBudget == false)
+        #expect(env.captured.first?.message.contains("outcome=polite") == true)
+        #expect(env.captured.first?.message.contains("SLOW") == false)
+    }
 }

@@ -80,6 +80,10 @@ final class TileStore: ObservableObject {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.rebuildTiles() }
             .store(in: &cancellables)
+        HandoffActivityService.shared.$activities
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.rebuildTiles() }
+            .store(in: &cancellables)
         // `DockyPreferences` is `@Observable`. We observe each
         // property bundle through `observeChanges` so the same change
         // signal fires only when the relevant property mutates.
@@ -2239,10 +2243,25 @@ final class TileStore: ObservableObject {
             result.append(Tile(id: "divider:running", content: .divider))
             result.append(contentsOf: tilesWithWidgets(appendedTo: runningTiles))
         }
+        result.append(contentsOf: handoffTiles())
         result.append(Tile(id: "divider:trailing", content: .divider))
         let trailing = trailingTiles(withInsertedMinimizedWindows: minimizedWindowTiles)
         result.append(contentsOf: hidesTrash ? trailing.filter { !Self.isTrash($0) } : trailing)
         tiles = result.map(applyingAppWidgetDisplay(to:))
+    }
+
+    /// One dock tile for each active nearby-device Handoff activity, placed
+    /// just before the trailing divider like the system Dock's Handoff icon.
+    private func handoffTiles() -> [Tile] {
+        HandoffActivityService.shared.activities.map { activity in
+            Tile(
+                id: activity.tileID,
+                content: .app(AppTile(
+                    bundleIdentifier: activity.bundleIdentifier ?? "handoff.\(activity.id)",
+                    displayName: activity.displayName
+                ))
+            )
+        }
     }
 
     /// Inserts every `layout.insertions` entry the active theme defines
@@ -2374,12 +2393,12 @@ final class TileStore: ObservableObject {
             return []
         }
 
-        let runningBundleIdentifiers = WorkspaceService.shared.runningBundleIdentifiers
+        let regularBundleIdentifiers = WorkspaceService.shared.regularRunningBundleIdentifiers
         let hiddenBundleIdentifiers = Set(preferences.hiddenAppBundleIdentifiers)
         var result: [Tile] = []
 
         for app in folder.apps
-        where runningBundleIdentifiers.contains(app.bundleIdentifier)
+        where regularBundleIdentifiers.contains(app.bundleIdentifier)
             && !hiddenBundleIdentifiers.contains(app.bundleIdentifier) {
             let tile = Tile(
                 id: "folder-running:\(folder.identifier):\(app.bundleIdentifier)",

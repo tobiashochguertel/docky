@@ -159,7 +159,10 @@ final class WindowRegistry: ObservableObject {
     func switchable(includeMinimized: Bool) -> [AppWindow] {
         windows.filter { window in
             if window.isMinimized {
-                return includeMinimized && window.cgWindowID != nil
+                // Minimized windows often lose their CGWindowID in the
+                // WindowServer, but the AX element is still focusable; keep
+                // them whenever the switcher opted in.
+                return includeMinimized
             }
             return isCapturable(window)
         }
@@ -293,11 +296,6 @@ final class WindowRegistry: ObservableObject {
 
     // MARK: - Window operations
 
-    /// Brings `window` to the front. Prefers the SLPS path (private SkyLight)
-    /// because it targets a specific CGWindowID — only the picked window comes
-    /// forward, instead of every window of the app. Falls back to AX-raise +
-    /// `NSRunningApplication.activate()` when no CGWindowID is available
-    /// (rare; see `WindowRegistry.cgWindowID`) or when SLPS is unavailable.
     @discardableResult
     func focus(_ window: AppWindow) -> Bool {
         guard PermissionsService.shared.accessibility == .granted else {
@@ -309,17 +307,39 @@ final class WindowRegistry: ObservableObject {
             return false
         }
 
-        let restored: Bool
-        if window.isMinimized {
-            restored = AXUIElementSetAttributeValue(
+        // Ask AX for the current state instead of trusting the cached
+        // `isMinimized` flag: a registry update can lag the user's click.
+        let minimized = boolAttribute(kAXMinimizedAttribute as CFString, of: element) ?? window.isMinimized
+        if minimized {
+            let cleared = AXUIElementSetAttributeValue(
                 element,
                 kAXMinimizedAttribute as CFString,
                 kCFBooleanFalse
             ) == .success
-        } else {
-            restored = true
+            // Unhide and bring the app forward so the deminiaturize animation
+            // and Space switch resolve, then raise the window only after the
+            // attribute actually clears. Raising in the same turn races the
+            // genie animation and often leaves the window hidden behind other
+            // apps — the reported "minimized window does not come back" bug.
+            if let runningApp = NSRunningApplication(processIdentifier: window.processIdentifier) {
+                runningApp.unhide()
+                runningApp.activateTransferringFrontmost(options: [.activateAllWindows])
+            }
+            schedulePostDeminiaturizeFocus(window: window, element: element, attempt: 0)
+            return cleared
         }
 
+        return raiseWindow(window, element: element)
+    }
+
+    /// Raises an already-visible window: prefers the SLPS path (private
+    /// SkyLight) because it targets a specific CGWindowID — only the picked
+    /// window comes forward, instead of every window of the app. Falls back to
+    /// AX-raise + `NSRunningApplication.activate()` when no CGWindowID is
+    /// available (rare; see `WindowRegistry.cgWindowID`) or when SLPS is
+    /// unavailable.
+    @discardableResult
+    private func raiseWindow(_ window: AppWindow, element: AXUIElement) -> Bool {
         if let cgWindowID = window.cgWindowID,
            focusViaSLPS(pid: window.processIdentifier, cgWindowID: cgWindowID, element: element) {
             // SLPS doesn't unhide the app process itself; if it was hidden,
@@ -328,7 +348,7 @@ final class WindowRegistry: ObservableObject {
                runningApp.isHidden {
                 runningApp.unhide()
             }
-            return restored
+            return true
         }
 
         // Legacy fallback: raise via AX, then activate the whole app. This
@@ -343,7 +363,42 @@ final class WindowRegistry: ObservableObject {
             }
         }
 
-        return restored && raised
+        return raised
+    }
+
+    /// Re-checks the deminiaturize state on a short retry schedule and raises
+    /// the window once AX reports it is no longer minimized. The final attempt
+    /// always raises so a stuck animation does not leave the window unfocused.
+    private func schedulePostDeminiaturizeFocus(
+        window: AppWindow,
+        element: AXUIElement,
+        attempt: Int
+    ) {
+        let schedule = FocusRetrySchedule()
+        guard attempt < schedule.attempts else { return }
+        let delay = Self.timeInterval(for: schedule.delays[attempt])
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+            guard let self else { return }
+            let live = self.liveElement(for: window) ?? (self.isElementResponsive(element) ? element : nil)
+            guard let live else { return }
+
+            let stillMinimized = self.boolAttribute(kAXMinimizedAttribute as CFString, of: live) ?? false
+            if stillMinimized, attempt + 1 < schedule.attempts {
+                _ = AXUIElementSetAttributeValue(live, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
+                self.schedulePostDeminiaturizeFocus(window: window, element: live, attempt: attempt + 1)
+                return
+            }
+
+            let raised = self.raiseWindow(window, element: live)
+            if !raised, attempt + 1 < schedule.attempts {
+                self.schedulePostDeminiaturizeFocus(window: window, element: live, attempt: attempt + 1)
+            }
+        }
+    }
+
+    private static func timeInterval(for duration: Duration) -> TimeInterval {
+        let components = duration.components
+        return TimeInterval(components.seconds) + TimeInterval(components.attoseconds) / 1e18
     }
 
     private func focusViaSLPS(pid: pid_t, cgWindowID: CGWindowID, element: AXUIElement) -> Bool {

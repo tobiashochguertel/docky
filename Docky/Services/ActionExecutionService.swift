@@ -66,7 +66,10 @@ final class ActionExecutionService {
             return true
         case .quitApp:
             guard let bundleIdentifier = context.bundleIdentifier else { return false }
-            WorkspaceService.shared.quit(bundleIdentifier: bundleIdentifier, force: context.modifierFlags.contains(.option))
+            WorkspaceService.shared.quit(
+                bundleIdentifier: bundleIdentifier,
+                force: AppContextActionPolicy.usesForceKill(modifierFlags: context.modifierFlags)
+            )
             return true
         case .openFolderInFinder:
             guard case .folder(let folder) = context.tile.content else { return false }
