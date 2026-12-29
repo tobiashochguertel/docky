@@ -133,31 +133,31 @@ struct AppIconsSettingsView: View {
             let taskStart = ContinuousClock.now
             DockyLog.write(
                 .debug,
-                "settings",
+                .settings,
                 "app icons task start pinned=\(preferences.pinnedItems.count) "
                     + "trailing=\(preferences.trailingItems.count)"
             )
             let entriesStart = ContinuousClock.now
-            appEntries = DockyLog.time("settings", "app icons build entries") {
+            appEntries = DockyLog.time(.settings, "app icons build entries") {
                 buildAppEntries()
             }
             visibleAppEntriesCount = 50
             SettingsTrace.recordAppIconsEntries(
                 duration: entriesStart.duration(to: .now)
             )
-            themeIconURLs = DockyLog.time("settings", "app icons theme map") {
+            themeIconURLs = DockyLog.time(.settings, "app icons theme map") {
                 buildThemeIconURLs()
             }
             await refreshOtherApps()
             DockyLog.write(
                 .debug,
-                "settings",
+                .settings,
                 "app icons task done overrides=\(appEntries.count) "
                     + "folders=\(folderEntries.count) others=\(otherAppsModel.entries.count) "
                     + "loaded=\(otherAppsModel.isLoaded)"
             )
             let taskTotal = taskStart.duration(to: .now)
-            DockyLog.timing("settings", "app icons task total", taskTotal)
+            DockyLog.timing(.settings, "app icons task total", taskTotal)
             SettingsTrace.recordAppIconsTaskTotal(duration: taskTotal)
         }
     }
@@ -250,14 +250,14 @@ struct AppIconsSettingsView: View {
             }
         otherAppsModel.update(entries: entries)
         DockyLog.timing(
-            "settings",
+            .settings,
             "app icons other apps map \(entries.count) rows",
             mapStart.duration(to: .now)
         )
 
         let elapsed = startedAt.duration(to: .now)
         DockyLog.timing(
-            "settings",
+            .settings,
             "app icons snapshot \(snapshot.apps.count) apps, \(otherAppsModel.entries.count) others",
             elapsed
         )
@@ -278,7 +278,7 @@ struct AppIconsSettingsView: View {
     }
 
     private var folderEntries: [FolderIconSettingsEntry] {
-        DockyLog.time("settings", "app icons folder entries") {
+        DockyLog.time(.settings, "app icons folder entries") {
             buildFolderEntries()
         }
     }
@@ -448,7 +448,7 @@ private struct AppIconOverrideRow: View {
                 fileURL: entry.url
             )
             DockyLog.timing(
-                "icons",
+                .icons,
                 "settings row await \(entry.bundleIdentifier)",
                 awaitStart.duration(to: .now),
                 level: .trace,
@@ -458,7 +458,7 @@ private struct AppIconOverrideRow: View {
 
         let elapsed = startedAt.duration(to: .now)
         DockyLog.timing(
-            "icons",
+            .icons,
             "settings row \(entry.bundleIdentifier)",
             elapsed,
             level: .trace,

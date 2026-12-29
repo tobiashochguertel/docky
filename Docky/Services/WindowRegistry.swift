@@ -219,7 +219,7 @@ final class WindowRegistry: ObservableObject {
         }
         let elapsed = start.duration(to: .now)
         DockyLog.timing(
-            "windowserver",
+            .windowserver,
             "window bounds snapshot windows=\(descriptions.count)",
             elapsed,
             level: .trace
@@ -540,7 +540,7 @@ final class WindowRegistry: ObservableObject {
                 if result != .success {
                     DockyLog.write(
                         .error,
-                        "ax",
+                        .ax,
                         "restore AXEnhancedUserInterface failed pid=\(window.processIdentifier) \(window.bundleIdentifier) "
                             + "win=\(window.windowNumber.map(String.init) ?? window.windowIdentifier) AXError \(result.rawValue)"
                     )
@@ -553,7 +553,7 @@ final class WindowRegistry: ObservableObject {
         // the opposite side after the size change. Reapply the size afterward
         // because the source screen can constrain a cross-display expansion.
         let (posResult, sizeResult) = DockyLog.time(
-            "ax",
+            .ax,
             "resize pid=\(window.processIdentifier) \(window.bundleIdentifier) "
                 + "win=\(window.windowNumber.map(String.init) ?? window.windowIdentifier) to \(frame)"
         ) {
@@ -614,7 +614,7 @@ final class WindowRegistry: ObservableObject {
         guard !SigningIdentityGuard.isForeignSigned else {
             DockyLog.write(
                 .info,
-                "signing",
+                .signing,
                 "window observation skipped: this build is signed differently "
                     + "from \(SigningIdentityGuard.installedAppURL.path). "
                     + "Set DOCKY_ALLOW_FOREIGN_SIGNED_AX=1 to override."
@@ -760,7 +760,7 @@ final class WindowRegistry: ObservableObject {
         let existing = applicationObservers[pid]
         let bundleIdentifier = app.bundleIdentifier ?? "?"
         let startedAt = ContinuousClock.now
-        DockyLog.write(.debug, "ax", "install observer start \(bundleIdentifier)")
+        DockyLog.write(.debug, .ax, "install observer start \(bundleIdentifier)")
 
         observerInstallQueue.async { [weak self] in
             guard let self else { return }
@@ -802,7 +802,7 @@ final class WindowRegistry: ObservableObject {
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
                 self.observerInstallsInFlight.remove(pid)
-                DockyLog.timing("ax", "install observer \(bundleIdentifier)", elapsed)
+                DockyLog.timing(.ax, "install observer \(bundleIdentifier)", elapsed)
                 // The app may have quit, or observation may have stopped,
                 // while the AX server was blocked.
                 guard self.observationsActive, !app.isTerminated,
@@ -957,7 +957,7 @@ final class WindowRegistry: ObservableObject {
             return
         }
 
-        DockyLog.time("registry", "syncWindows pid=\(pid) \(app.bundleIdentifier ?? "?")") {
+        DockyLog.time(.registry, "syncWindows pid=\(pid) \(app.bundleIdentifier ?? "?")") {
             replaceWindows(forPID: pid, with: enumerateWindows(for: app))
         }
     }
@@ -970,7 +970,7 @@ final class WindowRegistry: ObservableObject {
         guard attempt < Self.syncRetryDelays.count else {
             DockyLog.write(
                 .debug,
-                "registry",
+                .registry,
                 "syncWindows pid=\(pid) gave up after \(attempt) retries (\(reason))"
             )
             removeWindows(for: pid)
@@ -978,7 +978,7 @@ final class WindowRegistry: ObservableObject {
         }
         DockyLog.write(
             .debug,
-            "registry",
+            .registry,
             "syncWindows pid=\(pid) retry \(attempt + 1) (\(reason))"
         )
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.syncRetryDelays[attempt]) { [weak self] in
@@ -1075,9 +1075,9 @@ final class WindowRegistry: ObservableObject {
         // minimize calls elsewhere, which still get the second.
         AXUIElementSetMessagingTimeout(appElement, Self.enumerationTimeout)
 
-        return DockyLog.time("registry", "enumerateWindows \(bundleID)") {
+        return DockyLog.time(.registry, "enumerateWindows \(bundleID)") {
             var rawWindows: CFArray?
-            let status = DockyLog.time("ax", "copy kAXWindowsAttribute \(bundleID)", level: .trace) {
+            let status = DockyLog.time(.ax, "copy kAXWindowsAttribute \(bundleID)", level: .trace) {
                 AXUIElementCopyAttributeValues(appElement, kAXWindowsAttribute as CFString, 0, 256, &rawWindows)
             }
             guard status == .success, let elements = rawWindows as? [AXUIElement] else {
@@ -1085,7 +1085,7 @@ final class WindowRegistry: ObservableObject {
                     enumerationBackoffUntil[pid] = ContinuousClock.now.advanced(by: Self.enumerationBackoff)
                     DockyLog.write(
                         .debug,
-                        "registry",
+                        .registry,
                         "enumerateWindows \(bundleID) timed out; keeping \(existingWindows.count) windows and backing off"
                     )
                 }
@@ -1563,7 +1563,7 @@ private func axObserverCallback(
 ) {
     guard let context else { return }
     let registry = Unmanaged<WindowRegistry>.fromOpaque(context).takeUnretainedValue()
-    DockyLog.time("ax", "event \(notificationName as String)") {
+    DockyLog.time(.ax, "event \(notificationName as String)") {
         registry.handleNotification(
             observer: observer,
             element: element,

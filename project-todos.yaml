@@ -3579,7 +3579,7 @@ todos:
         - "Want: string values keep compatibility with path overrides and OSLog categories"
         - "Want: call sites migrated without changing log output or matching"
         - "Want: tests cover matching, overrides and category output"
-    status: todo
+    status: done
     priority: medium
     tags: [logging, organization, api]
     created:
@@ -3596,3 +3596,7 @@ todos:
         kind: file
         relation: relates-to
         title: Logging and cross-cutting concerns in Docky
+    updated:
+      date: '2026-12-29'
+      time: 16:45:31
+      timezone: +01:00

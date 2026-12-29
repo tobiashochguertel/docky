@@ -199,7 +199,7 @@ final class IconCacheService {
         await iconLoadGate.signal()
 
         let elapsed = startedAt.duration(to: .now)
-        DockyLog.timing("icons", "async icon \(bundleIdentifier)", elapsed, level: .trace)
+        DockyLog.timing(.icons, "async icon \(bundleIdentifier)", elapsed, level: .trace)
 
         register(key, for: bundleIdentifier)
         return image
@@ -265,7 +265,7 @@ final class IconCacheService {
         let key = Self.previewThumbnailKey(for: url, maxPixelSize: maxPixelSize)
         if let cached = cache.object(forKey: key) { return cached }
         return await Task.detached(priority: .userInitiated) { [cache] in
-            DockyLog.time("icons", "preview thumbnail \(url.lastPathComponent)") {
+            DockyLog.time(.icons, "preview thumbnail \(url.lastPathComponent)") {
                 guard Self.isImageFile(url),
                       let image = Self.previewThumbnail(forImageFileURL: url, maxPixelSize: maxPixelSize) else {
                     return nil as NSImage?
@@ -283,7 +283,7 @@ final class IconCacheService {
         let uncached = urls.filter { cachedPreviewThumbnail(forFileURL: $0, maxPixelSize: maxPixelSize) == nil }
         guard !uncached.isEmpty else { return }
         Task.detached(priority: .utility) { [cache] in
-            DockyLog.time("icons", "preload thumbnails count=\(uncached.count)") {
+            DockyLog.time(.icons, "preload thumbnails count=\(uncached.count)") {
                 for url in uncached {
                     guard Self.isImageFile(url),
                           let image = Self.previewThumbnail(forImageFileURL: url, maxPixelSize: maxPixelSize) else {
@@ -344,7 +344,7 @@ final class IconCacheService {
         }
 
         revision &+= 1
-        DockyLog.write(.debug, "icons", "cache drop \(bundleIdentifier) keys=\(keys.count) revision=\(revision)")
+        DockyLog.write(.debug, .icons, "cache drop \(bundleIdentifier) keys=\(keys.count) revision=\(revision)")
     }
 
     /// Bundle ids with at least one cached icon key. Drives the fingerprint

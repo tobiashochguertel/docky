@@ -55,11 +55,11 @@ private final class AppUpdateFeedDelegate: NSObject, SPUUpdaterDelegate {
                         + "Accessibility, Screen Recording and Full Disk Access."
                 ]
             )
-            DockyLog.write(.info, "updates", "rejected update from \(shownHost)")
+            DockyLog.write(.info, .updates, "rejected update from \(shownHost)")
             return false
         }
 
-        DockyLog.write(.info, "updates", "accepting update from \(updateHost ?? "unknown")")
+        DockyLog.write(.info, .updates, "accepting update from \(updateHost ?? "unknown")")
         return true
     }
 }

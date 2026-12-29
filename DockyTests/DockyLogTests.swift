@@ -170,6 +170,38 @@ struct DockyLogTests {
         #expect(env.captured.contains { $0.category == "compositor.blur" && $0.message.contains("radius=0") })
     }
 
+    @Test("Typed log paths stay normalized and unique")
+    func typedPathValues() {
+        #expect(DockyLogPath.compositor.rawValue == "compositor")
+        #expect(DockyLogPath.compositorBlur.rawValue == "compositor.blur")
+        #expect(DockyLogPath.compositorGPU.rawValue == "compositor.gpu")
+        #expect(DockyLogPath.compositorHUD.rawValue == "compositor.hud")
+        #expect(DockyLogPath.compositorLayer.rawValue == "compositor.layer")
+        #expect(Set(DockyLogPath.allCases.map(\.rawValue)).count == DockyLogPath.allCases.count)
+        #expect(DockyLogPath.allCases.allSatisfy {
+            DockyLog.normalizePath($0.rawValue) == $0.rawValue
+        })
+    }
+
+    @Test("Typed paths use the same gate and report string categories")
+    func typedPathOverloads() {
+        let env = LogEnvironment(
+            level: "off",
+            pathLevels: "compositor=debug, workspace=off",
+            threshold: .milliseconds(50)
+        )
+        #expect(DockyLog.isEnabled(.debug, category: .compositorGPU))
+        #expect(!DockyLog.isEnabled(.debug, category: .workspace))
+        DockyLog.write(.debug, .compositorGPU, "gpu")
+        DockyLog.write(.debug, .workspace, "ws")
+        DockyLog.timing(.compositorBlur, "fast", .milliseconds(1))
+        let result = DockyLog.time(.workspace, "refresh") { 7 }
+        #expect(result == 7)
+        #expect(env.captured.map(\.category) == ["compositor.gpu", "compositor.blur"])
+        #expect(env.captured.first?.message == "gpu")
+        #expect(env.captured.last?.message.hasPrefix("fast ") == true)
+    }
+
     @Test("Duration.milliseconds converts seconds and attoseconds")
     func millisecondsConversion() {
         #expect(Duration.seconds(2).milliseconds == 2000)

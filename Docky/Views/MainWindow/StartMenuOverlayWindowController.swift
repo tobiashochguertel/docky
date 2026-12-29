@@ -111,7 +111,7 @@ final class StartMenuOverlayWindowController: NSWindowController {
         mainWindow = MainWindow.interactionWindow
         DockyLog.write(
             .debug,
-            "overlays",
+            .overlays,
             "adopt StartMenuOverlayWindowController panel=\(mainWindow?.assignedDisplayID.map(String.init) ?? "?")"
         )
         guard let panel = window as? StartMenuPanel, let main = mainWindow else { return }

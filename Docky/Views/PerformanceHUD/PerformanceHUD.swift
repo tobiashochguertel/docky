@@ -44,10 +44,10 @@ final class PerformanceHUDController {
         position()
         let start = ContinuousClock.now
         panel?.orderFrontRegardless()
-        DockyLog.timing("compositor.hud", "performance HUD order front", start.duration(to: .now))
+        DockyLog.timing(.compositorHUD, "performance HUD order front", start.duration(to: .now))
         DockyLog.write(
             .debug,
-            "compositor.hud",
+            .compositorHUD,
             "performance HUD shown backdrop=\(DockyPreferences.shared.effectiveDisablesGlassLook ? "solid" : "material")"
         )
 

@@ -2205,7 +2205,7 @@ final class TileStore: ObservableObject {
         let clock = ContinuousClock()
         let started = clock.now
         DockPerformanceRecorder.shared.beginLayoutPass(cause: cause)
-        DockyLog.time("tiles", "rebuildTiles") { rebuildTileList() }
+        DockyLog.time(.tiles, "rebuildTiles") { rebuildTileList() }
         let duration = started.duration(to: clock.now).milliseconds
         DockPerformanceRecorder.shared.recordTileListRebuild(durationMilliseconds: duration)
     }

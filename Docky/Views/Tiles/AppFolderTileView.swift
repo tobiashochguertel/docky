@@ -867,7 +867,7 @@ struct AppFolderPopoverView: View {
         let size = metrics.size(forAppCount: appCount)
         DockyLog.write(
             .debug,
-            "folders",
+            .folders,
             "popover size apps=\(appCount) icon=\(Int(metrics.iconSize)) labels=\(metrics.showsLabels) width=\(Int(size.width)) height=\(Int(size.height))"
         )
         return size

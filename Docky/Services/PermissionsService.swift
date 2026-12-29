@@ -335,7 +335,7 @@ final class PermissionsService: ObservableObject {
         if prompt, !shouldPrompt {
             DockyLog.write(
                 .info,
-                "signing",
+                .signing,
                 "accessibility prompt suppressed for a differently signed build"
             )
         }
@@ -350,7 +350,7 @@ final class PermissionsService: ObservableObject {
         if SigningIdentityGuard.isForeignSigned {
             DockyLog.write(
                 .info,
-                "signing",
+                .signing,
                 "screen recording prompt suppressed for a differently signed build"
             )
             let granted = CGPreflightScreenCaptureAccess()
@@ -367,7 +367,7 @@ final class PermissionsService: ObservableObject {
            permission == .accessibility || permission == .screenCapture {
             DockyLog.write(
                 .info,
-                "signing",
+                .signing,
                 "permission alert for \(permission.rawValue) suppressed "
                     + "(\(actionTitle)): this build is signed differently from the installed app"
             )

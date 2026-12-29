@@ -35,6 +35,43 @@ nonisolated enum DockyLogLevel: String, CaseIterable, Comparable {
     }
 }
 
+/// The permanent logging paths used across Docky. The raw values are the
+/// categories passed to `DockyLog` and to OSLog, so they must stay stable and
+/// compatible with `docky.logPathLevels` and path-prefix matching.
+nonisolated enum DockyLogPath: String, CaseIterable, Sendable {
+    case applescript
+    case ax
+    case badges
+    case compositor
+    case compositorBlur = "compositor.blur"
+    case compositorGPU = "compositor.gpu"
+    case compositorHUD = "compositor.hud"
+    case compositorLayer = "compositor.layer"
+    case discovery
+    case displays
+    case folders
+    case handoff
+    case icons
+    case magnification
+    case media
+    case overlays
+    case pointer
+    case quit
+    case registry
+    case responsiveness
+    case settings
+    case signing
+    case systemdock
+    case tiles
+    case tooltip
+    case updates
+    case view
+    case widgets
+    case window
+    case windowserver
+    case workspace
+}
+
 /// One timing measurement, independent of whether it was written to the log.
 /// A live consumer (the Performance HUD) uses this to show numbers while the
 /// log level is `off`.
@@ -187,10 +224,18 @@ nonisolated enum DockyLog {
         return snapshot.isEnabled(messageLevel, category: category)
     }
 
+    static func isEnabled(_ messageLevel: DockyLogLevel, category: DockyLogPath) -> Bool {
+        isEnabled(messageLevel, category: category.rawValue)
+    }
+
     static func write(_ messageLevel: DockyLogLevel, _ category: String, _ message: @autoclosure () -> String) {
         let snapshot = configuration
         guard snapshot.isEnabled(messageLevel, category: category) else { return }
         writeSink(message(), category, messageLevel.osLogType)
+    }
+
+    static func write(_ messageLevel: DockyLogLevel, _ category: DockyLogPath, _ message: @autoclosure () -> String) {
+        write(messageLevel, category.rawValue, message())
     }
 
     /// Reports one measurement. Entries at or above `slowThreshold` are
@@ -201,6 +246,16 @@ nonisolated enum DockyLog {
     /// `slowAfter` raises the threshold for one entry. Use it for spans that
     /// legitimately wait on a shared gate: those durations overlap with other
     /// work and do not mean the caller stalled.
+    static func timing(
+        _ category: DockyLogPath,
+        _ name: @autoclosure () -> String,
+        _ duration: Duration,
+        level: DockyLogLevel = .debug,
+        slowAfter: Duration? = nil
+    ) {
+        timing(category.rawValue, name(), duration, level: level, slowAfter: slowAfter)
+    }
+
     static func timing(
         _ category: String,
         _ name: @autoclosure () -> String,
@@ -238,6 +293,16 @@ nonisolated enum DockyLog {
     /// Times `body` and reports `name` with its duration. Slow sections are
     /// reported even when the level is off; the rest follow `level` and any
     /// matching path override.
+    @discardableResult
+    static func time<T>(
+        _ category: DockyLogPath,
+        _ name: @autoclosure () -> String,
+        level: DockyLogLevel = .debug,
+        _ body: () throws -> T
+    ) rethrows -> T {
+        try time(category.rawValue, name(), level: level, body)
+    }
+
     @discardableResult
     static func time<T>(
         _ category: String,
@@ -296,11 +361,11 @@ extension View {
     /// Release builds count WindowServer queries and blur changes only.
     @inline(__always) static func traceChanges() {
         let snapshot = DockyLog.configuration
-        if snapshot.isEnabled(.debug, category: CompositorDiagnostics.logCategory) {
+        if snapshot.isEnabled(.debug, category: CompositorDiagnostics.logCategory.rawValue) {
             CompositorDiagnostics.shared.recordBody("\(Self.self)")
         }
-        guard snapshot.isEnabled(.trace, category: "view") else { return }
-        DockyLog.write(.trace, "view", "\(Self.self) body")
+        guard snapshot.isEnabled(.trace, category: DockyLogPath.view.rawValue) else { return }
+        DockyLog.write(.trace, DockyLogPath.view, "\(Self.self) body")
         _ = Self._printChanges()
     }
 }

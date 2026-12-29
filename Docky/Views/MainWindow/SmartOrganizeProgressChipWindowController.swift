@@ -92,7 +92,7 @@ final class SmartOrganizeProgressChipWindowController: NSWindowController {
             mainWindow = interaction
             DockyLog.write(
                 .debug,
-                "overlays",
+                .overlays,
                 "adopt \(type(of: self)) panel=\(interaction.assignedDisplayID.map(String.init) ?? "?")"
             )
         }

@@ -442,7 +442,7 @@ final class MainWindow: NSPanel {
         title = "Docky — \(screen.localizedName)"
         DockyLog.write(
             .debug,
-            "displays",
+            .displays,
             "pin id=\(assignedDisplayID.map(String.init) ?? "?") "
                 + "screen=\(Int(screen.frame.width))x\(Int(screen.frame.height)) "
                 + "origin=\(Int(screen.frame.minX)),\(Int(screen.frame.minY)) "
@@ -458,7 +458,7 @@ final class MainWindow: NSPanel {
         guard assignedDisplayID != nil else { return }
         assignedDisplayID = nil
         title = "Window"
-        DockyLog.write(.debug, "displays", "unpin ownsOverlays=\(ownsOverlays)")
+        DockyLog.write(.debug, .displays, "unpin ownsOverlays=\(ownsOverlays)")
         updatePointerScreenMonitoring()
         refreshDisplayFrame()
     }
@@ -568,7 +568,7 @@ final class MainWindow: NSPanel {
         )
         let elapsed = start.duration(to: .now)
         DockyLog.timing(
-            "compositor.blur",
+            .compositorBlur,
             "dock backdrop blur radius=\(radius) result=\(result)",
             elapsed
         )
@@ -796,7 +796,7 @@ final class MainWindow: NSPanel {
         revealMonitorEvents = events
 
         DockPointerRouter.shared.setMask(events, channel: .reveal, for: self) { [weak self] event in
-            DockyLog.write(.trace, "pointer", "revealMonitor type=\(event.type.rawValue) mouse=\(NSEvent.mouseLocation)")
+            DockyLog.write(.trace, .pointer, "revealMonitor type=\(event.type.rawValue) mouse=\(NSEvent.mouseLocation)")
             self?.syncPointerPresence()
         }
     }
@@ -921,7 +921,7 @@ final class MainWindow: NSPanel {
             revealTriggerZone: revealTriggerZone,
             location: location
         )
-        DockyLog.write(.trace, "pointer", "syncPointerPresence loc=\(location) contains=\(containsPointer) inside=\(isPointerInsideWindow) state=\(visibilityState) zone=\(revealTriggerZone)")
+        DockyLog.write(.trace, .pointer, "syncPointerPresence loc=\(location) contains=\(containsPointer) inside=\(isPointerInsideWindow) state=\(visibilityState) zone=\(revealTriggerZone)")
         if containsPointer, !isPointerInsideWindow {
             pointerDidEnterWindow()
         } else if !containsPointer, isPointerInsideWindow {
@@ -1010,7 +1010,7 @@ final class MainWindow: NSPanel {
         // mechanism: an in-place panel toggled by alpha and hit testing.
         DockyLog.write(
             .trace,
-            "window",
+            .window,
             "visibility=\(state == .visible ? "visible" : "hidden") placement=inPlace "
                 + "alpha=\(presentation.alpha) ignoresMouseEvents=\(presentation.ignoresMouseEvents)"
         )
@@ -1447,7 +1447,7 @@ final class MainWindow: NSPanel {
         }
         let queryElapsed = queryStart.duration(to: .now)
         DockyLog.timing(
-            "windowserver",
+            .windowserver,
             "content overlap window list windows=\(windows.count)",
             queryElapsed,
             level: .trace
@@ -1532,7 +1532,7 @@ final class MainWindow: NSPanel {
         }
         for pid in candidatePIDs {
             let found = DockyLog.time(
-                "ax",
+                .ax,
                 "fullscreen candidate enumerate pid=\(pid)",
                 level: .trace
             ) {

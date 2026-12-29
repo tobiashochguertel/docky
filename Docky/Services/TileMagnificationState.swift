@@ -113,7 +113,7 @@ final class TileMagnificationState {
             strength: pointer.strength,
             cursorAxisLocation: cursor
         )
-        let resolved = DockyLog.time("magnification", "resolve", level: .trace) {
+        let resolved = DockyLog.time(.magnification, "resolve", level: .trace) {
             DockMagnificationLayout(
                 items: context.items,
                 spacing: context.spacing,

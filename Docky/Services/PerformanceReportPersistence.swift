@@ -72,7 +72,7 @@ enum PerformanceReportPersistence {
             }
             try encoder.encode(payload).write(to: url, options: .atomic)
         } catch {
-            DockyLog.write(.error, "settings", "performance report save failed: \(error)")
+            DockyLog.write(.error, .settings, "performance report save failed: \(error)")
         }
     }
 

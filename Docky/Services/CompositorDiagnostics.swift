@@ -25,11 +25,11 @@ nonisolated final class CompositorDiagnostics: @unchecked Sendable {
     static let shared = CompositorDiagnostics()
 
     /// Logging path for the periodic GPU/compositor summary.
-    static let logCategory = "compositor.gpu"
+    static let logCategory: DockyLogPath = .compositorGPU
     /// Logging path for backdrop-blur changes.
-    static let blurCategory = "compositor.blur"
+    static let blurCategory: DockyLogPath = .compositorBlur
     /// Logging path for explicit layer/compositing changes.
-    static let layerCategory = "compositor.layer"
+    static let layerCategory: DockyLogPath = .compositorLayer
 
     private struct Snapshot {
         var bodyCounts: [String: Int]

@@ -38,7 +38,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         if SigningIdentityGuard.isForeignSigned {
             DockyLog.write(
                 .info,
-                "signing",
+                .signing,
                 "running a differently signed build; AX observation and permission "
                     + "prompts are disabled so a grant cannot bind to another requirement. "
                     + "Set DOCKY_ALLOW_FOREIGN_SIGNED_AX=1 to override."
@@ -116,13 +116,13 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         }
 
         let requestedPane = ProcessInfo.processInfo.environment["DOCKY_UI_TEST_SETTINGS_PANE"]
-        DockyLog.write(.debug, "settings", "test hook env=\(requestedPane ?? "-")")
+        DockyLog.write(.debug, .settings, "test hook env=\(requestedPane ?? "-")")
         if let pane = requestedPane, !pane.isEmpty {
             // Dispatch rather than Task.sleep: the startup window-registry sync
             // can block the main thread for seconds, and a queued main-queue
             // block survives that where a sleeping task may not get scheduled.
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                DockyLog.write(.debug, "settings", "test hook requesting pane \(pane)")
+                DockyLog.write(.debug, .settings, "test hook requesting pane \(pane)")
                 SettingsNavigator.shared.requestPane(id: pane)
             }
         }
@@ -150,7 +150,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         PermissionsService.shared.refresh()
         DockyLog.write(
             .debug,
-            "displays",
+            .displays,
             "setupComplete=\(PermissionsService.shared.setupComplete) "
                 + "setup=\(PermissionsService.shared.setupPermissions.map(\.rawValue)) "
                 + "skipped=\(UserDefaults.standard.stringArray(forKey: "docky.skippedPermissions") ?? [])"
@@ -428,7 +428,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     /// parses the resulting DockyLog events into a timing report.
     #if DEBUG
     private func startSettingsProbe() {
-        DockyLog.write(.info, "settings", "probe start")
+        DockyLog.write(.info, .settings, "probe start")
         // After the 3 s prewarm window, so the probe measures the path a user
         // gets after the app has settled.
         DispatchQueue.main.asyncAfter(deadline: .now() + 4.0) { [weak self] in
@@ -442,7 +442,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private func advanceSettingsProbe(index: Int) {
         let panes = SettingsPane.allCases
         guard index < panes.count else {
-            DockyLog.write(.info, "settings", "probe complete")
+            DockyLog.write(.info, .settings, "probe complete")
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                 NSApp.terminate(nil)
             }
@@ -531,13 +531,13 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         NSApp.activate(ignoringOtherApps: true)
         let activateAt = ContinuousClock.now
 
-        DockyLog.timing("settings", "window policy regular", startedAt.duration(to: policyAt))
-        DockyLog.timing("settings", "window controller", policyAt.duration(to: controllerAt))
-        DockyLog.timing("settings", "window order front", controllerAt.duration(to: showAt))
-        DockyLog.timing("settings", "window make key", showAt.duration(to: keyAt))
-        DockyLog.timing("settings", "window activate", keyAt.duration(to: activateAt))
+        DockyLog.timing(.settings, "window policy regular", startedAt.duration(to: policyAt))
+        DockyLog.timing(.settings, "window controller", policyAt.duration(to: controllerAt))
+        DockyLog.timing(.settings, "window order front", controllerAt.duration(to: showAt))
+        DockyLog.timing(.settings, "window make key", showAt.duration(to: keyAt))
+        DockyLog.timing(.settings, "window activate", keyAt.duration(to: activateAt))
         DockyLog.timing(
-            "settings",
+            .settings,
             "window shown created=\(created)",
             startedAt.duration(to: .now)
         )
@@ -636,7 +636,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         let extraIDs = additionalMainWindowControllers.keys.sorted()
         DockyLog.write(
             .debug,
-            "displays",
+            .displays,
             "sync allDisplays=\(DockyPreferences.shared.windowDisplayTarget == .allDisplays) "
                 + "screens=\(topology.displays.count) owner=\(plan.ownerDisplayID.map(String.init) ?? "none") "
                 + "extras=\(extraIDs)"
@@ -648,7 +648,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         if actualPanels != expectedPanels {
             DockyLog.write(
                 .info,
-                "displays",
+                .displays,
                 "panel count mismatch: \(actualPanels) panels for \(expectedPanels) expected "
                     + "(screens=\(topology.displays.count) extras=\(extraIDs))"
             )

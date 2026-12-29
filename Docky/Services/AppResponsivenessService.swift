@@ -87,7 +87,7 @@ final class AppResponsivenessService: ObservableObject {
     func start() {
         guard timer == nil else { return }
         if PermissionsService.shared.accessibility != .granted {
-            DockyLog.write(.info, "responsiveness", "Accessibility not granted; hang detection idle")
+            DockyLog.write(.info, .responsiveness, "Accessibility not granted; hang detection idle")
         }
         probeNow()
         let timer = Timer(timeInterval: pollInterval, repeats: true) { [weak self] _ in
@@ -142,7 +142,7 @@ final class AppResponsivenessService: ObservableObject {
             guard let self, !Task.isCancelled, currentGeneration == self.generation else { return }
             self.probeTask = nil
             DockyLog.timing(
-                "responsiveness",
+                .responsiveness,
                 "probe pass apps=\(running.count)",
                 probeStart.duration(to: .now),
                 level: .trace
@@ -159,7 +159,7 @@ final class AppResponsivenessService: ObservableObject {
             if changed || next != self.notRespondingBundleIDs {
                 self.notRespondingBundleIDs = next
                 let summary = next.isEmpty ? "-" : next.sorted().joined(separator: ", ")
-                DockyLog.write(.info, "responsiveness", "not-responding set changed [\(summary)]")
+                DockyLog.write(.info, .responsiveness, "not-responding set changed [\(summary)]")
             }
         }
     }

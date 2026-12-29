@@ -55,7 +55,7 @@ struct QuitLatencyTracker {
                 : ""
             DockyLog.write(
                 .info,
-                "quit",
+                .quit,
                 "\(bundleID) left running list \(String(format: "%.1f", ms)) ms after quit request"
                     + " outcome=\(pending.outcome.rawValue)\(suffix)"
             )

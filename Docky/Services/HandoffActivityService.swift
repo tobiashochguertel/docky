@@ -177,11 +177,11 @@ final class HandoffActivityService: ObservableObject {
 
         if isFixtureEnabled {
             ingest(Self.fixtureSignal)
-            DockyLog.write(.info, "handoff", "debug fixture active: \(Self.fixtureSignal.id)")
+            DockyLog.write(.info, .handoff, "debug fixture active: \(Self.fixtureSignal.id)")
         } else {
             DockyLog.write(
                 .info,
-                "handoff",
+                .handoff,
                 "no system Handoff source configured; waiting for a provider signal"
             )
         }
@@ -244,23 +244,23 @@ final class HandoffActivityService: ObservableObject {
     func open(activity: HandoffActivity) -> Bool {
         guard let bundleIdentifier = activity.bundleIdentifier,
               !bundleIdentifier.isEmpty else {
-            DockyLog.write(.info, "handoff", "activity \(activity.id) has no bundle identifier; cannot continue")
+            DockyLog.write(.info, .handoff, "activity \(activity.id) has no bundle identifier; cannot continue")
             return false
         }
         if let running = NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier).first {
             running.unhide()
             running.activateTransferringFrontmost(options: [.activateAllWindows])
-            DockyLog.write(.info, "handoff", "continue \(activity.id) via running \(bundleIdentifier)")
+            DockyLog.write(.info, .handoff, "continue \(activity.id) via running \(bundleIdentifier)")
             return true
         }
         guard let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier) else {
-            DockyLog.write(.info, "handoff", "app \(bundleIdentifier) not installed; ignoring activity \(activity.id)")
+            DockyLog.write(.info, .handoff, "app \(bundleIdentifier) not installed; ignoring activity \(activity.id)")
             return false
         }
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = true
         NSWorkspace.shared.openApplication(at: appURL, configuration: configuration, completionHandler: nil)
-        DockyLog.write(.info, "handoff", "continue \(activity.id) by launching \(bundleIdentifier)")
+        DockyLog.write(.info, .handoff, "continue \(activity.id) by launching \(bundleIdentifier)")
         return true
     }
 

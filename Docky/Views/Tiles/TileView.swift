@@ -2737,7 +2737,7 @@ private struct TileTooltipPopoverPresenter: NSViewRepresentable {
     func makeNSView(context: Context) -> TooltipAnchorView {
         let view = TooltipAnchorView()
         view.onRemovedFromWindow = { [coordinator = context.coordinator] in
-            DockyLog.write(.trace, "tooltip", "anchor removed from window")
+            DockyLog.write(.trace, .tooltip, "anchor removed from window")
             coordinator.close()
         }
         return view
@@ -2852,7 +2852,7 @@ private final class TileTooltipWindow {
         if panel.alphaValue != 1 {
             panel.alphaValue = 1
         }
-        DockyLog.write(.trace, "tooltip", "show title=\(title) edge=\(edge.rawValue) frame=\(panel.frame)")
+        DockyLog.write(.trace, .tooltip, "show title=\(title) edge=\(edge.rawValue) frame=\(panel.frame)")
     }
 
     func hide(owner: AnyObject) {
@@ -2861,7 +2861,7 @@ private final class TileTooltipWindow {
         guard self.owner == nil || self.owner === owner else { return }
         self.owner = nil
         panel.alphaValue = 0
-        DockyLog.write(.trace, "tooltip", "hide frame=\(panel.frame)")
+        DockyLog.write(.trace, .tooltip, "hide frame=\(panel.frame)")
     }
 }
 

@@ -26,7 +26,7 @@ final class MediaArtwork: Equatable {
         guard let image = NSImage(data: data) else { return nil }
         self.data = data
         self.image = image
-        self.averageColor = DockyLog.time("media", "artwork averageColor") {
+        self.averageColor = DockyLog.time(.media, "artwork averageColor") {
             Self.averageColor(of: image)
         }
     }
@@ -589,7 +589,7 @@ private final class MediaRemoteBridge {
         #endif
 
         helper.onSnapshot = { [weak self] snapshot in
-            DockyLog.time("media", "snapshot", level: .trace) {
+            DockyLog.time(.media, "snapshot", level: .trace) {
                 self?.handle(snapshot)
             }
         }
@@ -662,7 +662,7 @@ private final class MediaRemoteBridge {
             return lastArtwork
         }
 
-        let artwork = DockyLog.time("media", "decode artwork \(base64.count) chars") {
+        let artwork = DockyLog.time(.media, "decode artwork \(base64.count) chars") {
             Data(base64Encoded: base64).flatMap(MediaArtwork.init(data:))
         }
         lastArtworkBase64 = base64
@@ -725,7 +725,7 @@ private final class MediaRemoteBridge {
         // script on AppleScriptService's serial queue, not main: a slow or
         // hung Music would otherwise freeze the dock until the Apple Event
         // times out.
-        return DockyLog.time("media", "favorite AppleScript query") {
+        return DockyLog.time(.media, "favorite AppleScript query") {
             (try? AppleScriptService.shared.executeDescriptorOnScriptQueue(source: source))?.booleanValue ?? false
         }
     }
@@ -735,7 +735,7 @@ private final class MediaRemoteBridge {
             return cached
         }
 
-        let resolved = DockyLog.time("media", "displayName \(bundleIdentifier)") {
+        let resolved = DockyLog.time(.media, "displayName \(bundleIdentifier)") {
             if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier) {
                 FileManager.default.displayName(atPath: url.path)
             } else {

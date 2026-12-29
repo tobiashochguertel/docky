@@ -68,7 +68,7 @@ final class AppDiscoveryService: ObservableObject {
             )
             DockyLog.write(
                 .debug,
-                "discovery",
+                .discovery,
                 "loaded persisted catalog \(persisted.apps.count) apps"
             )
         }
@@ -76,7 +76,7 @@ final class AppDiscoveryService: ObservableObject {
 
     /// Starts the Spotlight query and warms the standard-root snapshot.
     func start() {
-        DockyLog.write(.debug, "discovery", "start standard-root discovery")
+        DockyLog.write(.debug, .discovery, "start standard-root discovery")
         scanner.start(searchScopes: scopes(for: .standard))
         Task { _ = await snapshot(for: .standard) }
     }
@@ -93,14 +93,14 @@ final class AppDiscoveryService: ObservableObject {
             if age >= Self.cacheTTL {
                 DockyLog.write(
                     .debug,
-                    "discovery",
+                    .discovery,
                     "snapshot stale \(policy.scope) age=\(Int(age))s, refreshing"
                 )
                 refreshInBackground(for: policy)
             } else {
                 DockyLog.write(
                     .debug,
-                    "discovery",
+                    .discovery,
                     "snapshot cache hit \(policy.scope) \(entry.snapshot.apps.count) apps"
                 )
             }
@@ -108,7 +108,7 @@ final class AppDiscoveryService: ObservableObject {
         }
 
         if let inFlight = inFlight[policy] {
-            DockyLog.write(.debug, "discovery", "snapshot awaits in-flight \(policy.scope)")
+            DockyLog.write(.debug, .discovery, "snapshot awaits in-flight \(policy.scope)")
             return await inFlight.value
         }
 
@@ -122,7 +122,7 @@ final class AppDiscoveryService: ObservableObject {
 
         let elapsed = startedAt.duration(to: .now)
         DockyLog.timing(
-            "discovery",
+            .discovery,
             "snapshot \(policy.scope) props=\(policy.requestedProperties.count) \(snapshot.apps.count) apps",
             elapsed
         )
@@ -147,7 +147,7 @@ final class AppDiscoveryService: ObservableObject {
             let queryStart = ContinuousClock.now
             let candidates = await self.scanner.currentCandidates(searchScopes: self.scopes(for: policy))
             DockyLog.timing(
-                "discovery",
+                .discovery,
                 "snapshot Spotlight query \(policy.scope) \(candidates.count) candidates",
                 queryStart.duration(to: .now)
             )
@@ -165,7 +165,7 @@ final class AppDiscoveryService: ObservableObject {
                 )
             }.value
             DockyLog.timing(
-                "discovery",
+                .discovery,
                 "snapshot normalize \(policy.scope) \(normalized.apps.count) apps",
                 normalizeStart.duration(to: .now)
             )
@@ -187,7 +187,7 @@ final class AppDiscoveryService: ObservableObject {
             self.persistIfStandard(policy, snapshot: snapshot)
             let elapsed = startedAt.duration(to: .now)
             DockyLog.timing(
-                "discovery",
+                .discovery,
                 "background refresh \(policy.scope) \(snapshot.apps.count) apps",
                 elapsed
             )
@@ -198,7 +198,7 @@ final class AppDiscoveryService: ObservableObject {
             let notifyStart = ContinuousClock.now
             self.notifySubscribers()
             DockyLog.timing(
-                "discovery",
+                .discovery,
                 "refresh notify subscribers",
                 notifyStart.duration(to: .now)
             )
@@ -216,7 +216,7 @@ final class AppDiscoveryService: ObservableObject {
             let encodeStart = ContinuousClock.now
             guard let data = try? JSONEncoder().encode(payload) else { return }
             DockyLog.timing(
-                "discovery",
+                .discovery,
                 "persist catalog encode",
                 encodeStart.duration(to: .now)
             )
@@ -228,7 +228,7 @@ final class AppDiscoveryService: ObservableObject {
             )
             try? data.write(to: url, options: .atomic)
             DockyLog.timing(
-                "discovery",
+                .discovery,
                 "persist catalog write",
                 writeStart.duration(to: .now)
             )
@@ -256,7 +256,7 @@ final class AppDiscoveryService: ObservableObject {
                 date: entry.date.addingTimeInterval(-seconds)
             )
         }
-        DockyLog.write(.debug, "discovery", "debug aged cache by \(Int(seconds))s")
+        DockyLog.write(.debug, .discovery, "debug aged cache by \(Int(seconds))s")
     }
 #endif
 
@@ -280,7 +280,7 @@ final class AppDiscoveryService: ObservableObject {
     /// Clears all cached snapshots and notifies live subscribers.
     func invalidate() {
         cache.removeAll()
-        DockyLog.write(.debug, "discovery", "cache invalidated")
+        DockyLog.write(.debug, .discovery, "cache invalidated")
         notifySubscribers()
     }
 
@@ -316,7 +316,7 @@ final class AppDiscoveryService: ObservableObject {
         for (policy, entry) in cache {
             cache[policy] = CachedSnapshot(snapshot: entry.snapshot, date: .distantPast)
         }
-        DockyLog.write(.debug, "discovery", "scanner candidates changed; cache marked stale")
+        DockyLog.write(.debug, .discovery, "scanner candidates changed; cache marked stale")
         notifySubscribers()
     }
 

@@ -12,7 +12,6 @@ board:
         - perf-ui-inspector-round-2
         - perf-ui-inspector-wireframe
         - evaluate-focused-logging-macro
-        - introduce-typed-docky-log-paths
     - name: next
       todos: []
       wip_limit: 8
@@ -105,5 +104,6 @@ board:
         - verify-icon-invalidation-live-repaint
         - verify-perf-prs-pointer-leftovers
         - verify-folder-popover-interactions
+        - introduce-typed-docky-log-paths
       started: true
       finished: true

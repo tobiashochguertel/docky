@@ -125,7 +125,7 @@ final class AppIconInvalidationService {
             bundleIdentifiers.insert(bundleIdentifier)
         }
 
-        DockyLog.time("icons", "icon fingerprint scan bundles=\(bundleIdentifiers.count)") {
+        DockyLog.time(.icons, "icon fingerprint scan bundles=\(bundleIdentifiers.count)") {
             for bundleIdentifier in bundleIdentifiers.sorted() {
                 validate(bundleIdentifier)
             }
@@ -165,7 +165,7 @@ final class AppIconInvalidationService {
             // interesting, so drop it once; the next render refetches.
             if dependencies.hasCachedIcon(bundleIdentifier) {
                 dependencies.invalidate(bundleIdentifier)
-                DockyLog.write(.debug, "icons", "first fingerprint for \(bundleIdentifier); cached icon dropped")
+                DockyLog.write(.debug, .icons, "first fingerprint for \(bundleIdentifier); cached icon dropped")
             }
             return
         }
@@ -173,7 +173,7 @@ final class AppIconInvalidationService {
         guard previous != fingerprint else { return }
         fingerprints[bundleIdentifier] = fingerprint
         let changed = fingerprint.changedPaths(since: previous).joined(separator: ", ")
-        DockyLog.write(.debug, "icons", "icon fingerprint changed \(bundleIdentifier) [\(changed)]; dropping cached icon")
+        DockyLog.write(.debug, .icons, "icon fingerprint changed \(bundleIdentifier) [\(changed)]; dropping cached icon")
         dependencies.invalidate(bundleIdentifier)
     }
 }

@@ -59,7 +59,7 @@ final class DockBadgeService: ObservableObject {
     func start() {
         guard timer == nil else { return }
         if !LaunchServicesPrivate.isAvailable {
-            DockyLog.write(.info, "badges", "LaunchServices SPI unavailable; using the Dock accessibility fallback")
+            DockyLog.write(.info, .badges, "LaunchServices SPI unavailable; using the Dock accessibility fallback")
         }
         refresh()
         let timer = Timer(timeInterval: pollInterval, repeats: true) { [weak self] _ in
@@ -106,7 +106,7 @@ final class DockBadgeService: ObservableObject {
 
     private func refresh() {
         guard readTask == nil else {
-            DockyLog.write(.trace, "badges", "poll skipped: previous read still running")
+            DockyLog.write(.trace, .badges, "poll skipped: previous read still running")
             return
         }
 
@@ -128,7 +128,7 @@ final class DockBadgeService: ObservableObject {
                 // Both sources are synchronous IPC (LaunchServices XPC round
                 // trips, or Dock AX copies), so the whole read stays off the
                 // main thread; only the published map returns to it.
-                return DockyLog.time("badges", "read source=\(source) apps=\(targets.count)") {
+                return DockyLog.time(.badges, "read source=\(source) apps=\(targets.count)") {
                     Self.readBadgeMap(targets: targets)
                 }
             }.value
@@ -138,12 +138,12 @@ final class DockBadgeService: ObservableObject {
             if self.badgesByBundleID != badges {
                 self.badgesByBundleID = badges
             }
-            if DockyLog.isEnabled(.trace, category: "badges") {
+            if DockyLog.isEnabled(.trace, category: .badges) {
                 let summary = badges
                     .sorted { $0.key < $1.key }
                     .map { "\($0.key)=\($0.value)" }
                     .joined(separator: ", ")
-                DockyLog.write(.trace, "badges", "poll source=\(source) count=\(badges.count) [\(summary)]")
+                DockyLog.write(.trace, .badges, "poll source=\(source) count=\(badges.count) [\(summary)]")
             }
         }
     }
@@ -170,12 +170,12 @@ final class DockBadgeService: ObservableObject {
 
     nonisolated static func readBadgeMap(targets: [ReadTarget]) -> [String: String] {
         let accessibility = AXIsProcessTrusted()
-            ? DockyLog.time("badges", "read accessibility", level: .trace) {
+            ? DockyLog.time(.badges, "read accessibility", level: .trace) {
                 readBadgesViaAccessibility()
             }
             : [:]
         if let functions = LaunchServicesPrivate.functions {
-            let launchServices = DockyLog.time("badges", "read launchservices", level: .trace) {
+            let launchServices = DockyLog.time(.badges, "read launchservices", level: .trace) {
                 readBadgesViaLaunchServices(functions, targets: targets)
             }
             return mergeBadgeMaps(primary: launchServices, fallback: accessibility)

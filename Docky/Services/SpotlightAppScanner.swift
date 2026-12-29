@@ -132,7 +132,7 @@ final class SpotlightAppScanner {
     private func receiveUpdate(_ batch: UpdateBatch) {
         DockyLog.write(
             .debug,
-            "discovery",
+            .discovery,
             "spotlight update added=\(batch.added.count) "
                 + "removed=\(batch.removed.count) changed=\(batch.changed.count)"
         )
@@ -245,7 +245,7 @@ final class SpotlightAppScanner {
 
         let suffix = changed ? "" : " (unchanged)"
         DockyLog.timing(
-            "discovery",
+            .discovery,
             "spotlight patch +\(batch.added.count) -\(batch.removed.count) "
                 + "~\(batch.changed.count)\(suffix)",
             startedAt.duration(to: .now)
@@ -291,7 +291,7 @@ final class SpotlightAppScanner {
         let elapsed = startedAt.duration(to: .now)
         let suffix = changed ? "" : " (unchanged)"
         DockyLog.timing(
-            "discovery",
+            .discovery,
             "spotlight \(next.count) candidates\(suffix)",
             elapsed
         )

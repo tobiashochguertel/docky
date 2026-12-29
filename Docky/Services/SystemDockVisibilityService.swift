@@ -79,7 +79,7 @@ final class SystemDockVisibilityService {
         } else {
             DockyLog.write(
                 .debug,
-                "systemdock",
+                .systemdock,
                 "hide found the Dock preferences already hidden; restart skipped"
             )
         }

@@ -60,7 +60,7 @@ final class AppleScriptService {
     /// target app would freeze the UI until the Apple Event times out.
     func executeDescriptorOnScriptQueue(source: String) throws -> NSAppleEventDescriptor? {
         assert(!Thread.isMainThread, "AppleScript would block the main thread")
-        return try DockyLog.time("applescript", "executeDescriptorOnScriptQueue") {
+        return try DockyLog.time(.applescript, "executeDescriptorOnScriptQueue") {
             if DispatchQueue.getSpecific(key: scriptQueueKey) != nil {
                 return try executeDescriptor(source: source)
             }

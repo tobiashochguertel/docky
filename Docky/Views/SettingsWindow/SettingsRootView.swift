@@ -198,7 +198,7 @@ final class SettingsNavigator {
     func requestPane(id: String) {
         DockyLog.write(
             .debug,
-            "settings",
+            .settings,
             "navigator request pane \(id) delegate=\(NSApp.delegate != nil)"
         )
         pendingPaneID = id
@@ -286,10 +286,10 @@ enum SettingsTrace {
             PerformanceReportStore.shared.fail(openSettingsReportID)
             self.openSettingsReportID = nil
             openSettingsPaneConsumed = true
-            DockyLog.write(.info, "settings", "Open Settings failed: no pane after 2 s")
+            DockyLog.write(.info, .settings, "Open Settings failed: no pane after 2 s")
         }
 
-        DockyLog.write(.debug, "settings", "window requested")
+        DockyLog.write(.debug, .settings, "window requested")
     }
 
     /// True while the controller is built in the background by the prewarm.
@@ -299,11 +299,11 @@ enum SettingsTrace {
 
     static func windowControllerCreated(duration: Duration) {
         guard !isPrewarmingWindow else { return }
-        DockyLog.timing("settings", "window controller created", duration)
+        DockyLog.timing(.settings, "window controller created", duration)
     }
 
     static func windowPrewarmed(duration: Duration) {
-        DockyLog.timing("settings", "window prewarmed", duration)
+        DockyLog.timing(.settings, "window prewarmed", duration)
 
         guard let appLaunchReportID else { return }
         PerformanceReportStore.shared.addBackgroundStep(
@@ -342,9 +342,9 @@ enum SettingsTrace {
 
     static func windowBecameKey() {
         if let start = windowRequest {
-            DockyLog.timing("settings", "window became key", start.duration(to: .now))
+            DockyLog.timing(.settings, "window became key", start.duration(to: .now))
         } else {
-            DockyLog.write(.debug, "settings", "window became key")
+            DockyLog.write(.debug, .settings, "window became key")
         }
     }
 
@@ -402,7 +402,7 @@ enum SettingsTrace {
         windowRequest = nil
         paneRequest = nil
         openSettingsPaneConsumed = false
-        DockyLog.write(.debug, "settings", "window closed")
+        DockyLog.write(.debug, .settings, "window closed")
     }
 
     static func rootAppeared(selection: String) {
@@ -416,7 +416,7 @@ enum SettingsTrace {
                 paneRequest = (selection, now)
             }
         }
-        DockyLog.write(.debug, "settings", "root appeared selection=\(selection)")
+        DockyLog.write(.debug, .settings, "root appeared selection=\(selection)")
     }
 
     static func paneRequested(_ pane: String) {
@@ -429,13 +429,13 @@ enum SettingsTrace {
 
         paneRequest = (pane, .now)
 
-        DockyLog.write(.debug, "settings", "pane requested \(pane)")
+        DockyLog.write(.debug, .settings, "pane requested \(pane)")
     }
 
     static func paneAppeared(_ pane: String) {
         if let request = paneRequest, request.pane == pane {
             let duration = request.at.duration(to: .now)
-            DockyLog.timing("settings", "pane \(pane) appeared", duration)
+            DockyLog.timing(.settings, "pane \(pane) appeared", duration)
             if pane == "appIcons" {
                 appIconsAppearMilliseconds = duration.milliseconds
                 scheduleAppIconsFinalize()
@@ -444,7 +444,7 @@ enum SettingsTrace {
             }
             paneRequest = nil
         } else {
-            DockyLog.write(.debug, "settings", "pane \(pane) appeared")
+            DockyLog.write(.debug, .settings, "pane \(pane) appeared")
         }
     }
 
@@ -491,7 +491,7 @@ enum SettingsTrace {
         if pane == "appIcons" {
             finalizeAppIconsReportIfReady(force: true)
         }
-        DockyLog.write(.debug, "settings", "pane \(pane) disappeared")
+        DockyLog.write(.debug, .settings, "pane \(pane) disappeared")
     }
 
     private static func beginPaneReport(_ pane: String, at date: Date) {

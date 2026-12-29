@@ -120,7 +120,7 @@ final class WidgetExpansionWindowController: NSWindowController, ObservableObjec
         hostingView.rootView = AnyView(rootView)
         DockyLog.write(
             .debug,
-            "widgets",
+            .widgets,
             "present \(widget.kind.rawValue) reuse=\(window.contentView === hostingView) "
                 + "span=\(expandedRenderedSpan.rawValue) size=\(Int(size.width))x\(Int(size.height))"
         )

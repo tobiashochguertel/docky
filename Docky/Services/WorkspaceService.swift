@@ -754,7 +754,7 @@ final class WorkspaceService: ObservableObject {
             ? .forced
             : (isBackgroundProcess(bundleIdentifier: bundleIdentifier) ? .background : .polite)
         quitLatency.recordRequest(bundleIdentifier, outcome: outcome)
-        DockyLog.write(.debug, "quit", "requested \(bundleIdentifier) force=\(force) pid=\(runningApp.processIdentifier)")
+        DockyLog.write(.debug, .quit, "requested \(bundleIdentifier) force=\(force) pid=\(runningApp.processIdentifier)")
         #if APP_STORE_SANDBOX
         // `terminate` / `forceTerminate` on other apps return false
         // from the sandbox. We could attempt anyway, but routing
@@ -773,8 +773,8 @@ final class WorkspaceService: ObservableObject {
     }
 
     func refresh() {
-        DockyLog.time("workspace", "refresh") {
-            DockyLog.time("workspace", "running apps scan") {
+        DockyLog.time(.workspace, "refresh") {
+            DockyLog.time(.workspace, "running apps scan") {
                 refreshRunningApps()
             }
             refreshWindowDerivedState()
@@ -980,7 +980,7 @@ final class WorkspaceService: ObservableObject {
         lastPreviewWindowSignature = signature
         lastPreviewRefreshAt = now
 
-        DockyLog.time("workspace", "window derived state windows=\(previewWindows.count)") {
+        DockyLog.time(.workspace, "window derived state windows=\(previewWindows.count)") {
             refreshMinimizedWindowPreviews(for: nextMinimized)
             // Source set deliberately includes minimized windows so a
             // previously-captured preview survives the minimize event.
@@ -989,7 +989,7 @@ final class WorkspaceService: ObservableObject {
             // switcher / hover popover can show a stale-but-useful thumbnail
             // instead of nothing.
             let switchable = DockyLog.time(
-                "windowserver",
+                .windowserver,
                 "switchable windows=\(previewWindows.count)"
             ) {
                 registry.switchable(includeMinimized: true)
