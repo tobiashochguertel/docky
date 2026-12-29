@@ -182,6 +182,10 @@ run = "uv run --script scripts/docky.py debug --enable --log-level debug"
 description = "Stop timing logs and restore the build default level"
 run = "uv run --script scripts/docky.py debug --disable --log-level off"
 
+[tasks."docky:perf-compositor"]
+description = "Log only the compositor GPU, blur and layer measurements"
+run = "uv run --script scripts/docky.py debug --enable --log-level off --path-level compositor=debug"
+
 [tasks."docky:overlay-on"]
 description = "Show the technical layout overlay (restarts the app)"
 run = "uv run --script scripts/docky.py overlay --enable"

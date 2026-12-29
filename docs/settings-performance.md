@@ -129,6 +129,9 @@ from the CLI, or through defaults:
 
 ```bash
 # Only GPU/compositor measurements in the debug log, global level off:
+mise run docky:perf-compositor
+
+# Equivalently through the CLI:
 uv run --script scripts/docky.py debug --enable --log-level off \
   --path-level compositor=debug
 
@@ -138,6 +141,9 @@ uv run --script scripts/docky.py debug --enable --path-level compositor=debug \
 
 # Or directly through defaults:
 defaults write gt.quintero.Docky docky.logPathLevels -string "compositor=debug,workspace=off"
+
+# Clear path overrides:
+uv run --script scripts/docky.py debug --clear-path-levels
 ```
 
 A path matches itself and its descendants (`.` and `/` separators are

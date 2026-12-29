@@ -45,7 +45,7 @@ nonisolated final class CompositorDiagnostics: @unchecked Sendable {
     private var windowServerMilliseconds: Double = 0
     private var blurChanges = 0
     private var layerChanges = 0
-    private var timer: Timer?
+    private var timer: DispatchSourceTimer?
 
     #if DEBUG
     private static let bodyCountingAvailable = true
@@ -65,10 +65,16 @@ nonisolated final class CompositorDiagnostics: @unchecked Sendable {
     func start() {
         guard timer == nil else { return }
         DockyLog.write(.debug, Self.logCategory, "sampling every \(Int(Self.sampleInterval))s")
-        let timer = Timer(timeInterval: Self.sampleInterval, repeats: true) { [weak self] _ in
+        let timer = DispatchSource.makeTimerSource(queue: .main)
+        timer.schedule(
+            deadline: .now() + Self.sampleInterval,
+            repeating: Self.sampleInterval,
+            leeway: .milliseconds(200)
+        )
+        timer.setEventHandler { [weak self] in
             self?.sample()
         }
-        RunLoop.main.add(timer, forMode: .common)
+        timer.resume()
         self.timer = timer
     }
 
