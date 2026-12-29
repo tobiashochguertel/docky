@@ -1069,9 +1069,9 @@ struct TileContainerView: View {
                 + "spacing=\(Int(effectiveTileSpacing)) scale=\(layout.contentScale) "
                 + "labels=\(preferences.showsDockTileLabels ? "dock" : "-")"
                 + "\(preferences.showsAppFolderLabels ? "+folder" : "") "
-                + "placement=\(preferences.tileLabelPlacement.rawValue) "
-                + "font=\(preferences.tileLabelFontSize) family=\(preferences.tileLabelFontFamily.isEmpty ? "system" : preferences.tileLabelFontFamily) "
-                + "weight=\(preferences.tileLabelFontWeight.rawValue) italic=\(preferences.tileLabelItalic) "
+                + "placement=\(preferences.tileLabelStyle(for: .dock).placement.rawValue) "
+                + "font=\(preferences.tileLabelStyle(for: .dock).fontSize) family=\(preferences.tileLabelStyle(for: .dock).fontFamily.isEmpty ? "system" : preferences.tileLabelStyle(for: .dock).fontFamily) "
+                + "weight=\(preferences.tileLabelStyle(for: .dock).fontWeight.rawValue) italic=\(preferences.tileLabelStyle(for: .dock).italic) "
                 + "widgetText=\(preferences.widgetTextScale) "
                 + "git=\(DockyVersion.gitSHA ?? "-")"
         )
@@ -1165,11 +1165,11 @@ struct TileContainerView: View {
             "tile": [Int(effectiveTileSize), Int(tileHeight)],
             "spacing": Int(effectiveTileSpacing),
             "scale": layout.contentScale,
-            "placement": preferences.tileLabelPlacement.rawValue,
-            "fontSize": Double(String(format: "%.1f", preferences.tileLabelFontSize)) ?? 0,
-            "fontFamily": preferences.tileLabelFontFamily,
-            "fontWeight": preferences.tileLabelFontWeight.rawValue,
-            "fontItalic": preferences.tileLabelItalic,
+            "placement": preferences.tileLabelStyle(for: .dock).placement.rawValue,
+            "fontSize": Double(String(format: "%.1f", preferences.tileLabelStyle(for: .dock).fontSize)) ?? 0,
+            "fontFamily": preferences.tileLabelStyle(for: .dock).fontFamily,
+            "fontWeight": preferences.tileLabelStyle(for: .dock).fontWeight.rawValue,
+            "fontItalic": preferences.tileLabelStyle(for: .dock).italic,
             "padding": [
                 "v": Double(layout.scaled(preferences.effectiveTileVerticalPadding)),
                 "icon": Double(layout.scaled(preferences.effectiveTileIconPadding)),
@@ -1202,8 +1202,8 @@ struct TileContainerView: View {
         [
             "iconLabelGap": Double(TileLabelMetrics.spacing),
             "sideInset": Double(TileLabelMetrics.labelSideInset),
-            "labelHeight": Double(TileLabelMetrics.labelHeight(fontSize: preferences.tileLabelFontSize)),
-            "labelRowHeight": Double(TileLabelMetrics.rowHeight(fontSize: preferences.tileLabelFontSize)),
+            "labelHeight": Double(TileLabelMetrics.labelHeight(fontSize: preferences.tileLabelStyle(for: .dock).fontSize)),
+            "labelRowHeight": Double(TileLabelMetrics.rowHeight(fontSize: preferences.tileLabelStyle(for: .dock).fontSize)),
             "maxSidewaysLabelWidth": Double(TileLabelMetrics.maxSidewaysLabelWidth),
             "folderChromeFraction": Double(TileLabelMetrics.folderChromeMarginFraction),
             "chromeInsetFraction": Double(TileLayoutMetrics.chromeInsetFraction),
@@ -2160,11 +2160,12 @@ struct TileContainerView: View {
     static func dockLabelGrowth(for tile: Tile) -> CGSize {
         let preferences = DockyPreferences.shared
         guard preferences.showsDockTileLabels else { return .zero }
-        switch preferences.tileLabelPlacement {
+        let style = preferences.tileLabelStyle(for: .dock)
+        switch style.placement {
         case .above, .below:
             return CGSize(
                 width: 0,
-                height: TileLabelMetrics.rowHeight(fontSize: preferences.tileLabelFontSize)
+                height: TileLabelMetrics.rowHeight(fontSize: style.fontSize)
             )
         case .leading, .trailing:
             guard let text = TileLabelResolver.dockText(for: tile, preferences: preferences) else {
@@ -2173,10 +2174,10 @@ struct TileContainerView: View {
             return CGSize(
                 width: TileLabelMetrics.sidewaysSlot(
                     text: text,
-                    fontSize: preferences.tileLabelFontSize,
-                    family: preferences.tileLabelFontFamily,
-                    weight: preferences.tileLabelFontWeight,
-                    italic: preferences.tileLabelItalic
+                    fontSize: style.fontSize,
+                    family: style.fontFamily,
+                    weight: style.fontWeight,
+                    italic: style.italic
                 ) + TileLabelMetrics.spacing,
                 height: 0
             )

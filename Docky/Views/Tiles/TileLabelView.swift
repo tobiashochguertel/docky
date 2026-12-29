@@ -74,6 +74,33 @@ enum TileLabelFontWeight: String, CaseIterable, Codable, Identifiable {
     }
 }
 
+/// Which label surface a style or view is rendering.
+enum TileLabelSurface: String, CaseIterable, Identifiable {
+    case dock
+    case folder
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .dock: String(localized: "Tile in Dock")
+        case .folder: String(localized: "Tile in Folders")
+        }
+    }
+}
+
+/// Complete visual style for one label surface. Dock and folder surfaces can
+/// share one style or keep independent styles; see `usesSharedTileLabelStyle`.
+struct TileLabelStyle: Equatable {
+    var placement: TileLabelPlacement
+    var fontFamily: String
+    var fontWeight: TileLabelFontWeight
+    var italic: Bool
+    var fontSize: CGFloat
+    var lightColor: DockColor?
+    var darkColor: DockColor?
+}
+
 /// Installed font families offered in Settings, plus the system font.
 enum TileLabelFontCatalog {
     static let availableFamilies: [String] = {
@@ -146,16 +173,17 @@ enum TileLabelColorResolver {
 /// (e.g. "Adobe Photoshop 2026") can't stretch the dock.
 struct TileLabelView: View {
     let text: String
+    var surface: TileLabelSurface = .dock
     @Bindable private var preferences = DockyPreferences.shared
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         Text(text)
             .font(TileLabelFontResolver.font(
-                family: preferences.tileLabelFontFamily,
-                weight: preferences.tileLabelFontWeight,
-                italic: preferences.tileLabelItalic,
-                size: preferences.tileLabelFontSize
+                family: style.fontFamily,
+                weight: style.fontWeight,
+                italic: style.italic,
+                size: style.fontSize
             ))
             .lineLimit(1)
             .truncationMode(.tail)
@@ -171,10 +199,14 @@ struct TileLabelView: View {
             .accessibilityLabel(text)
     }
 
+    private var style: TileLabelStyle {
+        preferences.tileLabelStyle(for: surface)
+    }
+
     private var labelColor: Color {
         TileLabelColorResolver.color(
-            light: preferences.tileLabelLightColor,
-            dark: preferences.tileLabelDarkColor,
+            light: style.lightColor,
+            dark: style.darkColor,
             for: colorScheme
         )
     }
@@ -340,17 +372,22 @@ struct TileLabeledContent<Content: View>: View {
         preferences.showsDockTileLabels && (placement == .above || placement == .below)
     }
 
+    /// This container wraps labels on dock tiles only.
+    private var style: TileLabelStyle {
+        preferences.tileLabelStyle(for: .dock)
+    }
+
     private var labelHeight: CGFloat {
-        TileLabelMetrics.labelHeight(fontSize: preferences.tileLabelFontSize)
+        TileLabelMetrics.labelHeight(fontSize: style.fontSize)
     }
 
     private var sidewaysSlot: CGFloat {
         TileLabelMetrics.sidewaysSlot(
             text: label ?? "",
-            fontSize: preferences.tileLabelFontSize,
-            family: preferences.tileLabelFontFamily,
-            weight: preferences.tileLabelFontWeight,
-            italic: preferences.tileLabelItalic
+            fontSize: style.fontSize,
+            family: style.fontFamily,
+            weight: style.fontWeight,
+            italic: style.italic
         )
     }
 
@@ -459,6 +496,6 @@ enum TileLabelMetrics {
     static func dockRowAddition() -> CGFloat {
         let preferences = DockyPreferences.shared
         guard preferences.showsDockTileLabels else { return 0 }
-        return rowHeight(fontSize: preferences.tileLabelFontSize)
+        return rowHeight(fontSize: preferences.tileLabelStyle(for: .dock).fontSize)
     }
 }

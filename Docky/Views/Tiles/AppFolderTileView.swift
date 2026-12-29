@@ -200,13 +200,14 @@ struct AppFolderTileView: View {
         // the gaps slightly when they are on so the two rows plus their name
         // rows still fit without clipping. The preview type scales with the
         // configured label size but stays proportional to the small tile.
+        let labelStyle = preferences.tileLabelStyle(for: .folder)
         let paddingFraction = showsLabels ? 0.09 : 0.12
         let gapFraction = preferences.effectiveTileClipShape == .circle
             ? 0
             : (showsLabels ? 0.035 : 0.06)
         let gap = minSide * gapFraction
         let labelFontSize = showsLabels
-            ? max(5, minSide * 0.075 * (preferences.tileLabelFontSize / 11))
+            ? max(5, minSide * 0.075 * (labelStyle.fontSize / 11))
             : 0
         let labelRowHeight = showsLabels ? TileLabelMetrics.labelHeight(fontSize: labelFontSize) : 0
         let interior = max(0, minSide - minSide * paddingFraction * 2)
@@ -283,7 +284,7 @@ struct AppFolderTileView: View {
         labelRowHeight: CGFloat
     ) -> some View {
         let label = AppFolderPreviewLabels.formatted(app.displayName)
-        let showsAbove = preferences.tileLabelPlacement == .above
+        let showsAbove = preferences.tileLabelStyle(for: .folder).placement == .above
         VStack(spacing: TileLabelMetrics.spacing) {
             if showsLabels, showsAbove {
                 folderPreviewLabel(label: label, fullName: app.displayName, fontSize: labelFontSize, rowHeight: labelRowHeight, width: side)
@@ -304,16 +305,17 @@ struct AppFolderTileView: View {
         rowHeight: CGFloat,
         width: CGFloat
     ) -> some View {
+        let style = preferences.tileLabelStyle(for: .folder)
         Text(label)
             .font(TileLabelFontResolver.font(
-                family: preferences.tileLabelFontFamily,
-                weight: preferences.tileLabelFontWeight,
-                italic: preferences.tileLabelItalic,
+                family: style.fontFamily,
+                weight: style.fontWeight,
+                italic: style.italic,
                 size: fontSize
             ))
             .foregroundStyle(TileLabelColorResolver.color(
-                light: preferences.tileLabelLightColor,
-                dark: preferences.tileLabelDarkColor,
+                light: style.lightColor,
+                dark: style.darkColor,
                 for: colorScheme
             ))
             .lineLimit(1)
@@ -543,7 +545,7 @@ struct AppFolderPopoverView: View {
         let preferences = DockyPreferences.shared
         return Metrics(
             iconSize: preferences.appFolderIconSize,
-            labelFontSize: preferences.tileLabelFontSize,
+            labelFontSize: preferences.tileLabelStyle(for: .folder).fontSize,
             showsLabels: preferences.showsAppFolderLabels
         )
     }
@@ -627,10 +629,7 @@ struct AppFolderPopoverView: View {
         .onChange(of: preferences.showsAppFolderLabels) { _ in
             onPopoverSizeChange(popoverSize)
         }
-        .onChange(of: preferences.tileLabelPlacement) { _ in
-            onPopoverSizeChange(popoverSize)
-        }
-        .onChange(of: preferences.tileLabelFontSize) { _ in
+        .onChange(of: preferences.tileLabelStyle(for: .folder)) { _ in
             onPopoverSizeChange(popoverSize)
         }
         .onChange(of: preferences.appFolderIconSize) { _ in
@@ -680,17 +679,18 @@ struct AppFolderPopoverView: View {
             VStack(spacing: TileLabelMetrics.spacing) {
                 // The grid column is a fixed icon-width wide, so sideways
                 // placements would overflow into neighbors — pin the
-                // popover label above/below the icon and let the shared
-                // picker drive the dock tiles instead.
+                // popover label above/below the icon and let the style's
+                // placement drive the dock tiles instead.
+                let folderStyle = preferences.tileLabelStyle(for: .folder)
                 if preferences.showsAppFolderLabels,
-                   preferences.tileLabelPlacement == .above {
-                    TileLabelView(text: app.displayName)
+                   folderStyle.placement == .above {
+                    TileLabelView(text: app.displayName, surface: .folder)
                         .frame(width: Self.itemWidth, height: popoverLabelHeight)
                 }
                 iconImage(for: app)
                 if preferences.showsAppFolderLabels,
-                   preferences.tileLabelPlacement != .above {
-                    TileLabelView(text: app.displayName)
+                   folderStyle.placement != .above {
+                    TileLabelView(text: app.displayName, surface: .folder)
                         .frame(width: Self.itemWidth, height: popoverLabelHeight)
                 }
             }
@@ -903,7 +903,7 @@ struct AppFolderPopoverView: View {
     }
 
     private var popoverLabelHeight: CGFloat {
-        TileLabelMetrics.labelHeight(fontSize: preferences.tileLabelFontSize)
+        TileLabelMetrics.labelHeight(fontSize: preferences.tileLabelStyle(for: .folder).fontSize)
     }
 
     private func icon(forBundleIdentifier bundleIdentifier: String) -> NSImage {

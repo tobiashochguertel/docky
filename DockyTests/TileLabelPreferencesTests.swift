@@ -28,6 +28,65 @@ struct TileLabelPreferencesTests {
         #expect(preferences.tileLabelFontSize == 11)
         #expect(preferences.tileLabelLightColor == nil)
         #expect(preferences.tileLabelDarkColor == nil)
+        #expect(preferences.usesSharedTileLabelStyle == true)
+        #expect(preferences.folderTileLabelFontFamily == "")
+        #expect(preferences.folderTileLabelFontWeight == .medium)
+        #expect(preferences.folderTileLabelItalic == false)
+        #expect(preferences.folderTileLabelFontSize == 11)
+        #expect(preferences.folderTileLabelLightColor == nil)
+        #expect(preferences.folderTileLabelDarkColor == nil)
+    }
+
+    @Test("Folders can inherit the dock label style or keep an independent style")
+    func sharedAndSeparateFolderStyles() {
+        let defaults = scratchDefaults()
+        let preferences = DockyPreferences(defaults: defaults)
+        preferences.tileLabelPlacement = .above
+        preferences.tileLabelFontFamily = "Helvetica Neue"
+        preferences.tileLabelFontWeight = .bold
+        preferences.tileLabelItalic = true
+        preferences.tileLabelFontSize = 18
+        preferences.tileLabelLightColor = DockColor(red: 0.2, green: 0.3, blue: 0.4)
+        preferences.tileLabelDarkColor = DockColor(red: 0.8, green: 0.7, blue: 0.6)
+
+        let dockStyle = preferences.dockTileLabelStyle
+        #expect(preferences.tileLabelStyle(for: .folder) == dockStyle)
+
+        preferences.usesSharedTileLabelStyle = false
+        preferences.copyDockTileLabelStyleToFolder()
+        #expect(preferences.tileLabelStyle(for: .folder) == dockStyle)
+
+        preferences.folderTileLabelPlacement = .trailing
+        preferences.folderTileLabelFontFamily = ""
+        preferences.folderTileLabelFontWeight = .regular
+        preferences.folderTileLabelItalic = false
+        preferences.folderTileLabelFontSize = 9
+        preferences.folderTileLabelLightColor = DockColor(red: 0.1, green: 0.1, blue: 0.1)
+        preferences.folderTileLabelDarkColor = DockColor(red: 0.9, green: 0.9, blue: 0.9)
+
+        let folderStyle = preferences.tileLabelStyle(for: .folder)
+        #expect(folderStyle != dockStyle)
+        #expect(preferences.tileLabelStyle(for: .dock) == dockStyle)
+
+        preferences.usesSharedTileLabelStyle = true
+        #expect(preferences.tileLabelStyle(for: .folder) == dockStyle)
+        preferences.usesSharedTileLabelStyle = false
+        #expect(preferences.tileLabelStyle(for: .folder) == folderStyle)
+
+        let reloaded = DockyPreferences(defaults: defaults)
+        #expect(reloaded.usesSharedTileLabelStyle == false)
+        #expect(reloaded.folderTileLabelPlacement == .trailing)
+        #expect(reloaded.folderTileLabelFontSize == 9)
+        #expect(reloaded.folderTileLabelFontWeight == .regular)
+        #expect(reloaded.folderTileLabelLightColor?.red == 0.1)
+        #expect(reloaded.folderTileLabelDarkColor?.red == 0.9)
+
+        preferences.resetAppearanceToDefaults()
+        #expect(preferences.usesSharedTileLabelStyle == true)
+        #expect(preferences.folderTileLabelPlacement == .below)
+        #expect(preferences.folderTileLabelFontSize == 11)
+        #expect(preferences.folderTileLabelLightColor == nil)
+        #expect(preferences.folderTileLabelDarkColor == nil)
     }
 
     @Test("Typography preferences persist and reset")

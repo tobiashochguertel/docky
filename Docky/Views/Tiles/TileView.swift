@@ -952,7 +952,7 @@ struct TileView: View {
     private var labeledContent: some View {
         TileLabeledContent(
             label: dockLabelText,
-            placement: preferences.tileLabelPlacement,
+            placement: preferences.tileLabelStyle(for: .dock).placement,
             geometryID: tile.id
         ) {
             displayedContent
@@ -1122,24 +1122,25 @@ struct TileView: View {
     /// not); per-tile for sideways labels, where only labeled tiles grow.
     private var labelIndicatorClearance: CGFloat {
         guard preferences.showsDockTileLabels else { return 0 }
-        let labelEdge: Edge.Set = switch preferences.tileLabelPlacement {
+        let style = preferences.tileLabelStyle(for: .dock)
+        let labelEdge: Edge.Set = switch style.placement {
         case .above: .top
         case .below: .bottom
         case .leading: .leading
         case .trailing: .trailing
         }
         guard labelEdge == runningIndicatorEdge else { return 0 }
-        switch preferences.tileLabelPlacement {
+        switch style.placement {
         case .above, .below:
-            return TileLabelMetrics.rowHeight(fontSize: preferences.tileLabelFontSize)
+            return TileLabelMetrics.rowHeight(fontSize: style.fontSize)
         case .leading, .trailing:
             guard let text = dockLabelText, !text.isEmpty else { return 0 }
             return TileLabelMetrics.sidewaysSlot(
                 text: text,
-                fontSize: preferences.tileLabelFontSize,
-                family: preferences.tileLabelFontFamily,
-                weight: preferences.tileLabelFontWeight,
-                italic: preferences.tileLabelItalic
+                fontSize: style.fontSize,
+                family: style.fontFamily,
+                weight: style.fontWeight,
+                italic: style.italic
             )
             + TileLabelMetrics.spacing
         }

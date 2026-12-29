@@ -465,104 +465,18 @@ struct AppearanceSettingsView: View {
 
                 Toggle("Show App Names in Folder Previews", isOn: $preferences.showsAppFolderPreviewLabels)
 
-                HStack {
-                    Text("Label Position")
-
-                    Spacer()
-
-                    Picker("Label Position", selection: $preferences.tileLabelPlacement) {
-                        ForEach(TileLabelPlacement.allCases) { placement in
-                            Text(placement.title).tag(placement)
-                        }
-                    }
-                    .pickerStyle(.menu)
-                    .labelsHidden()
-                }
-                .disabled(tileLabelsDisabled)
-
-                HStack {
-                    Text("Label Font")
-
-                    Spacer()
-
-                    Picker("Label Font", selection: $preferences.tileLabelFontFamily) {
-                        Text("System").tag("")
-                        ForEach(TileLabelFontCatalog.availableFamilies, id: \.self) { family in
-                            Text(family).tag(family)
-                        }
-                    }
-                    .pickerStyle(.menu)
-                    .labelsHidden()
-                }
-                .disabled(tileLabelsDisabled)
-
-                HStack {
-                    Text("Label Weight")
-
-                    Spacer()
-
-                    Picker("Label Weight", selection: $preferences.tileLabelFontWeight) {
-                        ForEach(TileLabelFontWeight.allCases) { weight in
-                            Text(weight.title).tag(weight)
-                        }
-                    }
-                    .pickerStyle(.menu)
-                    .labelsHidden()
-                }
-                .disabled(tileLabelsDisabled)
-
-                Toggle("Italic", isOn: $preferences.tileLabelItalic)
+                Toggle("Use the same style of Tile in the Dock for the Tile in Folders", isOn: usesSharedTileLabelStyleBinding)
                     .disabled(tileLabelsDisabled)
 
-                HStack {
-                    Text("Label Text Size")
-                        .font(.headline)
-
-                    Spacer()
-
-                    HStack {
-                        Slider(
-                            value: $preferences.tileLabelFontSize,
-                            in: TileLabelMetrics.minFontSize...TileLabelMetrics.maxFontSize,
-                            step: 0.5
-                        ) {
-                            Text("Label Text Size")
-                        }
-                        .labelsHidden()
-                        Text(String(format: "%.1f pt", preferences.tileLabelFontSize))
-                            .foregroundStyle(.secondary)
-                            .frame(width: 56, alignment: .trailing)
-                    }
-                }
-                .disabled(tileLabelsDisabled)
-
-                Toggle("Use Custom Label Colors", isOn: usesCustomTileLabelColorsBinding)
-                    .font(.headline)
-                    .disabled(tileLabelsDisabled)
-
-                if usesCustomTileLabelColorsBinding.wrappedValue {
-                    HStack {
-                        Text("Light Appearance")
-
-                        Spacer()
-
-                        ColorPicker("Light Appearance", selection: tileLabelLightColorBinding, supportsOpacity: false)
-                            .labelsHidden()
-                    }
-                    .disabled(tileLabelsDisabled)
-
-                    HStack {
-                        Text("Dark Appearance")
-
-                        Spacer()
-
-                        ColorPicker("Dark Appearance", selection: tileLabelDarkColorBinding, supportsOpacity: false)
-                            .labelsHidden()
-                    }
-                    .disabled(tileLabelsDisabled)
+                if preferences.usesSharedTileLabelStyle {
+                    tileLabelStyleControls(for: .dock, showsSurfaceTitle: false)
+                } else {
+                    tileLabelStyleControls(for: .dock, showsSurfaceTitle: true)
+                    Divider()
+                    tileLabelStyleControls(for: .folder, showsSurfaceTitle: true)
                 }
 
-                Text("Paints the app name next to its icon, like iOS. The dock toggle covers everything in the dock — app tiles, app-folder tiles, Launchpad, Start Menu, folders, Trash, and minimized windows. The opened-folder toggle covers app names inside opened folders; the preview toggle adds them inside folder tile previews. Font family, weight, italic, size and light/dark colors apply to all label surfaces. All are off by default so the dock stays icon-only.")
+                Text("Paints the app name next to its icon, like iOS. The dock toggle covers everything in the dock — app tiles, app-folder tiles, Launchpad, Start Menu, folders, Trash, and minimized windows. The opened-folder toggle covers app names inside opened folders; the preview toggle adds them inside folder tile previews. Keep the shared-style toggle on to use one font, size, placement and color for both; uncheck it to configure Tile in Dock and Tile in Folders separately. All visibility toggles are off by default so the dock stays icon-only.")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -1255,52 +1169,259 @@ struct AppearanceSettingsView: View {
             && !preferences.showsAppFolderPreviewLabels
     }
 
-    private var usesCustomTileLabelColorsBinding: Binding<Bool> {
+    private var usesSharedTileLabelStyleBinding: Binding<Bool> {
         Binding(
-            get: {
-                preferences.tileLabelLightColor != nil || preferences.tileLabelDarkColor != nil
-            },
-            set: { usesCustomColors in
-                if usesCustomColors {
-                    let seed = preferences.tileLabelLightColor
-                        ?? preferences.tileLabelDarkColor
-                        ?? DockColor(nsColor: .labelColor)
-                    if preferences.tileLabelLightColor == nil {
-                        preferences.tileLabelLightColor = seed
+            get: { preferences.usesSharedTileLabelStyle },
+            set: { shared in
+                if !shared, preferences.usesSharedTileLabelStyle {
+                    preferences.copyDockTileLabelStyleToFolder()
+                }
+                preferences.usesSharedTileLabelStyle = shared
+            }
+        )
+    }
+
+    @ViewBuilder
+    private func tileLabelStyleControls(for surface: TileLabelSurface, showsSurfaceTitle: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if showsSurfaceTitle {
+                Text(surface.title)
+                    .font(.subheadline.weight(.semibold))
+            }
+
+            HStack {
+                Text("Label Position")
+
+                Spacer()
+
+                Picker("Label Position", selection: tileLabelPlacementBinding(for: surface)) {
+                    ForEach(TileLabelPlacement.allCases) { placement in
+                        Text(placement.title).tag(placement)
                     }
-                    if preferences.tileLabelDarkColor == nil {
-                        preferences.tileLabelDarkColor = seed
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+            }
+
+            HStack {
+                Text("Label Font")
+
+                Spacer()
+
+                Picker("Label Font", selection: tileLabelFontFamilyBinding(for: surface)) {
+                    Text("System").tag("")
+                    ForEach(TileLabelFontCatalog.availableFamilies, id: \.self) { family in
+                        Text(family).tag(family)
                     }
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+            }
+
+            HStack {
+                Text("Label Weight")
+
+                Spacer()
+
+                Picker("Label Weight", selection: tileLabelFontWeightBinding(for: surface)) {
+                    ForEach(TileLabelFontWeight.allCases) { weight in
+                        Text(weight.title).tag(weight)
+                    }
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+            }
+
+            Toggle("Italic", isOn: tileLabelItalicBinding(for: surface))
+
+            HStack {
+                Text("Label Text Size")
+                    .font(.headline)
+
+                Spacer()
+
+                HStack {
+                    Slider(
+                        value: tileLabelFontSizeBinding(for: surface),
+                        in: TileLabelMetrics.minFontSize...TileLabelMetrics.maxFontSize,
+                        step: 0.5
+                    ) {
+                        Text("Label Text Size")
+                    }
+                    .labelsHidden()
+                    Text(String(format: "%.1f pt", tileLabelFontSize(for: surface)))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 56, alignment: .trailing)
+                }
+            }
+
+            Toggle("Use Custom Label Colors", isOn: usesCustomTileLabelColorsBinding(for: surface))
+                .font(.headline)
+
+            if usesCustomTileLabelColors(for: surface) {
+                HStack {
+                    Text("Light Appearance")
+
+                    Spacer()
+
+                    ColorPicker("Light Appearance", selection: tileLabelLightColorBinding(for: surface), supportsOpacity: false)
+                        .labelsHidden()
+                }
+
+                HStack {
+                    Text("Dark Appearance")
+
+                    Spacer()
+
+                    ColorPicker("Dark Appearance", selection: tileLabelDarkColorBinding(for: surface), supportsOpacity: false)
+                        .labelsHidden()
+                }
+            }
+        }
+        .disabled(tileLabelsDisabled)
+    }
+
+    private func tileLabelPlacementBinding(for surface: TileLabelSurface) -> Binding<TileLabelPlacement> {
+        Binding(
+            get: { surface == .dock ? preferences.tileLabelPlacement : preferences.folderTileLabelPlacement },
+            set: { newValue in
+                if surface == .dock {
+                    preferences.tileLabelPlacement = newValue
                 } else {
-                    preferences.tileLabelLightColor = nil
-                    preferences.tileLabelDarkColor = nil
+                    preferences.folderTileLabelPlacement = newValue
                 }
             }
         )
     }
 
-    private var tileLabelLightColorBinding: Binding<Color> {
+    private func tileLabelFontFamilyBinding(for surface: TileLabelSurface) -> Binding<String> {
         Binding(
-            get: {
-                let nsColor = preferences.tileLabelLightColor?.nsColor ?? .labelColor
-                return Color(nsColor: nsColor)
-            },
+            get: { surface == .dock ? preferences.tileLabelFontFamily : preferences.folderTileLabelFontFamily },
             set: { newValue in
-                guard let labelColor = DockColor(nsColor: NSColor(newValue)) else { return }
-                preferences.tileLabelLightColor = labelColor
+                if surface == .dock {
+                    preferences.tileLabelFontFamily = newValue
+                } else {
+                    preferences.folderTileLabelFontFamily = newValue
+                }
             }
         )
     }
 
-    private var tileLabelDarkColorBinding: Binding<Color> {
+    private func tileLabelFontWeightBinding(for surface: TileLabelSurface) -> Binding<TileLabelFontWeight> {
+        Binding(
+            get: { surface == .dock ? preferences.tileLabelFontWeight : preferences.folderTileLabelFontWeight },
+            set: { newValue in
+                if surface == .dock {
+                    preferences.tileLabelFontWeight = newValue
+                } else {
+                    preferences.folderTileLabelFontWeight = newValue
+                }
+            }
+        )
+    }
+
+    private func tileLabelItalicBinding(for surface: TileLabelSurface) -> Binding<Bool> {
+        Binding(
+            get: { surface == .dock ? preferences.tileLabelItalic : preferences.folderTileLabelItalic },
+            set: { newValue in
+                if surface == .dock {
+                    preferences.tileLabelItalic = newValue
+                } else {
+                    preferences.folderTileLabelItalic = newValue
+                }
+            }
+        )
+    }
+
+    private func tileLabelFontSize(for surface: TileLabelSurface) -> CGFloat {
+        surface == .dock ? preferences.tileLabelFontSize : preferences.folderTileLabelFontSize
+    }
+
+    private func tileLabelFontSizeBinding(for surface: TileLabelSurface) -> Binding<CGFloat> {
+        Binding(
+            get: { tileLabelFontSize(for: surface) },
+            set: { newValue in
+                if surface == .dock {
+                    preferences.tileLabelFontSize = newValue
+                } else {
+                    preferences.folderTileLabelFontSize = newValue
+                }
+            }
+        )
+    }
+
+    private func tileLabelLightColor(for surface: TileLabelSurface) -> DockColor? {
+        surface == .dock ? preferences.tileLabelLightColor : preferences.folderTileLabelLightColor
+    }
+
+    private func tileLabelDarkColor(for surface: TileLabelSurface) -> DockColor? {
+        surface == .dock ? preferences.tileLabelDarkColor : preferences.folderTileLabelDarkColor
+    }
+
+    private func setTileLabelLightColor(_ color: DockColor?, for surface: TileLabelSurface) {
+        if surface == .dock {
+            preferences.tileLabelLightColor = color
+        } else {
+            preferences.folderTileLabelLightColor = color
+        }
+    }
+
+    private func setTileLabelDarkColor(_ color: DockColor?, for surface: TileLabelSurface) {
+        if surface == .dock {
+            preferences.tileLabelDarkColor = color
+        } else {
+            preferences.folderTileLabelDarkColor = color
+        }
+    }
+
+    private func usesCustomTileLabelColors(for surface: TileLabelSurface) -> Bool {
+        tileLabelLightColor(for: surface) != nil || tileLabelDarkColor(for: surface) != nil
+    }
+
+    private func usesCustomTileLabelColorsBinding(for surface: TileLabelSurface) -> Binding<Bool> {
+        Binding(
+            get: { usesCustomTileLabelColors(for: surface) },
+            set: { usesCustomColors in
+                if usesCustomColors {
+                    let seed = tileLabelLightColor(for: surface)
+                        ?? tileLabelDarkColor(for: surface)
+                        ?? DockColor(nsColor: .labelColor)
+                    if tileLabelLightColor(for: surface) == nil {
+                        setTileLabelLightColor(seed, for: surface)
+                    }
+                    if tileLabelDarkColor(for: surface) == nil {
+                        setTileLabelDarkColor(seed, for: surface)
+                    }
+                } else {
+                    setTileLabelLightColor(nil, for: surface)
+                    setTileLabelDarkColor(nil, for: surface)
+                }
+            }
+        )
+    }
+
+    private func tileLabelLightColorBinding(for surface: TileLabelSurface) -> Binding<Color> {
         Binding(
             get: {
-                let nsColor = preferences.tileLabelDarkColor?.nsColor ?? .labelColor
+                let nsColor = tileLabelLightColor(for: surface)?.nsColor ?? .labelColor
                 return Color(nsColor: nsColor)
             },
             set: { newValue in
                 guard let labelColor = DockColor(nsColor: NSColor(newValue)) else { return }
-                preferences.tileLabelDarkColor = labelColor
+                setTileLabelLightColor(labelColor, for: surface)
+            }
+        )
+    }
+
+    private func tileLabelDarkColorBinding(for surface: TileLabelSurface) -> Binding<Color> {
+        Binding(
+            get: {
+                let nsColor = tileLabelDarkColor(for: surface)?.nsColor ?? .labelColor
+                return Color(nsColor: nsColor)
+            },
+            set: { newValue in
+                guard let labelColor = DockColor(nsColor: NSColor(newValue)) else { return }
+                setTileLabelDarkColor(labelColor, for: surface)
             }
         )
     }

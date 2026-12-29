@@ -29,17 +29,20 @@ struct FolderPopoverMatrixTests {
         let preferences = DockyPreferences.shared
         let originalSize = preferences.appFolderIconSize
         let originalLabels = preferences.showsAppFolderLabels
-        let originalPlacement = preferences.tileLabelPlacement
+        let originalPlacement = preferences.folderTileLabelPlacement
+        let originalShared = preferences.usesSharedTileLabelStyle
         defer {
             preferences.appFolderIconSize = originalSize
             preferences.showsAppFolderLabels = originalLabels
-            preferences.tileLabelPlacement = originalPlacement
+            preferences.folderTileLabelPlacement = originalPlacement
+            preferences.usesSharedTileLabelStyle = originalShared
         }
         preferences.showsAppFolderLabels = true
+        preferences.usesSharedTileLabelStyle = false
 
         var rendered: [(label: String, rep: NSBitmapImageRep)] = []
         for placement in [TileLabelPlacement.above, .below] {
-            preferences.tileLabelPlacement = placement
+            preferences.folderTileLabelPlacement = placement
             for size in Self.sizes {
                 preferences.appFolderIconSize = size
                 let rep = try #require(
@@ -86,7 +89,7 @@ struct FolderPopoverMatrixTests {
         let tile = AppFolderTile(identifier: "matrix", displayName: "Probe Folder", apps: apps)
         let metrics = AppFolderPopoverView.Metrics(
             iconSize: size,
-            labelFontSize: DockyPreferences.shared.tileLabelFontSize,
+            labelFontSize: DockyPreferences.shared.tileLabelStyle(for: .folder).fontSize,
             showsLabels: true
         )
         let content = metrics.size(forAppCount: apps.count)

@@ -1855,6 +1855,65 @@ enum LaunchpadSortMode: String, CaseIterable, Codable, Identifiable {
         }
     }
 
+    /// Whether labels inside folders use the dock tile label style. When
+    /// unchecked, the `folderTileLabel*` settings apply to those labels.
+    var usesSharedTileLabelStyle: Bool {
+        didSet {
+            guard usesSharedTileLabelStyle != oldValue else { return }
+            defaults.set(usesSharedTileLabelStyle, forKey: Keys.usesSharedTileLabelStyle)
+        }
+    }
+
+    /// Folder-label style used when `usesSharedTileLabelStyle` is unchecked.
+    var folderTileLabelPlacement: TileLabelPlacement {
+        didSet {
+            guard folderTileLabelPlacement != oldValue else { return }
+            defaults.set(folderTileLabelPlacement.rawValue, forKey: Keys.folderTileLabelPlacement)
+        }
+    }
+
+    var folderTileLabelFontSize: CGFloat {
+        didSet {
+            guard folderTileLabelFontSize != oldValue else { return }
+            defaults.set(Double(folderTileLabelFontSize), forKey: Keys.folderTileLabelFontSize)
+        }
+    }
+
+    var folderTileLabelFontFamily: String {
+        didSet {
+            guard folderTileLabelFontFamily != oldValue else { return }
+            defaults.set(folderTileLabelFontFamily, forKey: Keys.folderTileLabelFontFamily)
+        }
+    }
+
+    var folderTileLabelFontWeight: TileLabelFontWeight {
+        didSet {
+            guard folderTileLabelFontWeight != oldValue else { return }
+            defaults.set(folderTileLabelFontWeight.rawValue, forKey: Keys.folderTileLabelFontWeight)
+        }
+    }
+
+    var folderTileLabelItalic: Bool {
+        didSet {
+            guard folderTileLabelItalic != oldValue else { return }
+            defaults.set(folderTileLabelItalic, forKey: Keys.folderTileLabelItalic)
+        }
+    }
+
+    var folderTileLabelLightColor: DockColor? {
+        didSet {
+            guard folderTileLabelLightColor != oldValue else { return }
+            persistOptionalColor(folderTileLabelLightColor, forKey: Keys.folderTileLabelLightColor)
+        }
+    }
+
+    var folderTileLabelDarkColor: DockColor? {
+        didSet {
+            guard folderTileLabelDarkColor != oldValue else { return }
+            persistOptionalColor(folderTileLabelDarkColor, forKey: Keys.folderTileLabelDarkColor)
+        }
+    }
+
     /// Whether dock tiles paint a technical readout (frame size, label
     /// row, paddings) over their icons. Debug switch, intentionally left
     /// out of every reset method so diagnosing survives a reset.
@@ -3837,6 +3896,14 @@ enum LaunchpadSortMode: String, CaseIterable, Codable, Identifiable {
         static let tileLabelItalic = "docky.tileLabelItalic"
         static let tileLabelLightColor = "docky.tileLabelLightColor"
         static let tileLabelDarkColor = "docky.tileLabelDarkColor"
+        static let usesSharedTileLabelStyle = "docky.usesSharedTileLabelStyle"
+        static let folderTileLabelPlacement = "docky.folderTileLabelPlacement"
+        static let folderTileLabelFontSize = "docky.folderTileLabelFontSize"
+        static let folderTileLabelFontFamily = "docky.folderTileLabelFontFamily"
+        static let folderTileLabelFontWeight = "docky.folderTileLabelFontWeight"
+        static let folderTileLabelItalic = "docky.folderTileLabelItalic"
+        static let folderTileLabelLightColor = "docky.folderTileLabelLightColor"
+        static let folderTileLabelDarkColor = "docky.folderTileLabelDarkColor"
         /// Legacy single custom label color; migrated into the light/dark colors.
         static let tileLabelColor = "docky.tileLabelColor"
         static let showsLayoutOverlay = "docky.showsLayoutOverlay"
@@ -3970,6 +4037,14 @@ enum LaunchpadSortMode: String, CaseIterable, Codable, Identifiable {
         static let tileLabelItalic = false
         static let tileLabelLightColor: DockColor? = nil
         static let tileLabelDarkColor: DockColor? = nil
+        static let usesSharedTileLabelStyle = true
+        static let folderTileLabelPlacement: TileLabelPlacement = .below
+        static let folderTileLabelFontSize: CGFloat = 11
+        static let folderTileLabelFontFamily = ""
+        static let folderTileLabelFontWeight: TileLabelFontWeight = .medium
+        static let folderTileLabelItalic = false
+        static let folderTileLabelLightColor: DockColor? = nil
+        static let folderTileLabelDarkColor: DockColor? = nil
         static let showsLayoutOverlay = false
         static let debugOverlayShortcut = KeyboardShortcut(keyCode: 2, modifierFlags: [.command, .option])
         static let allowsWidgetLinkInstalls = false
@@ -4130,6 +4205,14 @@ enum LaunchpadSortMode: String, CaseIterable, Codable, Identifiable {
         let storedTileLabelLightColor = defaults.data(forKey: Keys.tileLabelLightColor)
         let storedTileLabelDarkColor = defaults.data(forKey: Keys.tileLabelDarkColor)
         let storedLegacyTileLabelColor = defaults.data(forKey: Keys.tileLabelColor)
+        let storedUsesSharedTileLabelStyle = defaults.object(forKey: Keys.usesSharedTileLabelStyle) as? Bool
+        let storedFolderTileLabelPlacement = defaults.string(forKey: Keys.folderTileLabelPlacement)
+        let storedFolderTileLabelFontSize = defaults.object(forKey: Keys.folderTileLabelFontSize) as? Double
+        let storedFolderTileLabelFontFamily = defaults.string(forKey: Keys.folderTileLabelFontFamily)
+        let storedFolderTileLabelFontWeight = defaults.string(forKey: Keys.folderTileLabelFontWeight)
+        let storedFolderTileLabelItalic = defaults.object(forKey: Keys.folderTileLabelItalic) as? Bool
+        let storedFolderTileLabelLightColor = defaults.data(forKey: Keys.folderTileLabelLightColor)
+        let storedFolderTileLabelDarkColor = defaults.data(forKey: Keys.folderTileLabelDarkColor)
         let storedShowsLayoutOverlay = defaults.object(forKey: Keys.showsLayoutOverlay) as? Bool
         let storedAllowsWidgetLinkInstalls = defaults.object(forKey: Keys.allowsWidgetLinkInstalls) as? Bool
         let storedFolderBadgeMode = defaults.string(forKey: Keys.folderBadgeMode)
@@ -4286,6 +4369,24 @@ enum LaunchpadSortMode: String, CaseIterable, Codable, Identifiable {
         self.tileLabelDarkColor = Self.decodeColor(from: storedTileLabelDarkColor)
             ?? legacyTileLabelColor
             ?? DefaultValues.tileLabelDarkColor
+        self.usesSharedTileLabelStyle = storedUsesSharedTileLabelStyle ?? DefaultValues.usesSharedTileLabelStyle
+        self.folderTileLabelPlacement = storedFolderTileLabelPlacement
+            .flatMap(TileLabelPlacement.init(rawValue:)) ?? DefaultValues.folderTileLabelPlacement
+        self.folderTileLabelFontSize = min(
+            max(
+                storedFolderTileLabelFontSize.map { CGFloat($0) } ?? DefaultValues.folderTileLabelFontSize,
+                TileLabelMetrics.minFontSize
+            ),
+            TileLabelMetrics.maxFontSize
+        )
+        self.folderTileLabelFontFamily = storedFolderTileLabelFontFamily ?? DefaultValues.folderTileLabelFontFamily
+        self.folderTileLabelFontWeight = storedFolderTileLabelFontWeight
+            .flatMap(TileLabelFontWeight.init(rawValue:)) ?? DefaultValues.folderTileLabelFontWeight
+        self.folderTileLabelItalic = storedFolderTileLabelItalic ?? DefaultValues.folderTileLabelItalic
+        self.folderTileLabelLightColor = Self.decodeColor(from: storedFolderTileLabelLightColor)
+            ?? DefaultValues.folderTileLabelLightColor
+        self.folderTileLabelDarkColor = Self.decodeColor(from: storedFolderTileLabelDarkColor)
+            ?? DefaultValues.folderTileLabelDarkColor
         self.showsLayoutOverlay = storedShowsLayoutOverlay ?? DefaultValues.showsLayoutOverlay
         self.allowsWidgetLinkInstalls = storedAllowsWidgetLinkInstalls ?? DefaultValues.allowsWidgetLinkInstalls
         self.folderBadgeMode = storedFolderBadgeMode
@@ -4516,6 +4617,14 @@ enum LaunchpadSortMode: String, CaseIterable, Codable, Identifiable {
         tileLabelItalic = DefaultValues.tileLabelItalic
         tileLabelLightColor = DefaultValues.tileLabelLightColor
         tileLabelDarkColor = DefaultValues.tileLabelDarkColor
+        usesSharedTileLabelStyle = DefaultValues.usesSharedTileLabelStyle
+        folderTileLabelPlacement = DefaultValues.folderTileLabelPlacement
+        folderTileLabelFontSize = DefaultValues.folderTileLabelFontSize
+        folderTileLabelFontFamily = DefaultValues.folderTileLabelFontFamily
+        folderTileLabelFontWeight = DefaultValues.folderTileLabelFontWeight
+        folderTileLabelItalic = DefaultValues.folderTileLabelItalic
+        folderTileLabelLightColor = DefaultValues.folderTileLabelLightColor
+        folderTileLabelDarkColor = DefaultValues.folderTileLabelDarkColor
         defaults.removeObject(forKey: Keys.tileLabelColor)
 
         // Tile Hover Effect
@@ -4677,6 +4786,14 @@ enum LaunchpadSortMode: String, CaseIterable, Codable, Identifiable {
         tileLabelItalic = DefaultValues.tileLabelItalic
         tileLabelLightColor = DefaultValues.tileLabelLightColor
         tileLabelDarkColor = DefaultValues.tileLabelDarkColor
+        usesSharedTileLabelStyle = DefaultValues.usesSharedTileLabelStyle
+        folderTileLabelPlacement = DefaultValues.folderTileLabelPlacement
+        folderTileLabelFontSize = DefaultValues.folderTileLabelFontSize
+        folderTileLabelFontFamily = DefaultValues.folderTileLabelFontFamily
+        folderTileLabelFontWeight = DefaultValues.folderTileLabelFontWeight
+        folderTileLabelItalic = DefaultValues.folderTileLabelItalic
+        folderTileLabelLightColor = DefaultValues.folderTileLabelLightColor
+        folderTileLabelDarkColor = DefaultValues.folderTileLabelDarkColor
         defaults.removeObject(forKey: Keys.tileLabelColor)
         folderBadgeMode = DefaultValues.folderBadgeMode
         folderBadgePreviewStyle = DefaultValues.folderBadgePreviewStyle
@@ -4848,6 +4965,55 @@ enum LaunchpadSortMode: String, CaseIterable, Codable, Identifiable {
     /// the newer optional-color fields (border, icon shadow, divider)
     /// so each one doesn't need its own dedicated `persist…Color`
     /// function.
+    /// Style used by labels on dock tiles (apps, folders, Trash, etc.).
+    var dockTileLabelStyle: TileLabelStyle {
+        TileLabelStyle(
+            placement: tileLabelPlacement,
+            fontFamily: tileLabelFontFamily,
+            fontWeight: tileLabelFontWeight,
+            italic: tileLabelItalic,
+            fontSize: tileLabelFontSize,
+            lightColor: tileLabelLightColor,
+            darkColor: tileLabelDarkColor
+        )
+    }
+
+    /// Stored style for labels inside folders, used when the shared style
+    /// toggle is off.
+    var separateFolderTileLabelStyle: TileLabelStyle {
+        TileLabelStyle(
+            placement: folderTileLabelPlacement,
+            fontFamily: folderTileLabelFontFamily,
+            fontWeight: folderTileLabelFontWeight,
+            italic: folderTileLabelItalic,
+            fontSize: folderTileLabelFontSize,
+            lightColor: folderTileLabelLightColor,
+            darkColor: folderTileLabelDarkColor
+        )
+    }
+
+    func tileLabelStyle(for surface: TileLabelSurface) -> TileLabelStyle {
+        switch surface {
+        case .dock:
+            return dockTileLabelStyle
+        case .folder:
+            return usesSharedTileLabelStyle ? dockTileLabelStyle : separateFolderTileLabelStyle
+        }
+    }
+
+    /// Seeds the independent folder style with the current dock style when
+    /// the user unchecks the shared-style toggle.
+    func copyDockTileLabelStyleToFolder() {
+        let style = dockTileLabelStyle
+        folderTileLabelPlacement = style.placement
+        folderTileLabelFontFamily = style.fontFamily
+        folderTileLabelFontWeight = style.fontWeight
+        folderTileLabelItalic = style.italic
+        folderTileLabelFontSize = style.fontSize
+        folderTileLabelLightColor = style.lightColor
+        folderTileLabelDarkColor = style.darkColor
+    }
+
     private func persistOptionalColor(_ color: DockColor?, forKey key: String) {
         guard let color else {
             defaults.removeObject(forKey: key)

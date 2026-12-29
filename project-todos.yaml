@@ -3814,3 +3814,53 @@ todos:
           time: 18:21:31
           timezone: +01:00
         text: 'Implemented: added tileLabelLightColor and tileLabelDarkColor with legacy docky.tileLabelColor migration and shared TileLabelColorResolver; dock labels, opened-folder labels and folder preview labels all resolve the active appearance color with system primary fallback. Appearance UI has light/dark color pickers; tests cover persistence, reset, legacy migration, appearance resolution and custom preview rendering.'
+  - id: separate-dock-and-folder-label-styles
+    title: Allow separate label styles for dock tiles and folder tiles
+    description:
+      short: |
+        Dock tile labels and folder labels share one typography/color style; add a
+        shared-style toggle that can be unchecked to configure Tile in Dock and
+        Tile in Folders separately.
+      long: |
+        Add a "Use the same style of Tile in the Dock for the Tile in Folders"
+        option, enabled by default so existing behavior is preserved. When
+        unchecked, show two Tile Labels style groups (Tile in Dock and Tile in
+        Folders) covering position, font family, weight, italic, size and
+        light/dark colors, and apply each style only to its own label surfaces.
+        Keep the preference persistent, resettable and covered by tests.
+      bullets:
+        - "Want: shared-style toggle default on preserving current appearance"
+        - "Want: unchecked state shows separate Tile in Dock and Tile in Folders style controls"
+        - "Want: dock labels and folder labels (opened folders and previews) render their own effective styles"
+        - "Want: preferences persist, reset, and are covered by tests"
+    status: done
+    priority: medium
+    tags: [feature, labels, typography, settings, tests]
+    created:
+      date: "2026-12-29"
+      time: "18:42:00"
+      timezone: "+01:00"
+    working_directory: Docky/Views/SettingsWindow
+    related_files:
+      - Docky/Views/Tiles/TileLabelView.swift
+      - Docky/Views/Tiles/AppFolderTileView.swift
+      - Docky/Views/Tiles/TileView.swift
+      - Docky/Views/Tiles/TileContainerView.swift
+      - Docky/Services/DockyPreferences.swift
+      - Docky/Views/SettingsWindow/AppearanceSettingsView.swift
+      - DockyTests/TileLabelPreferencesTests.swift
+    references:
+      - target: configure-label-typography
+        kind: todo
+        relation: relates-to
+        title: Make dock and folder label typography configurable
+    comments:
+      - date:
+          date: '2026-12-29'
+          time: 18:42:02
+          timezone: +01:00
+        text: 'Implemented: added usesSharedTileLabelStyle (default true, docky.usesSharedTileLabelStyle) and independent folderTileLabel* preferences for position, font family, weight, italic, size and light/dark colors. Appearance > Tile Labels now shows the shared-style toggle and two Tile Labels groups (Tile in Dock / Tile in Folders) when unchecked. Dock labels use the dock style; opened folders and folder previews use the effective folder style. Added tests for defaults, persistence, reset, copy-on-uncheck and shared/separate resolution (28 tests passed).'
+    updated:
+      date: '2026-12-29'
+      time: 18:42:03
+      timezone: +01:00

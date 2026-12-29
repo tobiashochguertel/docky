@@ -396,7 +396,7 @@ final class FolderProbe {
         // Geometry fallback: header 42 + padding, three columns.
         let metrics = AppFolderPopoverView.Metrics(
             iconSize: DockyPreferences.shared.appFolderIconSize,
-            labelFontSize: DockyPreferences.shared.tileLabelFontSize,
+            labelFontSize: DockyPreferences.shared.tileLabelStyle(for: .folder).fontSize,
             showsLabels: DockyPreferences.shared.showsAppFolderLabels
         )
         let origin = CGPoint(x: popover.frame.minX, y: mainMaxY - popover.frame.maxY)
