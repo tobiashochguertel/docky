@@ -3542,7 +3542,7 @@ todos:
         - "Want: macro build and Release build impact measured"
         - "Want: MainActor, async/throws, struct/mutating and off-level behavior verified"
         - "Want: clear keep-explicit-wrappers or adopt-macro decision"
-    status: todo
+    status: done
     priority: medium
     tags: [logging, macros, performance, architecture]
     created:
@@ -3560,6 +3560,16 @@ todos:
         kind: file
         relation: relates-to
         title: Logging and cross-cutting concerns in Docky
+    comments:
+      - date:
+          date: '2026-12-29'
+          time: 17:13:10
+          timezone: +01:00
+        text: "Spike result: a local DockyLogMacros package (@DockyTimed/@DockyLogged, SE-0415, swift-syntax 603.0.2) expanded directly to DockyLog.timing/write and passed five tests for sync, async throws, thrown errors, mutating struct, @MainActor and off-level measurements, including WorkspaceService.refresh(). Rejected: clean Debug build-for-testing 78.45s -> 111.06s (+42%), incremental Debug 21.37s -> 26.70s (+25%), clean Release 442.67s -> 669.82s (+51%). Most of Docky's 32 time / 33 timing / 84 write calls are inline blocks, expressions or dynamic branches rather than whole function bodies, so coverage is small. Decision recorded in docs/logging-architecture.md; keep explicit DockyLog wrappers and typed DockyLogPath constants."
+    updated:
+      date: '2026-12-29'
+      time: 17:13:10
+      timezone: +01:00
   - id: introduce-typed-docky-log-paths
     title: Introduce typed constants for DockyLog path categories
     description:

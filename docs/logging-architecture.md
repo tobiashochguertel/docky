@@ -9,6 +9,10 @@ logging macro.
 `DockyLog` is the logging aspect. Every log or measurement carries a category path such as
 `workspace`, `windowserver` or `compositor.gpu`:
 
+- `DockyLogPath` defines the typed constants for the permanent paths (`DockyLogPath.workspace`,
+  `DockyLogPath.compositorGPU`). Their raw values are the category strings, so they stay
+  compatible with `docky.logPathLevels`, path matching and OSLog categories. Call sites pass
+  the typed path to `DockyLog`; the `String` overloads remain for tests and dynamic paths.
 - `docky.logLevel` sets the global level (`off < error < info < debug < trace`).
 - `docky.logPathLevels` adds per-path overrides in `path=level` form; the most specific
   path wins and matches its descendants. See [settings-performance.md](settings-performance.md).
@@ -46,25 +50,45 @@ logging macro.
   `MainWindow` and similar services own permanent measurements because they own the layer
   and window work.
 
-## Future focused logging macro
+## Focused logging macro evaluation
 
-If repeated `DockyLog.time` wrappers become burdensome, the only acceptable macro is a
-small Docky-specific package whose named macros expand directly to `DockyLog`:
+A throwaway worktree spike tested a small local `DockyLogMacros` package on 2026-12-29.
+The package declared two function body macros (SE-0415, using `swift-syntax` 603.0.2)
+that expanded directly to existing `DockyLog` calls without call-site closures or
+type-erased results:
 
 ```swift
-@DockyTimed(path: "workspace", name: "refresh")
+@DockyTimed(DockyLogPath.workspace, "refresh")
 func refresh() { ... }
 ```
 
-Constraints for any such macro:
+`WorkspaceService.refresh()` was converted to `@DockyTimed`, and five tests passed for
+`@DockyTimed` and `@DockyLogged` covering sync, `async`/`throws`, thrown errors, a
+mutating struct method, `@MainActor` default isolation, typed path metadata and logging
+at `off` while still delivering the measurement. The spike showed that preserving an
+implicit return required explicit handling, two body macros could not be stacked on one
+declaration, and the package added a `swift-syntax` dependency and `Package.resolved` pin
+to both app targets.
 
-- No advice closures at the call site and no type-erased `Any` results; the macro takes
-  only path and name metadata and expands to existing `DockyLog` calls.
-- Preserve path matching, OSLog category, measurement sink and `off`-level behavior.
-- Preserve `@MainActor` isolation, `async`/`throws` semantics and value-type behavior under
-  `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`.
-- Justify its compiler-plugin and build-time cost with a worktree spike and a Release build
-  measurement before adoption.
+Build cost on the same machine (clean derived data, `CODE_SIGNING_ALLOWED=NO`):
+
+| Scenario | Without macro | With macro | Delta |
+| --- | --- | --- | --- |
+| Clean Debug `build-for-testing` | 78.45 s | 111.06 s | +32.61 s (+42%) |
+| Incremental Debug (touch one source file) | 21.37 s | 26.70 s | +5.33 s (+25%) |
+| Clean Release build | 442.67 s | 669.82 s | +227.15 s (+51%) |
+
+The coverage did not justify that cost. A body macro applies only to whole function
+declarations, whereas Docky has 32 `DockyLog.time` calls, 33 `DockyLog.timing` calls and 84
+`DockyLog.write` calls. Most timing calls wrap inline blocks or expressions with dynamic
+names, many timings are measured after the operation with an existing start instant, and
+logging calls sit in branches and callbacks. Only a few timing calls cover an entire
+function body (for example `WorkspaceService.refresh()` and
+`AppleScriptService.executeDescriptorOnScriptQueue`).
+
+**Decision: reject a focused logging macro package for now.** Keep the explicit
+`DockyLog.time`/`timing`/`write` calls with typed `DockyLogPath` constants; revisit macros
+only if a broader need or reduced compiler-plugin cost changes the trade-off.
 
 The broader Swift language and library evaluation is in the docs repository
 `swift-aspect-oriented-programming` under `~/work/docs/`.

@@ -11,7 +11,6 @@ board:
         - perf-export-dock-visualizations
         - perf-ui-inspector-round-2
         - perf-ui-inspector-wireframe
-        - evaluate-focused-logging-macro
     - name: next
       todos: []
       wip_limit: 8
@@ -105,5 +104,6 @@ board:
         - verify-perf-prs-pointer-leftovers
         - verify-folder-popover-interactions
         - introduce-typed-docky-log-paths
+        - evaluate-focused-logging-macro
       started: true
       finished: true
