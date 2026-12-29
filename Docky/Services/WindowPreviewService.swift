@@ -54,6 +54,7 @@ final class WindowPreviewService: ObservableObject {
         var seen = Set<String>()
         var aggregated: [AppWindow] = []
         let registry = WindowRegistry.shared
+        let frames = registry.windowServerFrames()
         let includesMinimized = DockyPreferences.shared.includesMinimizedWindows
         for bundleID in bundleIDs where !bundleID.isEmpty {
             for window in WorkspaceService.shared.appWindows(bundleIdentifier: bundleID) {
@@ -65,7 +66,7 @@ final class WindowPreviewService: ObservableObject {
                 if window.isMinimized {
                     guard includesMinimized, window.cgWindowID != nil else { continue }
                 } else {
-                    guard registry.isCapturable(window) else { continue }
+                    guard registry.isCapturable(window, frames: frames) else { continue }
                 }
                 guard seen.insert(window.windowIdentifier).inserted else { continue }
                 aggregated.append(window)

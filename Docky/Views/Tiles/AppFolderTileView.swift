@@ -240,7 +240,15 @@ struct AppFolderTileView: View {
                 }
             }
             .padding(size.width * (showsLabels ? 0.09 : 0.12))
-            .background(.ultraThinMaterial)
+            .background {
+                if preferences.effectiveDisablesGlassLook {
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .fill(Color(nsColor: .controlBackgroundColor).opacity(0.45))
+                } else {
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .fill(.ultraThinMaterial)
+                }
+            }
             .clipShape(.rect(cornerRadius: cornerRadius, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)

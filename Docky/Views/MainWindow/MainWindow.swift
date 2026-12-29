@@ -288,6 +288,9 @@ final class MainWindow: NSPanel {
     override var level: NSWindow.Level { get { .mainMenu } set {} }
 
     private let backgroundBlurRadius = 10
+    /// Last radius handed to SkyLight so repeated ordering/visibility changes
+    /// do not issue redundant WindowServer calls.
+    private var lastAppliedBackgroundBlur: (windowNumber: Int, radius: Int)?
     private let tileMutationAnimationDuration: TimeInterval = 0.18
     private let dockSettings = DockSettingsService.shared
     private let preferences = DockyPreferences.shared
@@ -509,6 +512,7 @@ final class MainWindow: NSPanel {
         observeScreenAndSpaceInputs()
         observeWindowPlacementInputs()
         observeVisibilityInputs()
+        observeBackdropInputs()
         updatePointerScreenMonitoring()
         let initialOverlap = computeContentOverlapStateOnTargetScreen()
         isFullscreenActiveOnTargetScreen = initialOverlap.isFullscreen
@@ -533,13 +537,45 @@ final class MainWindow: NSPanel {
         applyBackgroundBlur()
     }
 
+    private func observeBackdropInputs() {
+        observeChanges { [weak self] in
+            _ = DockyPreferences.shared.effectiveDisablesGlassLook
+            DispatchQueue.main.async { [weak self] in
+                self?.applyBackgroundBlur()
+            }
+        }
+        .store(in: &cancellables)
+    }
+
     private func applyBackgroundBlur() {
         guard windowNumber > 0 else { return }
+        let glassDisabled = DockyPreferences.shared.effectiveDisablesGlassLook
+        // A hidden in-place panel sits at alpha 0; keeping a live backdrop
+        // blur on it would still make WindowServer sample the desktop behind
+        // the off-screen-looking strip.
+        let radius = (glassDisabled || visibilityState == .hidden) ? 0 : backgroundBlurRadius
+        if lastAppliedBackgroundBlur?.windowNumber == windowNumber,
+           lastAppliedBackgroundBlur?.radius == radius {
+            return
+        }
+        lastAppliedBackgroundBlur = (windowNumber, radius)
         #if !APP_STORE_SANDBOX
-        _ = CGSSetWindowBackgroundBlurRadius(
+        let start = ContinuousClock.now
+        let result = CGSSetWindowBackgroundBlurRadius(
             CGSMainConnectionID(),
             windowNumber,
-            backgroundBlurRadius
+            radius
+        )
+        let elapsed = start.duration(to: .now)
+        DockyLog.timing(
+            "compositor",
+            "dock backdrop blur radius=\(radius) result=\(result)",
+            elapsed
+        )
+        CompositorDiagnostics.shared.recordBlurChange(
+            radius: radius,
+            windowNumber: windowNumber,
+            reason: glassDisabled ? "glassDisabled" : (visibilityState == .hidden ? "hidden" : "visible")
         )
         #endif
         // MAS path: window-level blur unavailable. Chrome falls back
@@ -957,6 +993,7 @@ final class MainWindow: NSPanel {
         guard visibilityState != state else { return }
 
         visibilityState = state
+        applyBackgroundBlur()
         let presentation = DockPanelVisibilityPolicy.presentation(for: state)
         if state == .hidden {
             // The in-place panel ignores mouse events, so the tracking area
@@ -1404,9 +1441,18 @@ final class MainWindow: NSPanel {
         }
 
         let listOptions: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
+        let queryStart = ContinuousClock.now
         guard let windows = CGWindowListCopyWindowInfo(listOptions, kCGNullWindowID) as? [[String: Any]] else {
             return ContentOverlapObservation(isFullscreen: false, isMaximized: false)
         }
+        let queryElapsed = queryStart.duration(to: .now)
+        DockyLog.timing(
+            "windowserver",
+            "content overlap window list windows=\(windows.count)",
+            queryElapsed,
+            level: .trace
+        )
+        CompositorDiagnostics.shared.recordWindowServerQuery(milliseconds: queryElapsed.milliseconds)
 
         let ownPID = ProcessInfo.processInfo.processIdentifier
         let frame = screen.frame
@@ -1478,13 +1524,25 @@ final class MainWindow: NSPanel {
             return Self.rect(nsFrame, matches: frame, tolerance: 2)
         }
 
+        // Check the already-observed snapshot first: an AX re-enumeration per
+        // candidate is expensive and only needed when the registry has not
+        // caught up with a freshly fullscreen window yet.
+        if WindowRegistry.shared.windows.contains(where: fills) {
+            return true
+        }
         for pid in candidatePIDs {
-            if WindowRegistry.shared.liveWindows(for: pid).contains(where: fills) {
+            let found = DockyLog.time(
+                "ax",
+                "fullscreen candidate enumerate pid=\(pid)",
+                level: .trace
+            ) {
+                WindowRegistry.shared.liveWindows(for: pid).contains(where: fills)
+            }
+            if found {
                 return true
             }
         }
-
-        return WindowRegistry.shared.windows.contains(where: fills)
+        return false
     }
 
     private static func rect(_ a: CGRect, matches b: CGRect, tolerance: CGFloat = 1) -> Bool {

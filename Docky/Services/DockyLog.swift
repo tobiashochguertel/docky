@@ -161,8 +161,16 @@ extension View {
     /// trace is on under Xcode, `_printChanges()` still adds its
     /// property-change detail on top. Guarded so the steady-state cost is
     /// one defaults read per body evaluation.
+    ///
+    /// At debug level the evaluation is also counted by
+    /// `CompositorDiagnostics`, whose two-second summary pairs body churn
+    /// with WindowServer queries, backdrop-blur changes and GPU utilization.
     @inline(__always) static func traceChanges() {
-        guard DockyLog.isEnabled(.trace) else { return }
+        let level = DockyLog.level
+        if CompositorDiagnostics.envProbeEnabled || level >= .debug {
+            CompositorDiagnostics.shared.recordBody("\(Self.self)")
+        }
+        guard level >= .trace else { return }
         DockyLog.write(.trace, "view", "\(Self.self) body")
         _ = Self._printChanges()
     }

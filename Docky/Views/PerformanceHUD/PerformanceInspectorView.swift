@@ -31,7 +31,17 @@ struct PerformanceInspectorView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .background(.regularMaterial)
+        .background {
+            // A full-window material makes WindowServer re-blur everything
+            // behind the floating inspector whenever the user works behind
+            // it. Keep the material only when glass is enabled; with glass
+            // disabled the inspector is a solid window with no backdrop cost.
+            if DockyPreferences.shared.effectiveDisablesGlassLook {
+                Color(nsColor: .windowBackgroundColor)
+            } else {
+                Rectangle().fill(.regularMaterial)
+            }
+        }
     }
 
     private var filteredReports: [PerformanceReport] {

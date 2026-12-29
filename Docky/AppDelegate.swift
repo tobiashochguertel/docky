@@ -64,6 +64,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         }
 
         PerformanceMeasurementStore.shared.install()
+        CompositorDiagnostics.shared.start()
         SettingsTrace.appLaunched()
 
         // Not plain `.userInitiated`: that also disables idle system sleep,

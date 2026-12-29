@@ -119,16 +119,19 @@ final class AppResponsivenessService: ObservableObject {
             return
         }
 
-        let running = NSWorkspace.shared.runningApplications.compactMap { app -> (String, pid_t)? in
-            guard app.activationPolicy == .regular,
-                  let bundleIdentifier = app.bundleIdentifier,
-                  bundleIdentifier != Bundle.main.bundleIdentifier else { return nil }
-            return (bundleIdentifier, app.processIdentifier)
+        // Reuse the workspace snapshot instead of asking NSWorkspace for the
+        // full process table again; that call alone costs ~40-80 ms with
+        // many background agents running.
+        let running: [(String, pid_t)] = WorkspaceService.shared.runningApps.compactMap { app in
+            guard app.processKind == .regular,
+                  app.bundleIdentifier != Bundle.main.bundleIdentifier else { return nil }
+            return (app.bundleIdentifier, app.processIdentifier)
         }
         let timeout = probeTimeout
 
         generation &+= 1
         let currentGeneration = generation
+        let probeStart = ContinuousClock.now
         probeTask = Task { [weak self] in
             let results = await Task.detached(priority: .utility) {
                 running.map { entry in
@@ -138,6 +141,12 @@ final class AppResponsivenessService: ObservableObject {
 
             guard let self, !Task.isCancelled, currentGeneration == self.generation else { return }
             self.probeTask = nil
+            DockyLog.timing(
+                "responsiveness",
+                "probe pass apps=\(running.count)",
+                probeStart.duration(to: .now),
+                level: .trace
+            )
 
             let activeBundleIDs = Set(results.map(\.0))
             self.policy.retainOnly(activeBundleIDs)

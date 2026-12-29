@@ -113,6 +113,14 @@ final class DockBadgeService: ObservableObject {
         readGeneration &+= 1
         let generation = readGeneration
         let source = LaunchServicesPrivate.isAvailable ? "launchservices" : "accessibility"
+        let targets = WorkspaceService.shared.runningApps
+            .filter { $0.processKind == .regular }
+            .map {
+                ReadTarget(
+                    bundleIdentifier: $0.bundleIdentifier,
+                    processIdentifier: $0.processIdentifier
+                )
+            }
 
         readTask = Task { [weak self] in
             let badges = await Task.detached(priority: .utility) {
@@ -120,8 +128,8 @@ final class DockBadgeService: ObservableObject {
                 // Both sources are synchronous IPC (LaunchServices XPC round
                 // trips, or Dock AX copies), so the whole read stays off the
                 // main thread; only the published map returns to it.
-                return DockyLog.time("badges", "read source=\(source)") {
-                    Self.readBadgeMap()
+                return DockyLog.time("badges", "read source=\(source) apps=\(targets.count)") {
+                    Self.readBadgeMap(targets: targets)
                 }
             }.value
 
@@ -143,10 +151,33 @@ final class DockBadgeService: ObservableObject {
     /// Reads the badge map without touching main-actor state. Called from the
     /// detached task in `refresh()`; `internal` so integration probes and
     /// tests can exercise the real data path.
+    /// A running app the badge read should query. Built on the main actor
+    /// from the workspace snapshot so the 2 s poll never pays for another
+    /// `NSWorkspace.runningApplications` scan off-main.
+    nonisolated struct ReadTarget: Sendable {
+        let bundleIdentifier: String
+        let processIdentifier: pid_t
+    }
+
     nonisolated static func readBadgeMap() -> [String: String] {
-        let accessibility = AXIsProcessTrusted() ? readBadgesViaAccessibility() : [:]
+        let targets = NSWorkspace.shared.runningApplications.compactMap { app -> ReadTarget? in
+            guard app.activationPolicy == .regular,
+                  let bundleIdentifier = app.bundleIdentifier else { return nil }
+            return ReadTarget(bundleIdentifier: bundleIdentifier, processIdentifier: app.processIdentifier)
+        }
+        return readBadgeMap(targets: targets)
+    }
+
+    nonisolated static func readBadgeMap(targets: [ReadTarget]) -> [String: String] {
+        let accessibility = AXIsProcessTrusted()
+            ? DockyLog.time("badges", "read accessibility", level: .trace) {
+                readBadgesViaAccessibility()
+            }
+            : [:]
         if let functions = LaunchServicesPrivate.functions {
-            let launchServices = readBadgesViaLaunchServices(functions)
+            let launchServices = DockyLog.time("badges", "read launchservices", level: .trace) {
+                readBadgesViaLaunchServices(functions, targets: targets)
+            }
             return mergeBadgeMaps(primary: launchServices, fallback: accessibility)
         }
         return normalizeBadgeMap(accessibility)
@@ -192,14 +223,14 @@ final class DockBadgeService: ObservableObject {
     // MARK: - LaunchServices
 
     nonisolated private static func readBadgesViaLaunchServices(
-        _ functions: LaunchServicesPrivate.Functions
+        _ functions: LaunchServicesPrivate.Functions,
+        targets: [ReadTarget]
     ) -> [String: String] {
         var badges: [String: String] = [:]
-        for app in NSWorkspace.shared.runningApplications where app.activationPolicy == .regular {
-            guard let bundleID = app.bundleIdentifier,
-                  let badge = badgeLabel(forProcessIdentifier: app.processIdentifier, functions: functions)
+        for app in targets {
+            guard let badge = badgeLabel(forProcessIdentifier: app.processIdentifier, functions: functions)
             else { continue }
-            badges[bundleID] = badge
+            badges[app.bundleIdentifier] = badge
         }
         return badges
     }

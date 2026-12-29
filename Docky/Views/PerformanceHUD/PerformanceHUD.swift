@@ -42,7 +42,14 @@ final class PerformanceHUDController {
             panel = makePanel()
         }
         position()
+        let start = ContinuousClock.now
         panel?.orderFrontRegardless()
+        DockyLog.timing("compositor", "performance HUD order front", start.duration(to: .now))
+        DockyLog.write(
+            .debug,
+            "compositor",
+            "performance HUD shown backdrop=\(DockyPreferences.shared.effectiveDisablesGlassLook ? "solid" : "material")"
+        )
 
         #if DEBUG
         // Documentation/probe hook: render the panel itself to a PNG without

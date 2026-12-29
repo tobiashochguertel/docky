@@ -144,9 +144,10 @@ final class WindowRegistry: ObservableObject {
     /// `isCapturable`, so windows the switcher / preview pipeline can't
     /// usefully represent never leak through.
     var visible: [AppWindow] {
-        windows.filter { window in
+        let frames = windowServerFrames()
+        return windows.filter { window in
             guard !window.isMinimized else { return false }
-            return isCapturable(window)
+            return isCapturable(window, frames: frames)
         }
     }
 
@@ -157,14 +158,15 @@ final class WindowRegistry: ObservableObject {
     /// which would otherwise filter them out) and are kept whenever
     /// they have a `cgWindowID` to identify them.
     func switchable(includeMinimized: Bool) -> [AppWindow] {
-        windows.filter { window in
+        let frames = windowServerFrames()
+        return windows.filter { window in
             if window.isMinimized {
                 // Minimized windows often lose their CGWindowID in the
                 // WindowServer, but the AX element is still focusable; keep
                 // them whenever the switcher opted in.
                 return includeMinimized
             }
-            return isCapturable(window)
+            return isCapturable(window, frames: frames)
         }
     }
 
@@ -176,36 +178,54 @@ final class WindowRegistry: ObservableObject {
     /// per-tile hover previews legitimately want minimized windows so
     /// long as they're real windows.
     func isCapturable(_ window: AppWindow) -> Bool {
+        isCapturable(window, frames: windowServerFrames())
+    }
+
+    /// Batch overload: callers resolving many windows share one WindowServer
+    /// snapshot instead of issuing one `CGWindowListCopyWindowInfo` IPC per
+    /// window.
+    func isCapturable(_ window: AppWindow, frames: [CGWindowID: CGRect]) -> Bool {
         if let size = window.frame?.size,
            size.width < minimumTrackedWindowSize.width
             || size.height < minimumTrackedWindowSize.height {
             return false
         }
         guard let cgWindowID = window.cgWindowID,
-              let cgFrame = cgWindowFrame(forID: cgWindowID) else {
+              let cgFrame = frames[cgWindowID] else {
             return false
         }
         return cgFrame.width >= minimumTrackedWindowSize.width
             && cgFrame.height >= minimumTrackedWindowSize.height
     }
 
-    /// OS-reported bounds for a CGWindowID, or nil when the window no
-    /// longer exists from the WindowServer's perspective.
-    private func cgWindowFrame(forID cgWindowID: CGWindowID) -> CGRect? {
+    /// One WindowServer snapshot of every window's bounds, keyed by
+    /// CGWindowID. Replaces the old per-window `CGWindowListCopyWindowInfo`
+    /// loop, which asked WindowServer once for each tracked window.
+    func windowServerFrames() -> [CGWindowID: CGRect] {
+        let start = ContinuousClock.now
         let descriptions = CGWindowListCopyWindowInfo(
-            [.optionIncludingWindow],
-            cgWindowID
+            [.optionAll],
+            kCGNullWindowID
         ) as? [[String: Any]] ?? []
-        guard let entry = descriptions.first,
-              let boundsDict = entry[kCGWindowBounds as String] as? [String: Any] else {
-            return nil
+        var frames: [CGWindowID: CGRect] = [:]
+        frames.reserveCapacity(descriptions.count)
+        for entry in descriptions {
+            guard let number = entry[kCGWindowNumber as String] as? NSNumber,
+                  let bounds = entry[kCGWindowBounds as String] as? NSDictionary,
+                  let frame = CGRect(dictionaryRepresentation: bounds) else {
+                continue
+            }
+            frames[CGWindowID(number.uint32Value)] = frame
         }
-        return CGRect(
-            x: (boundsDict["X"] as? CGFloat) ?? 0,
-            y: (boundsDict["Y"] as? CGFloat) ?? 0,
-            width: (boundsDict["Width"] as? CGFloat) ?? 0,
-            height: (boundsDict["Height"] as? CGFloat) ?? 0
+        let elapsed = start.duration(to: .now)
+        DockyLog.timing(
+            "windowserver",
+            "window bounds snapshot windows=\(descriptions.count)",
+            elapsed,
+            level: .trace
         )
+        CompositorDiagnostics.shared.recordWindowServerQuery(milliseconds: elapsed.milliseconds)
+        return frames
     }
 
     private var applicationObservers: [pid_t: AXObserver] = [:]

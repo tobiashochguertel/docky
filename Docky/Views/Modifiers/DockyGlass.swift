@@ -85,7 +85,9 @@ private struct DockyGlassModifier: ViewModifier {
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        if FeatureGate.shared.isAvailable(.liquidGlass), #available(macOS 26.0, *) {
+        if DockyPreferences.shared.effectiveDisablesGlassLook {
+            content
+        } else if FeatureGate.shared.isAvailable(.liquidGlass), #available(macOS 26.0, *) {
             content.glassEffect(style.glass, in: shape)
         } else {
             content.background(WindowBlurFallback(style: style, shape: shape))
@@ -152,6 +154,8 @@ private struct WindowBlurInstaller: NSViewRepresentable {
 
     final class InstallerView: NSView {
         var blurRadius: Int
+        private var lastWindowNumber = 0
+        private var lastAppliedRadius = -1
 
         init(blurRadius: Int) {
             self.blurRadius = blurRadius
@@ -163,16 +167,43 @@ private struct WindowBlurInstaller: NSViewRepresentable {
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
+            if window == nil {
+                lastWindowNumber = 0
+                lastAppliedRadius = -1
+            }
             applyToHostWindow()
         }
 
         func applyToHostWindow() {
             guard let window, window.windowNumber > 0 else { return }
+            // MainWindow owns its dock-chrome blur radius (10 pt, or 0 when
+            // glass is disabled/hidden). Do not let a tile's glass fallback
+            // overwrite it with 30 pt on every view update.
+            if window is MainWindow { return }
+            let disabled = DockyPreferences.shared.effectiveDisablesGlassLook
+            let radius = disabled ? 0 : blurRadius
+            if lastWindowNumber == window.windowNumber, lastAppliedRadius == radius {
+                return
+            }
+            lastWindowNumber = window.windowNumber
+            lastAppliedRadius = radius
             #if !APP_STORE_SANDBOX
+            let start = ContinuousClock.now
             _ = CGSSetWindowBackgroundBlurRadius(
                 CGSMainConnectionID(),
                 window.windowNumber,
-                blurRadius
+                radius
+            )
+            let elapsed = start.duration(to: .now)
+            DockyLog.timing(
+                "compositor",
+                "glass fallback blur radius=\(radius)",
+                elapsed
+            )
+            CompositorDiagnostics.shared.recordBlurChange(
+                radius: radius,
+                windowNumber: window.windowNumber,
+                reason: "glassFallback"
             )
             #endif
             // MAS path: no-op. The chrome falls back to whatever

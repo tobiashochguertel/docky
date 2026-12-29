@@ -112,6 +112,15 @@ final class WorkspaceService: ObservableObject {
         let capturedTitle: String
     }
     private var appWindowPreviewMetadata: [String: PreviewMetadata] = [:]
+    /// Cheap fingerprint of the window set that drives preview captures.
+    /// Excludes frame changes so moving/resizing a window does not re-query
+    /// WindowServer or rebuild the preview list on every AX notification.
+    private var lastPreviewWindowSignature: [String]?
+    private var lastPreviewRefreshAt: Date?
+    /// How often the cheap preview signature is allowed to repeat a full
+    /// preview pass when nothing changed. Bounds the 120 s TTL eviction to
+    /// at most this much extra delay without polling WindowServer each second.
+    private let previewRefreshInterval: TimeInterval = 30
 
     private init() {
         refresh()
@@ -126,10 +135,11 @@ final class WorkspaceService: ObservableObject {
 
         // NSWorkspace has no notification for activation-policy changes (an
         // app closing its last window and becoming a background/accessory
-        // process) or for a missed terminate event. A lightweight one-second
-        // backstop keeps the background-process opt-in and running state
-        // honest without waiting for an unrelated notification.
-        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+        // process) or for a missed terminate event. A backstop keeps the
+        // background-process opt-in and running state honest; it is
+        // deliberately slow because `NSWorkspace.runningApplications` itself
+        // costs tens of milliseconds per call on a busy machine.
+        let timer = Timer(timeInterval: 10, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.refresh() }
         }
         RunLoop.main.add(timer, forMode: .common)
@@ -763,7 +773,12 @@ final class WorkspaceService: ObservableObject {
     }
 
     func refresh() {
-        DockyLog.time("workspace", "refresh") { refreshRunningApps() }
+        DockyLog.time("workspace", "refresh") {
+            DockyLog.time("workspace", "running apps scan") {
+                refreshRunningApps()
+            }
+            refreshWindowDerivedState()
+        }
     }
 
     private func refreshRunningApps() {
@@ -794,11 +809,12 @@ final class WorkspaceService: ObservableObject {
 
         let removed = Set(runningByBundleID.keys).subtracting(newMap.keys)
         runningByBundleID = newMap
-        quitLatency.reportDeparted(removed)
+        if !removed.isEmpty {
+            quitLatency.reportDeparted(removed)
+        }
         if runningApps != ordered {
             runningApps = ordered
         }
-        refreshWindowDerivedState()
     }
 
     private func subscribe() {
@@ -866,6 +882,15 @@ final class WorkspaceService: ObservableObject {
     /// extra pass costs nothing when no app changed eligibility.
     private func subscribeToRegistry() {
         WindowRegistry.shared.$windows
+            // Moving a window changes its frame on almost every AX drag
+            // notification. Only membership, title and minimized changes can
+            // affect the dock's running-app composition or preview cache.
+            .map { windows in
+                windows.map {
+                    "\($0.windowIdentifier)|\($0.processIdentifier)|\($0.isMinimized)"
+                }
+            }
+            .removeDuplicates()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
                 self?.refresh()
@@ -910,23 +935,67 @@ final class WorkspaceService: ObservableObject {
     func forceRefreshWindowPreviews() {
         attemptedAppWindowPreviewIDs.removeAll()
         attemptedMinimizedWindowPreviewIDs.removeAll()
-        refreshWindowDerivedState()
+        lastPreviewWindowSignature = nil
+        lastPreviewRefreshAt = nil
+        refreshWindowDerivedState(forcePreviews: true)
     }
 
-    private func refreshWindowDerivedState() {
+    private func refreshWindowDerivedState(forcePreviews: Bool = false) {
         let registry = WindowRegistry.shared
         let nextMinimized = registry.minimized
         if nextMinimized != minimizedWindows {
             minimizedWindows = nextMinimized
         }
-        refreshMinimizedWindowPreviews(for: nextMinimized)
-        // Source set deliberately includes minimized windows so a
-        // previously-captured preview survives the minimize event.
-        // `refreshAppWindowPreviews` skips capture-attempts for
-        // minimized windows but keeps any existing image around, so the
-        // switcher / hover popover can show a stale-but-useful thumbnail
-        // instead of nothing.
-        refreshAppWindowPreviews(for: registry.switchable(includeMinimized: true))
+
+        // The preview pass is only useful with Screen Recording permission.
+        // Check before evaluating `registry.switchable`, which asks
+        // WindowServer for every window's bounds and used to run once per
+        // second even while the permission was missing.
+        guard PermissionsService.shared.screenCapture == .granted else {
+            if !minimizedWindowPreviews.isEmpty {
+                minimizedWindowPreviews = [:]
+            }
+            if !appWindowPreviews.isEmpty {
+                appWindowPreviews = [:]
+            }
+            appWindowPreviewMetadata.removeAll()
+            attemptedMinimizedWindowPreviewIDs = []
+            attemptedAppWindowPreviewIDs = []
+            lastPreviewWindowSignature = nil
+            lastPreviewRefreshAt = nil
+            return
+        }
+
+        let previewWindows = registry.windows
+        let signature = previewWindows.map {
+            "\($0.windowIdentifier)|\($0.windowTitle)|\($0.isMinimized)"
+        }
+        let now = Date()
+        let cycleDue = lastPreviewRefreshAt.map {
+            now.timeIntervalSince($0) >= previewRefreshInterval
+        } ?? true
+        guard forcePreviews || cycleDue || signature != lastPreviewWindowSignature else {
+            return
+        }
+        lastPreviewWindowSignature = signature
+        lastPreviewRefreshAt = now
+
+        DockyLog.time("workspace", "window derived state windows=\(previewWindows.count)") {
+            refreshMinimizedWindowPreviews(for: nextMinimized)
+            // Source set deliberately includes minimized windows so a
+            // previously-captured preview survives the minimize event.
+            // `refreshAppWindowPreviews` skips capture-attempts for
+            // minimized windows but keeps any existing image around, so the
+            // switcher / hover popover can show a stale-but-useful thumbnail
+            // instead of nothing.
+            let switchable = DockyLog.time(
+                "windowserver",
+                "switchable windows=\(previewWindows.count)"
+            ) {
+                registry.switchable(includeMinimized: true)
+            }
+            refreshAppWindowPreviews(for: switchable)
+        }
     }
 
     private func refreshMinimizedWindowPreviews(for windows: [AppWindow]) {

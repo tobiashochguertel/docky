@@ -579,7 +579,13 @@ struct TileView: View {
             .font(.system(size: side * 0.62, weight: .semibold))
             .foregroundStyle(.primary.opacity(0.9))
             .frame(width: side, height: side)
-            .background(.ultraThinMaterial, in: Circle())
+            .background {
+                if preferences.effectiveDisablesGlassLook {
+                    Circle().fill(Color(nsColor: .controlBackgroundColor).opacity(0.85))
+                } else {
+                    Circle().fill(.ultraThinMaterial)
+                }
+            }
             .overlay {
                 Circle().strokeBorder(.white.opacity(0.16), lineWidth: 0.5)
             }
@@ -2873,7 +2879,11 @@ private struct TileTooltipBubble: View, Equatable {
         TileTooltipView(title: title)
             .padding(arrowSide, Self.arrowLength)
             .background {
-                TileTooltipMaterial().clipShape(shape)
+                if DockyPreferences.shared.effectiveDisablesGlassLook {
+                    Color(nsColor: .windowBackgroundColor).clipShape(shape)
+                } else {
+                    TileTooltipMaterial().clipShape(shape)
+                }
             }
             .overlay {
                 shape.stroke(Color.primary.opacity(0.12), lineWidth: 0.5)
