@@ -10,6 +10,7 @@ struct DebugSettingsView: View {
     @Bindable private var preferences = DockyPreferences.shared
     @State private var loggingEnabled = DockyDebugLogging.isEnabled
     @State private var isRecordingShortcut = false
+    @AppStorage(DockyLog.pathLevelsKey) private var logPathLevels = ""
     @AppStorage("docky.perfHUD") private var showsPerformanceHUD = false
     @Bindable private var recording = PerformanceRecordingService.shared
     @State private var nextGestureArea: PerformanceArea = .dock
@@ -25,6 +26,18 @@ struct DebugSettingsView: View {
                         }
 
                     Text("Appends diagnostics to ~/Library/Logs/Docky/docky-debug.log, including per-tile geometry whenever the dock layout changes. Takes effect immediately, no restart needed.")
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    TextField(
+                        "Path levels",
+                        text: $logPathLevels,
+                        prompt: Text("compositor=debug, workspace=off")
+                    )
+                    .textFieldStyle(.roundedBorder)
+                    .font(.system(.body, design: .monospaced))
+
+                    Text("Optional per-component overrides as path=level. A path matches itself and its subtrees; the most specific match wins. Example: compositor=debug enables GPU, blur and window-server measurements while the global log level stays off.")
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
 

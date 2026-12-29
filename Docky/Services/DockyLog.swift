@@ -8,6 +8,12 @@
 //  default: info in Debug builds, off in Release. Launch override:
 //  `open -a Docky --args -docky.logLevel trace`.
 //
+//  Per-component overrides live in `docky.logPathLevels` as `path=level`
+//  entries (`compositor=debug,workspace=off`). A path matches its exact
+//  category and all descendants (`compositor` also matches
+//  `compositor.gpu`), with the most specific path winning. Set it from
+//  Settings → Debug or `docky.py debug --path-level compositor=debug`.
+//
 
 import Foundation
 import OSLog
@@ -44,6 +50,11 @@ nonisolated struct DockyMeasurement: Sendable {
 // MainActor isolation.
 nonisolated enum DockyLog {
     static let levelKey = "docky.logLevel"
+    /// Per-component path overrides, e.g. `compositor=debug,workspace=off`.
+    /// A path matches itself and every descendant (`compositor` matches
+    /// `compositor.gpu`); the most specific matching path wins. Separators
+    /// may be `.` or `/`.
+    static let pathLevelsKey = "docky.logPathLevels"
 
     #if DEBUG
     static let buildDefault: DockyLogLevel = .info
@@ -68,16 +79,117 @@ nonisolated enum DockyLog {
     /// file and unified output. The Performance HUD installs itself here.
     static var measurementSink: (@Sendable (DockyMeasurement) -> Void)?
 
+    /// One parsed `path=level` rule from `docky.logPathLevels`.
+    nonisolated struct PathRule: Equatable, Sendable {
+        let path: String
+        let level: DockyLogLevel
+
+        var specificity: Int {
+            path == "*" ? 0 : path.split(separator: ".").count
+        }
+
+        func matches(_ normalizedCategory: String) -> Bool {
+            if path == "*" { return true }
+            return normalizedCategory == path || normalizedCategory.hasPrefix(path + ".")
+        }
+    }
+
+    /// Snapshot of the live logging configuration for one log call. Read
+    /// once so a call never mixes two levels while a preference changes.
+    nonisolated struct Configuration: Sendable {
+        let globalLevel: DockyLogLevel
+        let pathRules: [PathRule]
+
+        func override(for category: String) -> PathRule? {
+            let normalized = DockyLog.normalizePath(category)
+            guard !normalized.isEmpty else { return nil }
+            var best: PathRule?
+            for rule in pathRules where rule.matches(normalized) {
+                if let current = best {
+                    let better = rule.specificity > current.specificity
+                        || (rule.specificity == current.specificity && rule.path.count > current.path.count)
+                    if better { best = rule }
+                } else {
+                    best = rule
+                }
+            }
+            return best
+        }
+
+        func level(forCategory category: String) -> DockyLogLevel {
+            override(for: category)?.level ?? globalLevel
+        }
+
+        func isEnabled(_ messageLevel: DockyLogLevel, category: String) -> Bool {
+            messageLevel != .off && messageLevel <= level(forCategory: category)
+        }
+    }
+
     static var level: DockyLogLevel {
         defaults.string(forKey: levelKey).flatMap(DockyLogLevel.init(rawValue:)) ?? buildDefault
     }
 
-    static func isEnabled(_ messageLevel: DockyLogLevel) -> Bool {
-        messageLevel != .off && messageLevel <= level
+    static var configuration: Configuration {
+        Configuration(
+            globalLevel: level,
+            pathRules: parsePathRules(defaults.string(forKey: pathLevelsKey))
+        )
+    }
+
+    static func normalizePath(_ raw: String) -> String {
+        raw
+            .lowercased()
+            .split(whereSeparator: { $0 == "." || $0 == "/" })
+            .map(String.init)
+            .joined(separator: ".")
+    }
+
+    static func parsePathRules(_ raw: String?) -> [PathRule] {
+        guard let raw, !raw.isEmpty else { return [] }
+        var byPath: [String: DockyLogLevel] = [:]
+        var order: [String] = []
+        let tokens = raw.split(whereSeparator: {
+            $0 == "," || $0 == ";" || $0.isWhitespace || $0.isNewline
+        })
+        for token in tokens {
+            let text = token.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard let separator = text.firstIndex(where: { $0 == "=" || $0 == ":" }) else {
+                continue
+            }
+            let rawPath = String(text[..<separator]).trimmingCharacters(in: .whitespacesAndNewlines)
+            let rawLevel = String(text[text.index(after: separator)...])
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+                .lowercased()
+            let path: String
+            if rawPath == "*" {
+                path = "*"
+            } else {
+                path = normalizePath(rawPath)
+            }
+            guard !path.isEmpty, let level = DockyLogLevel(rawValue: rawLevel) else {
+                continue
+            }
+            if byPath[path] == nil {
+                order.append(path)
+            }
+            byPath[path] = level
+        }
+        return order.compactMap { path in
+            byPath[path].map { PathRule(path: path, level: $0) }
+        }
+    }
+
+    static func isEnabled(_ messageLevel: DockyLogLevel, category: String? = nil) -> Bool {
+        let snapshot = configuration
+        guard let category else {
+            return messageLevel != .off && messageLevel <= snapshot.globalLevel
+        }
+        return snapshot.isEnabled(messageLevel, category: category)
     }
 
     static func write(_ messageLevel: DockyLogLevel, _ category: String, _ message: @autoclosure () -> String) {
-        guard isEnabled(messageLevel) else { return }
+        let snapshot = configuration
+        guard snapshot.isEnabled(messageLevel, category: category) else { return }
         writeSink(message(), category, messageLevel.osLogType)
     }
 
@@ -96,6 +208,9 @@ nonisolated enum DockyLog {
         level: DockyLogLevel = .debug,
         slowAfter: Duration? = nil
     ) {
+        let snapshot = configuration
+        let pathRule = snapshot.override(for: category)
+        let effectiveLevel = pathRule?.level ?? snapshot.globalLevel
         let label = name()
         let ms = String(format: "%.2f ms", duration.milliseconds)
         let isSlow = duration >= (slowAfter ?? slowThreshold)
@@ -108,14 +223,21 @@ nonisolated enum DockyLog {
             )
         )
         if isSlow {
-            writeSink("SLOW \(label) \(ms)", category, .info)
-        } else if isEnabled(level) {
+            // Slow entries bypass the *global* level so stalls surface in
+            // Release builds. An explicit path override still controls its
+            // component, including letting `path=off` silence it.
+            let allowed = pathRule.map { $0.level >= .info } ?? true
+            if allowed {
+                writeSink("SLOW \(label) \(ms)", category, .info)
+            }
+        } else if level != .off, level <= effectiveLevel {
             writeSink("\(label) \(ms)", category, level.osLogType)
         }
     }
 
     /// Times `body` and reports `name` with its duration. Slow sections are
-    /// reported even when the level is off; the rest follow `level`.
+    /// reported even when the level is off; the rest follow `level` and any
+    /// matching path override.
     @discardableResult
     static func time<T>(
         _ category: String,
@@ -126,6 +248,9 @@ nonisolated enum DockyLog {
         let start = ContinuousClock.now
         defer {
             let elapsed = start.duration(to: .now)
+            let snapshot = configuration
+            let pathRule = snapshot.override(for: category)
+            let effectiveLevel = pathRule?.level ?? snapshot.globalLevel
             let label = name()
             let ms = String(format: "%.2f ms", elapsed.milliseconds)
             let isSlow = elapsed >= slowThreshold
@@ -138,8 +263,11 @@ nonisolated enum DockyLog {
                 )
             )
             if isSlow {
-                writeSink("SLOW \(label) \(ms)", category, .info)
-            } else if isEnabled(level) {
+                let allowed = pathRule.map { $0.level >= .info } ?? true
+                if allowed {
+                    writeSink("SLOW \(label) \(ms)", category, .info)
+                }
+            } else if level != .off, level <= effectiveLevel {
                 writeSink("\(label) \(ms)", category, level.osLogType)
             }
         }
@@ -167,11 +295,11 @@ extension View {
     /// with WindowServer queries, backdrop-blur changes and GPU utilization.
     /// Release builds count WindowServer queries and blur changes only.
     @inline(__always) static func traceChanges() {
-        let level = DockyLog.level
-        if CompositorDiagnostics.envProbeEnabled || level >= .debug {
+        let snapshot = DockyLog.configuration
+        if snapshot.isEnabled(.debug, category: CompositorDiagnostics.logCategory) {
             CompositorDiagnostics.shared.recordBody("\(Self.self)")
         }
-        guard level >= .trace else { return }
+        guard snapshot.isEnabled(.trace, category: "view") else { return }
         DockyLog.write(.trace, "view", "\(Self.self) body")
         _ = Self._printChanges()
     }

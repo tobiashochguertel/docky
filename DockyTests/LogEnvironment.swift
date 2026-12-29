@@ -18,10 +18,13 @@ final class LogEnvironment {
     private let previousSink: (String, String, OSLogType) -> Void
     private let previousThreshold: Duration
 
-    init(level: String?, threshold: Duration = .milliseconds(50)) {
+    init(level: String?, pathLevels: String? = nil, threshold: Duration = .milliseconds(50)) {
         let suite = UserDefaults(suiteName: "DockyTests.\(UUID().uuidString)")!
         if let level {
             suite.set(level, forKey: DockyLog.levelKey)
+        }
+        if let pathLevels {
+            suite.set(pathLevels, forKey: DockyLog.pathLevelsKey)
         }
         previousDefaults = DockyLog.defaults
         previousSink = DockyLog.writeSink

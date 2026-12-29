@@ -138,7 +138,7 @@ final class DockBadgeService: ObservableObject {
             if self.badgesByBundleID != badges {
                 self.badgesByBundleID = badges
             }
-            if DockyLog.isEnabled(.trace) {
+            if DockyLog.isEnabled(.trace, category: "badges") {
                 let summary = badges
                     .sorted { $0.key < $1.key }
                     .map { "\($0.key)=\($0.value)" }

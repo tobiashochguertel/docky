@@ -568,7 +568,7 @@ final class MainWindow: NSPanel {
         )
         let elapsed = start.duration(to: .now)
         DockyLog.timing(
-            "compositor",
+            "compositor.blur",
             "dock backdrop blur radius=\(radius) result=\(result)",
             elapsed
         )

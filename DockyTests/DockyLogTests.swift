@@ -106,6 +106,61 @@ struct DockyLogTests {
         #expect(env.captured[0].type == .info)
     }
 
+    @Test("Path rules parse comma, whitespace and slash forms and ignore invalid entries")
+    func pathRuleParsing() {
+        let rules = DockyLog.parsePathRules(
+            "compositor=debug, workspace/trace:info; bad icons=nope *=error"
+        )
+        #expect(rules == [
+            DockyLog.PathRule(path: "compositor", level: .debug),
+            DockyLog.PathRule(path: "workspace.trace", level: .info),
+            DockyLog.PathRule(path: "*", level: .error),
+        ])
+        #expect(DockyLog.parsePathRules(nil).isEmpty)
+        #expect(DockyLog.parsePathRules("   ").isEmpty)
+    }
+
+    @Test("Path levels enable or disable components independently of the global level")
+    func pathLevelResolution() {
+        let env = LogEnvironment(
+            level: "off",
+            pathLevels: "compositor=debug, compositor.gpu=trace, windowserver=error"
+        )
+        #expect(DockyLog.isEnabled(.debug, category: "compositor"))
+        #expect(DockyLog.isEnabled(.debug, category: "compositor.blur"))
+        #expect(!DockyLog.isEnabled(.trace, category: "compositor"))
+        #expect(DockyLog.isEnabled(.trace, category: "compositor.gpu"))
+        #expect(!DockyLog.isEnabled(.info, category: "windowserver"))
+        #expect(DockyLog.isEnabled(.error, category: "windowserver"))
+        #expect(!DockyLog.isEnabled(.info, category: "workspace"))
+        _ = env
+    }
+
+    @Test("write() applies the category path gate")
+    func pathWriteGating() {
+        let env = LogEnvironment(level: "off", pathLevels: "compositor=debug, workspace=off")
+        DockyLog.write(.debug, "compositor", "comp")
+        DockyLog.write(.debug, "compositor.gpu", "gpu")
+        DockyLog.write(.debug, "workspace", "ws")
+        DockyLog.write(.debug, "icons", "icons")
+        #expect(env.captured.map(\.message) == ["comp", "gpu"])
+    }
+
+    @Test("Path overrides control slow entries too when explicitly configured")
+    func pathSlowOverride() {
+        let env = LogEnvironment(
+            level: "off",
+            pathLevels: "workspace=off, compositor=debug",
+            threshold: .milliseconds(50)
+        )
+        DockyLog.timing("workspace", "slow", .milliseconds(120))
+        DockyLog.timing("icons", "slow", .milliseconds(120))
+        DockyLog.timing("compositor.blur", "fast", .milliseconds(1))
+        #expect(env.captured.map(\.message).first?.hasPrefix("SLOW slow ") == true)
+        #expect(env.captured.count == 2)
+        #expect(env.captured.last?.message.hasPrefix("fast ") == true)
+    }
+
     @Test("Duration.milliseconds converts seconds and attoseconds")
     func millisecondsConversion() {
         #expect(Duration.seconds(2).milliseconds == 2000)

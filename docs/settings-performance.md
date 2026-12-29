@@ -121,6 +121,41 @@ window:
 The HUD is fed by `DockyLog.measurementSink`, so it works even when the log level is `off` (the
 Release default). No file or unified log is required.
 
+## Per-path log levels and compositor measurements
+
+`DockyLog` supports permanent per-component logging paths in addition to the
+global `docky.logLevel`. Configure them from Settings → Debug (`Path levels`),
+from the CLI, or through defaults:
+
+```bash
+# Only GPU/compositor measurements in the debug log, global level off:
+uv run --script scripts/docky.py debug --enable --log-level off \
+  --path-level compositor=debug
+
+# Re-enable compositor summaries while keeping noisy components quiet:
+uv run --script scripts/docky.py debug --enable --path-level compositor=debug \
+  --path-level workspace=off
+
+# Or directly through defaults:
+defaults write gt.quintero.Docky docky.logPathLevels -string "compositor=debug,workspace=off"
+```
+
+A path matches itself and its descendants (`.` and `/` separators are
+equivalent), and the most specific rule wins. The compositor paths are:
+
+| Path | Logs |
+| --- | --- |
+| `compositor` | All compositor paths below |
+| `compositor.gpu` | Two-second GPU utilization, SwiftUI body churn, WindowServer query summary |
+| `compositor.blur` | Backdrop-blur radius updates (dock chrome and glass fallback) |
+| `compositor.layer` | Explicit layer/compositing changes |
+| `compositor.hud` | Performance Inspector show/order-front timings |
+
+The compositor summary is permanent (available in Release builds too); the
+`windowserver` and `workspace` categories carry the related per-operation
+timings. SwiftUI body counts are only collected in Debug builds because
+`traceChanges()` call sites are DEBUG-only.
+
 ## Reproducing the numbers
 
 ```bash

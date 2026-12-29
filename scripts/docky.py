@@ -1295,8 +1295,18 @@ class LogLevel(str, Enum):
 def debug(
     enable: bool | None = typer.Option(None, "--enable/--disable", help="Write the debug log file (layout and diagnostics)."),
     log_level: LogLevel | None = typer.Option(None, "--log-level", help="Timing and event log level. Build default: info in Debug, off in Release."),
+    path_level: list[str] = typer.Option(
+        [],
+        "--path-level",
+        help="Per-component log level override, e.g. compositor=debug or workspace=off. Repeatable.",
+    ),
+    clear_path_levels: bool = typer.Option(
+        False,
+        "--clear-path-levels",
+        help="Remove all per-component path level overrides.",
+    ),
 ) -> None:
-    """Set the debug log file and log level. Takes effect immediately, no restart."""
+    """Set the debug log file, global level and per-path overrides. Takes effect immediately, no restart."""
     if log_level is None or enable is not None:
         enabled = True if enable is None else enable
         run(["defaults", "write", BUNDLE_ID, "docky.debugLoggingEnabled",
@@ -1305,6 +1315,32 @@ def debug(
     if log_level is not None:
         run(["defaults", "write", BUNDLE_ID, "docky.logLevel", "-string", log_level.value])
         logger.info("Log level set to {}", log_level.value)
+    if clear_path_levels:
+        subprocess.run(
+            ["defaults", "delete", BUNDLE_ID, "docky.logPathLevels"],
+            text=True, capture_output=True, check=False,
+        )
+        logger.info("Cleared per-path log levels")
+    if path_level:
+        levels = {level.value for level in LogLevel}
+        normalized: list[str] = []
+        for raw in path_level:
+            text = raw.strip()
+            separator = next((i for i, ch in enumerate(text) if ch in "=:"), -1)
+            if separator <= 0:
+                raise typer.BadParameter(
+                    f"Expected path=level, got {raw!r}. Example: compositor=debug"
+                )
+            path = text[:separator].strip().replace("/", ".")
+            level = text[separator + 1 :].strip().lower()
+            if not path or level not in levels:
+                raise typer.BadParameter(
+                    f"Invalid path level {raw!r}. Level must be one of: {', '.join(sorted(levels))}"
+                )
+            normalized.append(f"{path}={level}")
+        value = ",".join(normalized)
+        run(["defaults", "write", BUNDLE_ID, "docky.logPathLevels", "-string", value])
+        logger.info("Log path levels set to {}", value)
 
 
 @app.command()

@@ -27,7 +27,7 @@ enum DockyDebugLogging {
 final class DockyDebugService {
     static let shared = DockyDebugService()
 
-    private static let logger = Logger(subsystem: "gt.quintero.Docky", category: "Debug")
+    private static let subsystem = "gt.quintero.Docky"
     private static let maxLogBytes: UInt64 = 5 * 1024 * 1024
 
     private let queue = DispatchQueue(label: "docky.debug-log", qos: .utility)
@@ -55,7 +55,11 @@ final class DockyDebugService {
     /// the user's back; the unified log always receives it.
     func record(_ message: String, category: String, type: OSLogType = .debug) {
         let line = "\(Self.timestamp()) [\(category)] \(message)\n"
-        Self.logger.log(level: type, "\(message, privacy: .public)")
+        // Make the category path the OSLog category as well, so Console and
+        // `log stream --predicate` can filter the same component paths used
+        // by `docky.logPathLevels`.
+        Logger(subsystem: Self.subsystem, category: category)
+            .log(level: type, "\(message, privacy: .public)")
         guard DockyDebugLogging.isEnabled else { return }
         queue.async { [logFileURL] in
             Self.append(line: line, to: logFileURL)

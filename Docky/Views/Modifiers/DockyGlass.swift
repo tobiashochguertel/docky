@@ -196,7 +196,7 @@ private struct WindowBlurInstaller: NSViewRepresentable {
             )
             let elapsed = start.duration(to: .now)
             DockyLog.timing(
-                "compositor",
+                "compositor.blur",
                 "glass fallback blur radius=\(radius)",
                 elapsed
             )

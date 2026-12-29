@@ -8,9 +8,11 @@
 //  performance statistics once per interval so a log excerpt can show which
 //  Docky path grows alongside the load.
 //
-//  Recording is diagnostic-only: it is enabled when the log level reaches
-//  `debug` (`mise run docky:perf-on`) or when `DOCKY_COMPOSITOR_PROBE=1` is
-//  set in the environment. With both off, recording calls return immediately.
+//  Logging is permanent and follows the DockyLog path configuration:
+//  `compositor` (or `compositor.gpu`) at debug enables the summary,
+//  `compositor.blur` logs blur changes and `compositor.layer` logs layer
+//  changes. Global debug (`mise run docky:perf-on`) enables all of them.
+//  With every matching path below debug, recording calls return immediately.
 //  SwiftUI body counts require the DEBUG-only `traceChanges()` call sites;
 //  WindowServer queries, blur changes and the GPU sample are available in
 //  Release builds too.
@@ -18,10 +20,16 @@
 
 import Foundation
 import IOKit
-import OSLog
 
 nonisolated final class CompositorDiagnostics: @unchecked Sendable {
     static let shared = CompositorDiagnostics()
+
+    /// Logging path for the periodic GPU/compositor summary.
+    static let logCategory = "compositor.gpu"
+    /// Logging path for backdrop-blur changes.
+    static let blurCategory = "compositor.blur"
+    /// Logging path for explicit layer/compositing changes.
+    static let layerCategory = "compositor.layer"
 
     private struct Snapshot {
         var bodyCounts: [String: Int]
@@ -39,8 +47,6 @@ nonisolated final class CompositorDiagnostics: @unchecked Sendable {
     private var layerChanges = 0
     private var timer: Timer?
 
-    static let envProbeEnabled =
-        ProcessInfo.processInfo.environment["DOCKY_COMPOSITOR_PROBE"] == "1"
     #if DEBUG
     private static let bodyCountingAvailable = true
     #else
@@ -50,10 +56,9 @@ nonisolated final class CompositorDiagnostics: @unchecked Sendable {
 
     private init() {}
 
-    /// True while a diagnostic log level is active or the explicit probe
-    /// environment variable is set.
-    static var isRecording: Bool {
-        envProbeEnabled || DockyLog.isEnabled(.debug)
+    /// True while the `compositor.gpu` path is enabled at debug or lower.
+    static var isSummaryEnabled: Bool {
+        DockyLog.isEnabled(.debug, category: logCategory)
     }
 
     /// Installs the periodic summary timer. Safe to call once from launch.
@@ -66,11 +71,9 @@ nonisolated final class CompositorDiagnostics: @unchecked Sendable {
         self.timer = timer
     }
 
-    /// Counts one SwiftUI body evaluation. Called from `traceChanges()` only
-    /// while diagnostics are recording, so the steady-state cost is one
-    /// `isRecording` read per body.
+    /// Counts one SwiftUI body evaluation. `traceChanges()` already checked
+    /// the path gate before calling, so this stays a single locked increment.
     func recordBody(_ view: String) {
-        guard Self.isRecording else { return }
         lock.lock()
         bodyCounts[view, default: 0] += 1
         lock.unlock()
@@ -78,7 +81,7 @@ nonisolated final class CompositorDiagnostics: @unchecked Sendable {
 
     /// Records one synchronous WindowServer query and its elapsed time.
     func recordWindowServerQuery(milliseconds: Double) {
-        guard Self.isRecording else { return }
+        guard Self.isSummaryEnabled else { return }
         lock.lock()
         windowServerQueries += 1
         windowServerMilliseconds += max(0, milliseconds)
@@ -87,26 +90,32 @@ nonisolated final class CompositorDiagnostics: @unchecked Sendable {
 
     /// Records one change to a window-level backdrop blur radius.
     func recordBlurChange(radius: Int, windowNumber: Int, reason: String) {
-        guard Self.isRecording else { return }
-        lock.lock()
-        blurChanges += 1
-        lock.unlock()
-        emit("blur radius=\(radius) window=\(windowNumber) reason=\(reason)")
+        if Self.isSummaryEnabled {
+            lock.lock()
+            blurChanges += 1
+            lock.unlock()
+        }
+        DockyLog.write(
+            .debug,
+            Self.blurCategory,
+            "blur radius=\(radius) window=\(windowNumber) reason=\(reason)"
+        )
     }
 
     /// Records one explicit layer/compositing change (for paths that do not
     /// issue a WindowServer query but alter the layer tree).
     func recordLayerChange(_ name: String) {
-        guard Self.isRecording else { return }
-        lock.lock()
-        layerChanges += 1
-        lock.unlock()
-        emit("layer change \(name)")
+        if Self.isSummaryEnabled {
+            lock.lock()
+            layerChanges += 1
+            lock.unlock()
+        }
+        DockyLog.write(.trace, Self.layerCategory, "layer change \(name)")
     }
 
     /// Emits one summary line and resets the interval counters.
     func sample() {
-        guard Self.isRecording else { return }
+        guard Self.isSummaryEnabled else { return }
 
         lock.lock()
         let snapshot = Snapshot(
@@ -144,22 +153,13 @@ nonisolated final class CompositorDiagnostics: @unchecked Sendable {
         } else {
             gpuPart = "gpu unavailable"
         }
-        emit(
+        DockyLog.write(
+            .debug,
+            Self.logCategory,
             "\(gpuPart) \(bodyPart) windowserver=\(snapshot.windowServerQueries) "
                 + "queries/\(String(format: "%.2f", snapshot.windowServerMilliseconds))ms "
                 + "blurChanges=\(snapshot.blurChanges) layerChanges=\(snapshot.layerChanges)"
         )
-    }
-
-    private func emit(_ message: String) {
-        if DockyLog.isEnabled(.debug) {
-            DockyLog.write(.debug, "compositor", message)
-        } else if Self.envProbeEnabled {
-            // The explicit env probe should not require changing the shared
-            // log level; bypass the level gate but use the same sink so the
-            // line reaches both the unified log and the debug file.
-            DockyLog.writeSink(message, "compositor", .debug)
-        }
     }
 
     /// Reads the system GPU counters from the first IOAccelerator node.
