@@ -64,6 +64,7 @@ nonisolated final class CompositorDiagnostics: @unchecked Sendable {
     /// Installs the periodic summary timer. Safe to call once from launch.
     func start() {
         guard timer == nil else { return }
+        DockyLog.write(.debug, Self.logCategory, "sampling every \(Int(Self.sampleInterval))s")
         let timer = Timer(timeInterval: Self.sampleInterval, repeats: true) { [weak self] _ in
             self?.sample()
         }

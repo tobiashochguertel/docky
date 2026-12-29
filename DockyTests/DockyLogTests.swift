@@ -161,6 +161,15 @@ struct DockyLogTests {
         #expect(env.captured.last?.message.hasPrefix("fast ") == true)
     }
 
+    @Test("Compositor measurements follow the compositor path configuration")
+    func compositorPathLogging() {
+        let env = LogEnvironment(level: "off", pathLevels: "compositor=debug")
+        CompositorDiagnostics.shared.sample()
+        CompositorDiagnostics.shared.recordBlurChange(radius: 0, windowNumber: 1, reason: "test")
+        #expect(env.captured.contains { $0.category == "compositor.gpu" && $0.message.contains("gpu") })
+        #expect(env.captured.contains { $0.category == "compositor.blur" && $0.message.contains("radius=0") })
+    }
+
     @Test("Duration.milliseconds converts seconds and attoseconds")
     func millisecondsConversion() {
         #expect(Duration.seconds(2).milliseconds == 2000)
