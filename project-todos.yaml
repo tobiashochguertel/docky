@@ -3076,9 +3076,14 @@ todos:
           time: 02:44:58
           timezone: +01:00
         text: 'Implemented in 2c42106: AppFolderTileView paints truncated app names in the dock folder preview grid when showsAppFolderLabels is on (default off); Behavior > App Folders gained a toggle; accessibility labels keep full names. Tests: AppFolderPreviewLabelTests (formatter + offscreen render diff), DockBehaviorPreferencesTests opt-in/reset. Remaining: live folder-probe label assertion.'
+      - date:
+          date: '2026-12-29'
+          time: 17:56:54
+          timezone: +01:00
+        text: 'User observation 2026-12-29: the installed 0.14.0-fork.1 build shows unlabeled app icons in the opened folder popover while dock app labels are visible. Verified docky.showsAppFolderLabels=0 and docky.showsDockTileLabels=1; both toggles exist under Settings > Behavior > App Folders (Show App Names in Folders) and Settings > Appearance > Tile Labels (Show Labels in App Folders). Default-off behavior matches the acceptance criteria; remaining work is making the folder toggle discoverable and completing the live folder-probe label assertion.'
     updated:
-      date: '2026-12-27'
-      time: 02:45:14
+      date: '2026-12-29'
+      time: 17:56:54
       timezone: +01:00
   - id: force-kill-in-app-context-menu
     title: "Offer Force Kill in the app tile context menu when Command is held"
