@@ -3520,3 +3520,79 @@ todos:
       date: '2026-12-27'
       time: 02:45:25
       timezone: +01:00
+  - id: evaluate-focused-logging-macro
+    title: Evaluate a focused DockyLog macro package for timing and logging
+    description:
+      short: |
+        General AOP frameworks and runtime swizzling are rejected for Docky; decide
+        whether a small focused macro package for @DockyTimed/@DockyLogged is worth
+        adopting against DockyLog.
+      long: |
+        Evaluate a minimal local or separate Swift macro package whose named macros
+        expand directly to DockyLog path-scoped timing and write calls. A macro must
+        take only path and name metadata at the call site, with no advice closures
+        or type-erased results, and preserve existing DockyLog.time, DockyLog.timing,
+        measurement sink, OSLog category and path-level behavior under Swift 6
+        MainActor isolation. The expected outcome is a documented adopt-or-reject
+        decision supported by a worktree spike that measures build-time and Release
+        impact and verifies async/throws, struct/mutating and off-level behavior. Do
+        not introduce runtime swizzling or a general AOP framework.
+      bullets:
+        - "Want: one spike macro used on a real Docky logging call site"
+        - "Want: macro build and Release build impact measured"
+        - "Want: MainActor, async/throws, struct/mutating and off-level behavior verified"
+        - "Want: clear keep-explicit-wrappers or adopt-macro decision"
+    status: todo
+    priority: medium
+    tags: [logging, macros, performance, architecture]
+    created:
+      date: "2026-12-29"
+      time: "16:33:39"
+      timezone: "+01:00"
+    working_directory: Docky/Services
+    related_files:
+      - Docky/Services/DockyLog.swift
+      - Docky/Services/DockyDebugService.swift
+      - docs/logging-architecture.md
+      - docs/settings-performance.md
+    references:
+      - target: docs/logging-architecture.md
+        kind: file
+        relation: relates-to
+        title: Logging and cross-cutting concerns in Docky
+  - id: introduce-typed-docky-log-paths
+    title: Introduce typed constants for DockyLog path categories
+    description:
+      short: |
+        Log paths such as workspace, compositor.gpu and compositor.blur are string
+        literals spread across services; a typed namespace would make valid paths
+        and component ownership discoverable and prevent typos.
+      long: |
+        Add a typed representation of the permanent DockyLog path categories whose
+        string values remain compatible with docky.logPathLevels, OSLog category
+        filtering and existing log output. Migrate call sites without changing
+        runtime behavior, and cover path matching and emitted categories with tests.
+        This is a low-risk organization improvement independent of any macro
+        adoption.
+      bullets:
+        - "Want: typed constants for existing permanent paths and compositor subpaths"
+        - "Want: string values keep compatibility with path overrides and OSLog categories"
+        - "Want: call sites migrated without changing log output or matching"
+        - "Want: tests cover matching, overrides and category output"
+    status: todo
+    priority: medium
+    tags: [logging, organization, api]
+    created:
+      date: "2026-12-29"
+      time: "16:33:39"
+      timezone: "+01:00"
+    working_directory: Docky/Services
+    related_files:
+      - Docky/Services/DockyLog.swift
+      - Docky/Services/CompositorDiagnostics.swift
+      - docs/settings-performance.md
+    references:
+      - target: docs/logging-architecture.md
+        kind: file
+        relation: relates-to
+        title: Logging and cross-cutting concerns in Docky

@@ -11,6 +11,8 @@ board:
         - perf-export-dock-visualizations
         - perf-ui-inspector-round-2
         - perf-ui-inspector-wireframe
+        - evaluate-focused-logging-macro
+        - introduce-typed-docky-log-paths
     - name: next
       todos: []
       wip_limit: 8

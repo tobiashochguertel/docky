@@ -124,7 +124,9 @@ Release default). No file or unified log is required.
 ## Per-path log levels and compositor measurements
 
 `DockyLog` supports permanent per-component logging paths in addition to the
-global `docky.logLevel`. Configure them from Settings → Debug (`Path levels`),
+global `docky.logLevel`. See [logging-architecture.md](logging-architecture.md) for how this
+fits Docky's cross-cutting concerns and the decision on logging macros. Configure them from
+Settings → Debug (`Path levels`),
 from the CLI, or through defaults:
 
 ```bash
