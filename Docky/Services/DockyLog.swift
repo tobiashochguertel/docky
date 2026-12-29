@@ -162,9 +162,10 @@ extension View {
     /// property-change detail on top. Guarded so the steady-state cost is
     /// one defaults read per body evaluation.
     ///
-    /// At debug level the evaluation is also counted by
+    /// At debug level in Debug builds the evaluation is also counted by
     /// `CompositorDiagnostics`, whose two-second summary pairs body churn
     /// with WindowServer queries, backdrop-blur changes and GPU utilization.
+    /// Release builds count WindowServer queries and blur changes only.
     @inline(__always) static func traceChanges() {
         let level = DockyLog.level
         if CompositorDiagnostics.envProbeEnabled || level >= .debug {

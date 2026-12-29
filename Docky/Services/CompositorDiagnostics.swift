@@ -11,6 +11,9 @@
 //  Recording is diagnostic-only: it is enabled when the log level reaches
 //  `debug` (`mise run docky:perf-on`) or when `DOCKY_COMPOSITOR_PROBE=1` is
 //  set in the environment. With both off, recording calls return immediately.
+//  SwiftUI body counts require the DEBUG-only `traceChanges()` call sites;
+//  WindowServer queries, blur changes and the GPU sample are available in
+//  Release builds too.
 //
 
 import Foundation
@@ -38,6 +41,11 @@ nonisolated final class CompositorDiagnostics: @unchecked Sendable {
 
     static let envProbeEnabled =
         ProcessInfo.processInfo.environment["DOCKY_COMPOSITOR_PROBE"] == "1"
+    #if DEBUG
+    private static let bodyCountingAvailable = true
+    #else
+    private static let bodyCountingAvailable = false
+    #endif
     private static let sampleInterval: TimeInterval = 2
 
     private init() {}
@@ -122,9 +130,14 @@ nonisolated final class CompositorDiagnostics: @unchecked Sendable {
             .prefix(5)
             .map { "\($0.key)=\($0.value)" }
             .joined(separator: ", ")
-        let bodyPart = topBodies.isEmpty
-            ? "bodies=\(totalBodies) [none]"
-            : "bodies=\(totalBodies) [\(topBodies)]"
+        let bodyPart: String
+        if Self.bodyCountingAvailable {
+            bodyPart = topBodies.isEmpty
+                ? "bodies=\(totalBodies) [none]"
+                : "bodies=\(totalBodies) [\(topBodies)]"
+        } else {
+            bodyPart = "bodies=release-not-instrumented"
+        }
         let gpuPart: String
         if let gpu {
             gpuPart = "gpu device=\(gpu.device)% renderer=\(gpu.renderer)% tiler=\(gpu.tiler)%"
