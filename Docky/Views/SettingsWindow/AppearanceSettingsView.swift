@@ -461,7 +461,9 @@ struct AppearanceSettingsView: View {
 
                 Toggle("Show Labels in Dock", isOn: $preferences.showsDockTileLabels)
 
-                Toggle("Show Labels in App Folders", isOn: $preferences.showsAppFolderLabels)
+                Toggle("Show App Names in Opened Folders", isOn: $preferences.showsAppFolderLabels)
+
+                Toggle("Show App Names in Folder Previews", isOn: $preferences.showsAppFolderPreviewLabels)
 
                 HStack {
                     Text("Label Position")
@@ -476,7 +478,41 @@ struct AppearanceSettingsView: View {
                     .pickerStyle(.menu)
                     .labelsHidden()
                 }
-                .disabled(!preferences.showsDockTileLabels && !preferences.showsAppFolderLabels)
+                .disabled(tileLabelsDisabled)
+
+                HStack {
+                    Text("Label Font")
+
+                    Spacer()
+
+                    Picker("Label Font", selection: $preferences.tileLabelFontFamily) {
+                        Text("System").tag("")
+                        ForEach(TileLabelFontCatalog.availableFamilies, id: \.self) { family in
+                            Text(family).tag(family)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                }
+                .disabled(tileLabelsDisabled)
+
+                HStack {
+                    Text("Label Weight")
+
+                    Spacer()
+
+                    Picker("Label Weight", selection: $preferences.tileLabelFontWeight) {
+                        ForEach(TileLabelFontWeight.allCases) { weight in
+                            Text(weight.title).tag(weight)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                }
+                .disabled(tileLabelsDisabled)
+
+                Toggle("Italic", isOn: $preferences.tileLabelItalic)
+                    .disabled(tileLabelsDisabled)
 
                 HStack {
                     Text("Label Text Size")
@@ -485,7 +521,11 @@ struct AppearanceSettingsView: View {
                     Spacer()
 
                     HStack {
-                        Slider(value: $preferences.tileLabelFontSize, in: 8...20, step: 0.5) {
+                        Slider(
+                            value: $preferences.tileLabelFontSize,
+                            in: TileLabelMetrics.minFontSize...TileLabelMetrics.maxFontSize,
+                            step: 0.5
+                        ) {
                             Text("Label Text Size")
                         }
                         .labelsHidden()
@@ -494,18 +534,35 @@ struct AppearanceSettingsView: View {
                             .frame(width: 56, alignment: .trailing)
                     }
                 }
-                .disabled(!preferences.showsDockTileLabels && !preferences.showsAppFolderLabels)
+                .disabled(tileLabelsDisabled)
 
-                Toggle("Use Custom Label Color", isOn: usesCustomTileLabelColorBinding)
+                Toggle("Use Custom Label Colors", isOn: usesCustomTileLabelColorsBinding)
                     .font(.headline)
-                    .disabled(!preferences.showsDockTileLabels && !preferences.showsAppFolderLabels)
+                    .disabled(tileLabelsDisabled)
 
-                if preferences.tileLabelColor != nil {
-                    ColorPicker("Label Color", selection: tileLabelColorBinding, supportsOpacity: false)
-                        .disabled(!preferences.showsDockTileLabels && !preferences.showsAppFolderLabels)
+                if usesCustomTileLabelColorsBinding.wrappedValue {
+                    HStack {
+                        Text("Light Appearance")
+
+                        Spacer()
+
+                        ColorPicker("Light Appearance", selection: tileLabelLightColorBinding, supportsOpacity: false)
+                            .labelsHidden()
+                    }
+                    .disabled(tileLabelsDisabled)
+
+                    HStack {
+                        Text("Dark Appearance")
+
+                        Spacer()
+
+                        ColorPicker("Dark Appearance", selection: tileLabelDarkColorBinding, supportsOpacity: false)
+                            .labelsHidden()
+                    }
+                    .disabled(tileLabelsDisabled)
                 }
 
-                Text("Paints the app name next to its icon, like iOS. The dock toggle covers everything in the dock — app tiles, app-folder tiles, Launchpad, Start Menu, folders, Trash, and minimized windows. The folder toggle covers only the app names inside opened folders. Both are off by default.")
+                Text("Paints the app name next to its icon, like iOS. The dock toggle covers everything in the dock — app tiles, app-folder tiles, Launchpad, Start Menu, folders, Trash, and minimized windows. The opened-folder toggle covers app names inside opened folders; the preview toggle adds them inside folder tile previews. Font family, weight, italic, size and light/dark colors apply to all label surfaces. All are off by default so the dock stays icon-only.")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -1192,26 +1249,58 @@ struct AppearanceSettingsView: View {
         )
     }
 
-    private var usesCustomTileLabelColorBinding: Binding<Bool> {
+    private var tileLabelsDisabled: Bool {
+        !preferences.showsDockTileLabels
+            && !preferences.showsAppFolderLabels
+            && !preferences.showsAppFolderPreviewLabels
+    }
+
+    private var usesCustomTileLabelColorsBinding: Binding<Bool> {
         Binding(
-            get: { preferences.tileLabelColor != nil },
-            set: { usesCustomColor in
-                preferences.tileLabelColor = usesCustomColor
-                    ? (preferences.tileLabelColor ?? DockColor(nsColor: .labelColor))
-                    : nil
+            get: {
+                preferences.tileLabelLightColor != nil || preferences.tileLabelDarkColor != nil
+            },
+            set: { usesCustomColors in
+                if usesCustomColors {
+                    let seed = preferences.tileLabelLightColor
+                        ?? preferences.tileLabelDarkColor
+                        ?? DockColor(nsColor: .labelColor)
+                    if preferences.tileLabelLightColor == nil {
+                        preferences.tileLabelLightColor = seed
+                    }
+                    if preferences.tileLabelDarkColor == nil {
+                        preferences.tileLabelDarkColor = seed
+                    }
+                } else {
+                    preferences.tileLabelLightColor = nil
+                    preferences.tileLabelDarkColor = nil
+                }
             }
         )
     }
 
-    private var tileLabelColorBinding: Binding<Color> {
+    private var tileLabelLightColorBinding: Binding<Color> {
         Binding(
             get: {
-                let nsColor = preferences.tileLabelColor?.nsColor ?? .labelColor
+                let nsColor = preferences.tileLabelLightColor?.nsColor ?? .labelColor
                 return Color(nsColor: nsColor)
             },
             set: { newValue in
                 guard let labelColor = DockColor(nsColor: NSColor(newValue)) else { return }
-                preferences.tileLabelColor = labelColor
+                preferences.tileLabelLightColor = labelColor
+            }
+        )
+    }
+
+    private var tileLabelDarkColorBinding: Binding<Color> {
+        Binding(
+            get: {
+                let nsColor = preferences.tileLabelDarkColor?.nsColor ?? .labelColor
+                return Color(nsColor: nsColor)
+            },
+            set: { newValue in
+                guard let labelColor = DockColor(nsColor: NSColor(newValue)) else { return }
+                preferences.tileLabelDarkColor = labelColor
             }
         )
     }

@@ -1134,8 +1134,14 @@ struct TileView: View {
             return TileLabelMetrics.rowHeight(fontSize: preferences.tileLabelFontSize)
         case .leading, .trailing:
             guard let text = dockLabelText, !text.isEmpty else { return 0 }
-            return TileLabelMetrics.sidewaysSlot(text: text, fontSize: preferences.tileLabelFontSize)
-                + TileLabelMetrics.spacing
+            return TileLabelMetrics.sidewaysSlot(
+                text: text,
+                fontSize: preferences.tileLabelFontSize,
+                family: preferences.tileLabelFontFamily,
+                weight: preferences.tileLabelFontWeight,
+                italic: preferences.tileLabelItalic
+            )
+            + TileLabelMetrics.spacing
         }
     }
 

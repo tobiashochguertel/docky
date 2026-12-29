@@ -1070,7 +1070,8 @@ struct TileContainerView: View {
                 + "labels=\(preferences.showsDockTileLabels ? "dock" : "-")"
                 + "\(preferences.showsAppFolderLabels ? "+folder" : "") "
                 + "placement=\(preferences.tileLabelPlacement.rawValue) "
-                + "font=\(preferences.tileLabelFontSize) "
+                + "font=\(preferences.tileLabelFontSize) family=\(preferences.tileLabelFontFamily.isEmpty ? "system" : preferences.tileLabelFontFamily) "
+                + "weight=\(preferences.tileLabelFontWeight.rawValue) italic=\(preferences.tileLabelItalic) "
                 + "widgetText=\(preferences.widgetTextScale) "
                 + "git=\(DockyVersion.gitSHA ?? "-")"
         )
@@ -1166,6 +1167,9 @@ struct TileContainerView: View {
             "scale": layout.contentScale,
             "placement": preferences.tileLabelPlacement.rawValue,
             "fontSize": Double(String(format: "%.1f", preferences.tileLabelFontSize)) ?? 0,
+            "fontFamily": preferences.tileLabelFontFamily,
+            "fontWeight": preferences.tileLabelFontWeight.rawValue,
+            "fontItalic": preferences.tileLabelItalic,
             "padding": [
                 "v": Double(layout.scaled(preferences.effectiveTileVerticalPadding)),
                 "icon": Double(layout.scaled(preferences.effectiveTileIconPadding)),
@@ -2167,8 +2171,13 @@ struct TileContainerView: View {
                 return .zero
             }
             return CGSize(
-                width: TileLabelMetrics.sidewaysSlot(text: text, fontSize: preferences.tileLabelFontSize)
-                    + TileLabelMetrics.spacing,
+                width: TileLabelMetrics.sidewaysSlot(
+                    text: text,
+                    fontSize: preferences.tileLabelFontSize,
+                    family: preferences.tileLabelFontFamily,
+                    weight: preferences.tileLabelFontWeight,
+                    italic: preferences.tileLabelItalic
+                ) + TileLabelMetrics.spacing,
                 height: 0
             )
         }

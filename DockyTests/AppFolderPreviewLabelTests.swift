@@ -29,11 +29,15 @@ struct AppFolderPreviewLabelTests {
         #expect(AppFolderPreviewLabels.formatted(name, maxCharacters: 0) == "")
     }
 
-    @Test("Labeling changes the rendered dock folder tile")
+    @Test("Folder preview labels are independent from opened-folder labels")
     func labelsChangeRenderedFolderTile() async throws {
         let preferences = DockyPreferences.shared
-        let original = preferences.showsAppFolderLabels
-        defer { preferences.showsAppFolderLabels = original }
+        let originalFolderLabels = preferences.showsAppFolderLabels
+        let originalPreviewLabels = preferences.showsAppFolderPreviewLabels
+        defer {
+            preferences.showsAppFolderLabels = originalFolderLabels
+            preferences.showsAppFolderPreviewLabels = originalPreviewLabels
+        }
 
         let folder = AppFolderTile(
             identifier: "preview-label-test",
@@ -46,8 +50,9 @@ struct AppFolderPreviewLabelTests {
             ]
         )
 
-        func render(labels: Bool) async -> Data? {
-            preferences.showsAppFolderLabels = labels
+        func render(folderLabels: Bool, previewLabels: Bool) async -> Data? {
+            preferences.showsAppFolderLabels = folderLabels
+            preferences.showsAppFolderPreviewLabels = previewLabels
             let view = AppFolderTileView(
                 tile: folder,
                 cornerRadius: 16,
@@ -64,10 +69,13 @@ struct AppFolderPreviewLabelTests {
             return rep.representation(using: .png, properties: [:])
         }
 
-        let plain = try #require(await render(labels: false))
-        let labeled = try #require(await render(labels: true))
+        let plain = try #require(await render(folderLabels: false, previewLabels: false))
+        let openedOnly = try #require(await render(folderLabels: true, previewLabels: false))
+        let previewLabeled = try #require(await render(folderLabels: false, previewLabels: true))
         #expect(!plain.isEmpty)
-        #expect(!labeled.isEmpty)
-        #expect(plain != labeled, "labels on should paint a different folder preview")
+        #expect(!openedOnly.isEmpty)
+        #expect(!previewLabeled.isEmpty)
+        #expect(plain == openedOnly, "opened-folder labels must not change the dock folder tile preview")
+        #expect(plain != previewLabeled, "preview labels on should paint a different folder preview")
     }
 }

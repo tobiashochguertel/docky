@@ -31,16 +31,132 @@ enum TileLabelPlacement: String, CaseIterable, Codable, Identifiable {
     }
 }
 
-/// iOS-style single-line app name. Fixed small medium-weight type,
-/// truncated to the tile width so long names (e.g. "Adobe Photoshop 2026")
-/// can't stretch the dock.
+/// Weight choices for dock and folder labels. The default is `.medium`
+/// to preserve the original fixed label appearance.
+enum TileLabelFontWeight: String, CaseIterable, Codable, Identifiable {
+    case regular
+    case medium
+    case semibold
+    case bold
+    case heavy
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .regular: String(localized: "Regular")
+        case .medium: String(localized: "Medium")
+        case .semibold: String(localized: "Semibold")
+        case .bold: String(localized: "Bold")
+        case .heavy: String(localized: "Heavy")
+        }
+    }
+
+    var systemWeight: NSFont.Weight {
+        switch self {
+        case .regular: .regular
+        case .medium: .medium
+        case .semibold: .semibold
+        case .bold: .bold
+        case .heavy: .heavy
+        }
+    }
+
+    /// `NSFontManager` uses a 0...15 weight scale; 5 is regular.
+    var managerWeight: Int {
+        switch self {
+        case .regular: 5
+        case .medium: 6
+        case .semibold: 8
+        case .bold: 9
+        case .heavy: 10
+        }
+    }
+}
+
+/// Installed font families offered in Settings, plus the system font.
+enum TileLabelFontCatalog {
+    static let availableFamilies: [String] = {
+        let families = NSFontManager.shared.availableFontFamilies
+        return families.sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+    }()
+}
+
+/// Resolves the configured family, weight, italic style and size into one
+/// font used by rendering and text measurement.
+enum TileLabelFontResolver {
+    static func nsFont(
+        family: String,
+        weight: TileLabelFontWeight,
+        italic: Bool,
+        size: CGFloat
+    ) -> NSFont {
+        let trimmedFamily = family.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmedFamily.isEmpty {
+            let traits: NSFontTraitMask = italic ? .italicFontMask : []
+            if let font = NSFontManager.shared.font(
+                withFamily: trimmedFamily,
+                traits: traits,
+                weight: weight.managerWeight,
+                size: size
+            ) {
+                return font
+            }
+        }
+
+        let base = NSFont.systemFont(ofSize: size, weight: weight.systemWeight)
+        guard italic else { return base }
+        return NSFontManager.shared.convert(base, toHaveTrait: .italicFontMask)
+    }
+
+    static func font(
+        family: String,
+        weight: TileLabelFontWeight,
+        italic: Bool,
+        size: CGFloat
+    ) -> Font {
+        Font(nsFont(family: family, weight: weight, italic: italic, size: size))
+    }
+}
+
+/// Resolves light/dark label colors. A missing color falls back to the
+/// system primary text color.
+enum TileLabelColorResolver {
+    static func resolvedDockColor(
+        light: DockColor?,
+        dark: DockColor?,
+        for colorScheme: ColorScheme
+    ) -> DockColor? {
+        colorScheme == .dark ? dark : light
+    }
+
+    static func color(
+        light: DockColor?,
+        dark: DockColor?,
+        for colorScheme: ColorScheme
+    ) -> Color {
+        guard let dockColor = resolvedDockColor(light: light, dark: dark, for: colorScheme) else {
+            return .primary
+        }
+        return Color(nsColor: dockColor.nsColor)
+    }
+}
+
+/// iOS-style single-line app name. Truncated to the tile width so long names
+/// (e.g. "Adobe Photoshop 2026") can't stretch the dock.
 struct TileLabelView: View {
     let text: String
     @Bindable private var preferences = DockyPreferences.shared
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         Text(text)
-            .font(.system(size: preferences.tileLabelFontSize, weight: .medium))
+            .font(TileLabelFontResolver.font(
+                family: preferences.tileLabelFontFamily,
+                weight: preferences.tileLabelFontWeight,
+                italic: preferences.tileLabelItalic,
+                size: preferences.tileLabelFontSize
+            ))
             .lineLimit(1)
             .truncationMode(.tail)
             .multilineTextAlignment(.center)
@@ -56,10 +172,11 @@ struct TileLabelView: View {
     }
 
     private var labelColor: Color {
-        guard let dockColor = preferences.tileLabelColor else {
-            return .primary
-        }
-        return Color(nsColor: dockColor.nsColor)
+        TileLabelColorResolver.color(
+            light: preferences.tileLabelLightColor,
+            dark: preferences.tileLabelDarkColor,
+            for: colorScheme
+        )
     }
 
     /// Yellow text-baseline guide, only while the layout overlay is on.
@@ -230,7 +347,10 @@ struct TileLabeledContent<Content: View>: View {
     private var sidewaysSlot: CGFloat {
         TileLabelMetrics.sidewaysSlot(
             text: label ?? "",
-            fontSize: preferences.tileLabelFontSize
+            fontSize: preferences.tileLabelFontSize,
+            family: preferences.tileLabelFontFamily,
+            weight: preferences.tileLabelFontWeight,
+            italic: preferences.tileLabelItalic
         )
     }
 
@@ -309,9 +429,24 @@ enum TileLabelMetrics {
     /// both call this.
     static let maxSidewaysLabelWidth: CGFloat = 96
 
-    static func sidewaysSlot(text: String, fontSize: CGFloat) -> CGFloat {
+    static let minFontSize: CGFloat = 6
+    static let maxFontSize: CGFloat = 32
+
+    static func sidewaysSlot(
+        text: String,
+        fontSize: CGFloat,
+        family: String = "",
+        weight: TileLabelFontWeight = .medium,
+        italic: Bool = false
+    ) -> CGFloat {
+        let font = TileLabelFontResolver.nsFont(
+            family: family,
+            weight: weight,
+            italic: italic,
+            size: fontSize
+        )
         let measured = (text as NSString).size(withAttributes: [
-            .font: NSFont.systemFont(ofSize: fontSize, weight: .medium),
+            .font: font,
         ]).width
         return min(ceil(measured), maxSidewaysLabelWidth)
     }

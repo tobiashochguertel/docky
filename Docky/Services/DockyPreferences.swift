@@ -1764,14 +1764,25 @@ enum LaunchpadSortMode: String, CaseIterable, Codable, Identifiable {
         }
     }
 
-    /// Whether app-folder surfaces paint name labels: the folder's own
-    /// name under its dock tile plus each app's name inside the opened
-    /// folder popover. Independent of `showsDockTileLabels` so folders
-    /// can be labeled while the rest of the dock stays icon-only.
+    /// Whether app-folder surfaces paint name labels inside an opened folder
+    /// popover (and the folder tile's own name when dock labels are on).
+    /// Independent of `showsDockTileLabels` and `showsAppFolderPreviewLabels`
+    /// so each surface can be configured separately.
     var showsAppFolderLabels: Bool {
         didSet {
             guard showsAppFolderLabels != oldValue else { return }
             defaults.set(showsAppFolderLabels, forKey: Keys.showsAppFolderLabels)
+        }
+    }
+
+    /// Whether the dock's folder tile preview paints the names of the apps
+    /// inside the folder. Off by default so enabling names in opened folders
+    /// leaves the folder tile square instead of turning it into a tall
+    /// labeled rectangle.
+    var showsAppFolderPreviewLabels: Bool {
+        didSet {
+            guard showsAppFolderPreviewLabels != oldValue else { return }
+            defaults.set(showsAppFolderPreviewLabels, forKey: Keys.showsAppFolderPreviewLabels)
         }
     }
 
@@ -1793,8 +1804,8 @@ enum LaunchpadSortMode: String, CaseIterable, Codable, Identifiable {
         }
     }
 
-    /// Point size of the tile name labels. Applies to both the dock and
-    /// app-folder surfaces.
+    /// Point size of the tile name labels. Applies to the dock, opened
+    /// folders and folder preview labels.
     var tileLabelFontSize: CGFloat {
         didSet {
             guard tileLabelFontSize != oldValue else { return }
@@ -1802,12 +1813,45 @@ enum LaunchpadSortMode: String, CaseIterable, Codable, Identifiable {
         }
     }
 
-    /// Optional custom color for the tile name labels. `nil` follows the
-    /// system primary text color.
-    var tileLabelColor: DockColor? {
+    /// Font family used by tile and folder labels. Empty means the system font.
+    var tileLabelFontFamily: String {
         didSet {
-            guard tileLabelColor != oldValue else { return }
-            persistOptionalColor(tileLabelColor, forKey: Keys.tileLabelColor)
+            guard tileLabelFontFamily != oldValue else { return }
+            defaults.set(tileLabelFontFamily, forKey: Keys.tileLabelFontFamily)
+        }
+    }
+
+    /// Weight used by tile and folder labels.
+    var tileLabelFontWeight: TileLabelFontWeight {
+        didSet {
+            guard tileLabelFontWeight != oldValue else { return }
+            defaults.set(tileLabelFontWeight.rawValue, forKey: Keys.tileLabelFontWeight)
+        }
+    }
+
+    /// Whether tile and folder labels use an italic face.
+    var tileLabelItalic: Bool {
+        didSet {
+            guard tileLabelItalic != oldValue else { return }
+            defaults.set(tileLabelItalic, forKey: Keys.tileLabelItalic)
+        }
+    }
+
+    /// Optional custom color for labels in the light appearance. `nil` follows
+    /// the system primary text color.
+    var tileLabelLightColor: DockColor? {
+        didSet {
+            guard tileLabelLightColor != oldValue else { return }
+            persistTileLabelColors()
+        }
+    }
+
+    /// Optional custom color for labels in the dark appearance. `nil` follows
+    /// the system primary text color.
+    var tileLabelDarkColor: DockColor? {
+        didSet {
+            guard tileLabelDarkColor != oldValue else { return }
+            persistTileLabelColors()
         }
     }
 
@@ -3785,8 +3829,15 @@ enum LaunchpadSortMode: String, CaseIterable, Codable, Identifiable {
         static let dimsIdleAppIcons = "docky.dimsIdleAppIcons"
         static let showsDockTileLabels = "docky.showsDockTileLabels"
         static let showsAppFolderLabels = "docky.showsAppFolderLabels"
+        static let showsAppFolderPreviewLabels = "docky.showsAppFolderPreviewLabels"
         static let tileLabelPlacement = "docky.tileLabelPlacement"
         static let tileLabelFontSize = "docky.tileLabelFontSize"
+        static let tileLabelFontFamily = "docky.tileLabelFontFamily"
+        static let tileLabelFontWeight = "docky.tileLabelFontWeight"
+        static let tileLabelItalic = "docky.tileLabelItalic"
+        static let tileLabelLightColor = "docky.tileLabelLightColor"
+        static let tileLabelDarkColor = "docky.tileLabelDarkColor"
+        /// Legacy single custom label color; migrated into the light/dark colors.
         static let tileLabelColor = "docky.tileLabelColor"
         static let showsLayoutOverlay = "docky.showsLayoutOverlay"
         static let debugOverlayShortcut = "docky.debugOverlayShortcut"
@@ -3911,9 +3962,14 @@ enum LaunchpadSortMode: String, CaseIterable, Codable, Identifiable {
         static let dimsIdleAppIcons = false
         static let showsDockTileLabels = false
         static let showsAppFolderLabels = false
+        static let showsAppFolderPreviewLabels = false
         static let tileLabelPlacement: TileLabelPlacement = .below
         static let tileLabelFontSize: CGFloat = 11
-        static let tileLabelColor: DockColor? = nil
+        static let tileLabelFontFamily = ""
+        static let tileLabelFontWeight: TileLabelFontWeight = .medium
+        static let tileLabelItalic = false
+        static let tileLabelLightColor: DockColor? = nil
+        static let tileLabelDarkColor: DockColor? = nil
         static let showsLayoutOverlay = false
         static let debugOverlayShortcut = KeyboardShortcut(keyCode: 2, modifierFlags: [.command, .option])
         static let allowsWidgetLinkInstalls = false
@@ -4065,9 +4121,15 @@ enum LaunchpadSortMode: String, CaseIterable, Codable, Identifiable {
         let storedDimsIdleAppIcons = defaults.object(forKey: Keys.dimsIdleAppIcons) as? Bool
         let storedShowsDockTileLabels = defaults.object(forKey: Keys.showsDockTileLabels) as? Bool
         let storedShowsAppFolderLabels = defaults.object(forKey: Keys.showsAppFolderLabels) as? Bool
+        let storedShowsAppFolderPreviewLabels = defaults.object(forKey: Keys.showsAppFolderPreviewLabels) as? Bool
         let storedTileLabelPlacement = defaults.string(forKey: Keys.tileLabelPlacement)
         let storedTileLabelFontSize = defaults.object(forKey: Keys.tileLabelFontSize) as? Double
-        let storedTileLabelColor = defaults.data(forKey: Keys.tileLabelColor)
+        let storedTileLabelFontFamily = defaults.string(forKey: Keys.tileLabelFontFamily)
+        let storedTileLabelFontWeight = defaults.string(forKey: Keys.tileLabelFontWeight)
+        let storedTileLabelItalic = defaults.object(forKey: Keys.tileLabelItalic) as? Bool
+        let storedTileLabelLightColor = defaults.data(forKey: Keys.tileLabelLightColor)
+        let storedTileLabelDarkColor = defaults.data(forKey: Keys.tileLabelDarkColor)
+        let storedLegacyTileLabelColor = defaults.data(forKey: Keys.tileLabelColor)
         let storedShowsLayoutOverlay = defaults.object(forKey: Keys.showsLayoutOverlay) as? Bool
         let storedAllowsWidgetLinkInstalls = defaults.object(forKey: Keys.allowsWidgetLinkInstalls) as? Bool
         let storedFolderBadgeMode = defaults.string(forKey: Keys.folderBadgeMode)
@@ -4208,9 +4270,22 @@ enum LaunchpadSortMode: String, CaseIterable, Codable, Identifiable {
         self.dimsIdleAppIcons = storedDimsIdleAppIcons ?? DefaultValues.dimsIdleAppIcons
         self.showsDockTileLabels = storedShowsDockTileLabels ?? DefaultValues.showsDockTileLabels
         self.showsAppFolderLabels = storedShowsAppFolderLabels ?? DefaultValues.showsAppFolderLabels
+        self.showsAppFolderPreviewLabels = storedShowsAppFolderPreviewLabels ?? DefaultValues.showsAppFolderPreviewLabels
         self.tileLabelPlacement = storedTileLabelPlacement.flatMap(TileLabelPlacement.init(rawValue:)) ?? DefaultValues.tileLabelPlacement
-        self.tileLabelFontSize = min(max(storedTileLabelFontSize.map { CGFloat($0) } ?? DefaultValues.tileLabelFontSize, 8), 20)
-        self.tileLabelColor = Self.decodeColor(from: storedTileLabelColor) ?? DefaultValues.tileLabelColor
+        self.tileLabelFontSize = min(
+            max(storedTileLabelFontSize.map { CGFloat($0) } ?? DefaultValues.tileLabelFontSize, TileLabelMetrics.minFontSize),
+            TileLabelMetrics.maxFontSize
+        )
+        self.tileLabelFontFamily = storedTileLabelFontFamily ?? DefaultValues.tileLabelFontFamily
+        self.tileLabelFontWeight = storedTileLabelFontWeight.flatMap(TileLabelFontWeight.init(rawValue:)) ?? DefaultValues.tileLabelFontWeight
+        self.tileLabelItalic = storedTileLabelItalic ?? DefaultValues.tileLabelItalic
+        let legacyTileLabelColor = Self.decodeColor(from: storedLegacyTileLabelColor)
+        self.tileLabelLightColor = Self.decodeColor(from: storedTileLabelLightColor)
+            ?? legacyTileLabelColor
+            ?? DefaultValues.tileLabelLightColor
+        self.tileLabelDarkColor = Self.decodeColor(from: storedTileLabelDarkColor)
+            ?? legacyTileLabelColor
+            ?? DefaultValues.tileLabelDarkColor
         self.showsLayoutOverlay = storedShowsLayoutOverlay ?? DefaultValues.showsLayoutOverlay
         self.allowsWidgetLinkInstalls = storedAllowsWidgetLinkInstalls ?? DefaultValues.allowsWidgetLinkInstalls
         self.folderBadgeMode = storedFolderBadgeMode
@@ -4433,9 +4508,15 @@ enum LaunchpadSortMode: String, CaseIterable, Codable, Identifiable {
         tileIconPadding = DefaultValues.tileIconPadding
         showsDockTileLabels = DefaultValues.showsDockTileLabels
         showsAppFolderLabels = DefaultValues.showsAppFolderLabels
+        showsAppFolderPreviewLabels = DefaultValues.showsAppFolderPreviewLabels
         tileLabelPlacement = DefaultValues.tileLabelPlacement
         tileLabelFontSize = DefaultValues.tileLabelFontSize
-        tileLabelColor = DefaultValues.tileLabelColor
+        tileLabelFontFamily = DefaultValues.tileLabelFontFamily
+        tileLabelFontWeight = DefaultValues.tileLabelFontWeight
+        tileLabelItalic = DefaultValues.tileLabelItalic
+        tileLabelLightColor = DefaultValues.tileLabelLightColor
+        tileLabelDarkColor = DefaultValues.tileLabelDarkColor
+        defaults.removeObject(forKey: Keys.tileLabelColor)
 
         // Tile Hover Effect
         tileHoverOpacity = nil
@@ -4588,9 +4669,15 @@ enum LaunchpadSortMode: String, CaseIterable, Codable, Identifiable {
         dimsIdleAppIcons = DefaultValues.dimsIdleAppIcons
         showsDockTileLabels = DefaultValues.showsDockTileLabels
         showsAppFolderLabels = DefaultValues.showsAppFolderLabels
+        showsAppFolderPreviewLabels = DefaultValues.showsAppFolderPreviewLabels
         tileLabelPlacement = DefaultValues.tileLabelPlacement
         tileLabelFontSize = DefaultValues.tileLabelFontSize
-        tileLabelColor = DefaultValues.tileLabelColor
+        tileLabelFontFamily = DefaultValues.tileLabelFontFamily
+        tileLabelFontWeight = DefaultValues.tileLabelFontWeight
+        tileLabelItalic = DefaultValues.tileLabelItalic
+        tileLabelLightColor = DefaultValues.tileLabelLightColor
+        tileLabelDarkColor = DefaultValues.tileLabelDarkColor
+        defaults.removeObject(forKey: Keys.tileLabelColor)
         folderBadgeMode = DefaultValues.folderBadgeMode
         folderBadgePreviewStyle = DefaultValues.folderBadgePreviewStyle
         opensAtLogin = DefaultValues.opensAtLogin
@@ -4771,6 +4858,12 @@ enum LaunchpadSortMode: String, CaseIterable, Codable, Identifiable {
             return
         }
         defaults.set(data, forKey: key)
+    }
+
+    private func persistTileLabelColors() {
+        persistOptionalColor(tileLabelLightColor, forKey: Keys.tileLabelLightColor)
+        persistOptionalColor(tileLabelDarkColor, forKey: Keys.tileLabelDarkColor)
+        defaults.removeObject(forKey: Keys.tileLabelColor)
     }
 
     private func persistAppIconOverrides(_ overrides: [AppIconOverride]) {

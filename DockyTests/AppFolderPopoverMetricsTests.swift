@@ -15,9 +15,6 @@ import Testing
 struct AppFolderPopoverMetricsTests {
     private static let referenceLabelFontSize: CGFloat = 11
     private static let iconSizes: [CGFloat] = [56, 96, 128]
-    /// Mirrors `AppFolderPopoverView.maxHeight`; tests outside the view file
-    /// cannot read the `fileprivate` constant.
-    private static let maxPopoverHeight: CGFloat = 620
 
     private func metrics(
         iconSize: CGFloat,
@@ -58,8 +55,8 @@ struct AppFolderPopoverMetricsTests {
             let plainSize = plain.size(forAppCount: appCount)
             let labeledSize = labeled.size(forAppCount: appCount)
             // Clamped popovers scroll instead of growing, so compare only
-            // the sizes that still fit under `maxHeight`.
-            guard labeledSize.height < Self.maxPopoverHeight else { continue }
+            // the sizes that still fit under the screen-bounded max height.
+            guard labeledSize.height < AppFolderPopoverView.maxHeight else { continue }
             let rows = CGFloat(max(Int(ceil(Double(appCount) / Double(AppFolderPopoverView.columns))), 1))
             #expect(labeledSize.height - plainSize.height == rows * rowHeight)
         }
@@ -84,30 +81,44 @@ struct AppFolderPopoverMetricsTests {
 
     @Test("Every row fits inside the reported window height", arguments: [CGFloat(56), CGFloat(96), CGFloat(128)])
     func rowsFitInsideWindow(iconSize: CGFloat) {
+        let maxHeight = AppFolderPopoverView.maxHeight
         for showsLabels in [false, true] {
             let metrics = self.metrics(iconSize: iconSize, labels: showsLabels)
             for appCount in 1...30 {
                 let rows = max(Int(ceil(Double(appCount) / Double(AppFolderPopoverView.columns))), 1)
                 let size = metrics.size(forAppCount: appCount)
-                #expect(size.height <= Self.maxPopoverHeight)
-                if size.height < Self.maxPopoverHeight {
+                #expect(size.height <= maxHeight)
+                if size.height < maxHeight {
                     // Unclamped: the window reserves both padding bands on
                     // top of the grid, so the last row is never cut off.
                     #expect(size.height >= metrics.contentHeight(forRowCount: rows) + metrics.padding * 2)
                 } else {
                     // Clamped: the window stops at the maximum and the
                     // ScrollView takes over the remaining rows.
-                    #expect(size.height == Self.maxPopoverHeight)
+                    #expect(size.height == maxHeight)
                 }
             }
         }
     }
 
+    @Test("A labeled 14-app folder fits all rows without scrolling")
+    func labeledFourteenAppsFits() {
+        let metrics = self.metrics(iconSize: 96, labels: true)
+        let fullHeight = metrics.contentHeight(forRowCount: 5)
+            + metrics.padding * 2
+            + AppFolderPopoverView.headerHeight
+            + 16
+        let size = metrics.size(forAppCount: 14)
+        #expect(size.height == fullHeight)
+        #expect(size.height < AppFolderPopoverView.maxHeight)
+    }
+
     @Test("Oversized grids scroll instead of reporting a clipped height")
     func oversizedGridScrolls() {
+        let maxHeight = AppFolderPopoverView.maxHeight
         let metrics = self.metrics(iconSize: 128, labels: true)
-        let rows = 10
-        #expect(metrics.contentHeight(forRowCount: rows) > Self.maxPopoverHeight)
-        #expect(metrics.size(forAppCount: rows * AppFolderPopoverView.columns).height == Self.maxPopoverHeight)
+        let rows = 20
+        #expect(metrics.contentHeight(forRowCount: rows) > maxHeight)
+        #expect(metrics.size(forAppCount: rows * AppFolderPopoverView.columns).height == maxHeight)
     }
 }

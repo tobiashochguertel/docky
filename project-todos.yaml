@@ -3615,3 +3615,202 @@ todos:
       date: '2026-12-29'
       time: 16:45:31
       timezone: +01:00
+  - id: folder-tile-preview-app-name-option
+    title: Add an independent opt-in for app names in dock folder tile previews
+    description:
+      short: |
+        Enabling app names in folders currently also paints names inside the dock
+        folder tile preview, turning square folder tiles into tall rectangles; add
+        a separate option for the preview.
+      long: |
+        Add an independent configuration option controlling whether app names are
+        rendered inside the folder tile preview in the Docky dock, separate from
+        `showsAppFolderLabels` for the opened folder popover. With the preview
+        option off (the default), enabling names inside folders must leave the
+        dock folder tile square and icon-only; with it on, names render in the
+        preview for users who want them, for example while using magnification or
+        scaling effects. Persist, reset, and expose the option in Settings with
+        tests for preference behavior and preview rendering.
+      bullets:
+        - "Want: enabling folder app names must not turn dock folder tiles into tall labeled rectangles"
+        - "Want: separate dock folder tile preview label option, off by default"
+        - "Want: optional on state renders readable names in the grid preview without clipping"
+        - "Want: setting persists, resets, and is discoverable in Settings"
+        - "Want: tests cover preferences and preview rendering with preview labels on/off while folder labels are on"
+    status: done
+    priority: high
+    tags: [feature, folders, labels, settings, tests]
+    created:
+      date: "2026-12-29"
+      time: "18:15:09"
+      timezone: "+01:00"
+    working_directory: Docky/Views/Tiles
+    related_files:
+      - Docky/Views/Tiles/AppFolderTileView.swift
+      - Docky/Services/DockyPreferences.swift
+      - Docky/Views/SettingsWindow/BehaviorSettingsView.swift
+      - Docky/Views/SettingsWindow/AppearanceSettingsView.swift
+      - DockyTests/AppFolderPreviewLabelTests.swift
+      - DockyTests/DockBehaviorPreferencesTests.swift
+    references:
+      - target: show-app-names-in-folders-opt-in
+        kind: todo
+        relation: relates-to
+        title: Show included app names in dock folders as an opt-in
+    updated:
+      date: '2026-12-29'
+      time: 18:21:32
+      timezone: +01:00
+    comments:
+      - date:
+          date: '2026-12-29'
+          time: 18:21:28
+          timezone: +01:00
+        text: 'Implemented: added showsAppFolderPreviewLabels (default false, docky.showsAppFolderPreviewLabels) controlling app names in the dock folder tile preview; opened folder labels stay on showsAppFolderLabels. Preview grid uses dynamic label sizing/font/color and keeps the square tile when preview labels are off. Settings toggles in Behavior > App Folders and Appearance > Tile Labels. Tests: AppFolderPreviewLabelTests (opened-only labels leave preview unchanged; preview labels change render), DockBehaviorPreferencesTests (default/persist/reset).'
+  - id: fix-folder-popover-label-scrollbar
+    title: Fix clipped folder popover and scrollbar when app names are on
+    description:
+      short: |
+        Folders with several rows of apps (for example 14 apps in Dev Utils) get a
+        scrollbar and a cut-off last row when app names inside folders are enabled,
+        while the same folder fits completely without labels.
+      long: |
+        Remove the fixed app-folder popover height clamp as the cause of clipped
+        labeled rows and scrolling. Size the opened folder popover from the labeled
+        cell metrics so every app row is fully visible without a scrollbar for
+        normal folder sizes, matching the unlabeled behavior except for readable
+        names. Only fall back to scrolling when a folder truly cannot fit within
+        the display bounds. Verify the metrics contract across app counts, icon
+        sizes and label sizes, including the reported 14-app folder.
+      bullets:
+        - "Want: labeled folder popover shows all rows without a scrollbar for normal folders such as Dev Utils"
+        - "Want: last row and its label are never clipped"
+        - "Want: fallback scrolling only when content cannot fit on the display"
+        - "Want: popover metrics tests cover reported app counts with labels on and off"
+    status: done
+    priority: high
+    tags: [bug, folders, labels, settings, tests]
+    created:
+      date: "2026-12-29"
+      time: "18:15:09"
+      timezone: "+01:00"
+    working_directory: Docky/Views/Tiles
+    related_files:
+      - Docky/Views/Tiles/AppFolderTileView.swift
+      - DockyTests/AppFolderPopoverMetricsTests.swift
+      - Docky/Debug/FolderProbe.swift
+    references:
+      - target: folder-tile-preview-app-name-option
+        kind: todo
+        relation: relates-to
+        title: Add an independent opt-in for app names in dock folder tile previews
+    updated:
+      date: '2026-12-29'
+      time: 18:21:33
+      timezone: +01:00
+    comments:
+      - date:
+          date: '2026-12-29'
+          time: 18:21:29
+          timezone: +01:00
+        text: 'Implemented: replaced the fixed 620 pt popover clamp with a screen-bounded max height (visibleFrame height minus 120, minimum 480), so a 14-app labeled folder (5 rows) fits fully without scrolling/clipping. Added AppFolderPopoverMetricsTests coverage for the 14-app case and kept oversized-grid fallback clipping at the screen-bound height.'
+  - id: configure-label-typography
+    title: Make dock and folder label typography configurable
+    description:
+      short: |
+        Tile and folder app-name labels use a fixed system medium font; users cannot
+        choose font family, weight, italic/bold styling, or a wider size range to
+        improve readability.
+      long: |
+        Add persisted typography settings shared by dock tile labels, opened
+        app-folder names, and folder tile preview labels: font family (system or an
+        installed family), size, weight (regular, medium, semibold, bold and
+        similar) and italic/bold formatting, with defaults that preserve the
+        current look. Apply the same resolved font to all label renderers and to
+        the metrics used for label widths/heights and sideways placement. Expose
+        the controls in Appearance > Tile Labels and cover preferences, font
+        resolution and layout metrics with tests.
+      bullets:
+        - "Want: font family, weight, italic formatting and a wider size range configurable for dock and folder labels"
+        - "Want: defaults preserve the current appearance"
+        - "Want: one shared font resolution drives dock labels, opened-folder names, preview names and label metrics"
+        - "Want: settings controls, persistence, reset behavior and tests"
+    status: done
+    priority: medium
+    tags: [feature, labels, typography, settings, tests]
+    created:
+      date: "2026-12-29"
+      time: "18:15:09"
+      timezone: "+01:00"
+    working_directory: Docky/Views/Tiles
+    related_files:
+      - Docky/Views/Tiles/TileLabelView.swift
+      - Docky/Views/Tiles/AppFolderTileView.swift
+      - Docky/Services/DockyPreferences.swift
+      - Docky/Views/SettingsWindow/AppearanceSettingsView.swift
+      - DockyTests/AppFolderPreviewLabelTests.swift
+      - DockyTests/DockBehaviorPreferencesTests.swift
+    references:
+      - target: show-app-names-in-folders-opt-in
+        kind: todo
+        relation: relates-to
+        title: Show included app names in dock folders as an opt-in
+    updated:
+      date: '2026-12-29'
+      time: 18:21:35
+      timezone: +01:00
+    comments:
+      - date:
+          date: '2026-12-29'
+          time: 18:21:30
+          timezone: +01:00
+        text: 'Implemented: added tileLabelFontFamily (system or installed family), tileLabelFontWeight (regular/medium/semibold/bold/heavy), tileLabelItalic, and expanded size range 6...32 pt with shared TileLabelFontResolver used by dock labels, opened-folder labels, preview labels and sideways metrics. Added Appearance > Tile Labels controls and TileLabelPreferencesTests (persistence, reset, clamping, family/italic resolution, measurement).'
+  - id: theme-aware-label-colors
+    title: Support light and dark theme text colors for dock and folder labels
+    description:
+      short: |
+        Label text has one optional custom color and folder preview labels ignore
+        it; readability needs separate light/dark appearance colors applied
+        consistently to dock tiles, opened folders and folder previews.
+      long: |
+        Provide configurable label colors that can differ for light and dark
+        appearances, with system primary as the default and backward compatibility
+        with the existing single custom tile label color key. Apply the resolved
+        color consistently to dock tile labels, opened-folder app names and folder
+        preview labels, and include an optional readability contrast/shadow
+        control if needed. Expose light/dark pickers in Appearance > Tile Labels,
+        persist and reset them, and test color resolution for both appearances.
+      bullets:
+        - "Want: separate optional text colors for light and dark appearance"
+        - "Want: existing single label color stays compatible or migrates cleanly"
+        - "Want: dock tile, opened-folder and folder preview labels all use the resolved color"
+        - "Want: settings controls, persistence/reset and tests for both color schemes"
+    status: done
+    priority: medium
+    tags: [feature, labels, colors, settings, tests]
+    created:
+      date: "2026-12-29"
+      time: "18:15:09"
+      timezone: "+01:00"
+    working_directory: Docky/Views/Tiles
+    related_files:
+      - Docky/Views/Tiles/TileLabelView.swift
+      - Docky/Views/Tiles/AppFolderTileView.swift
+      - Docky/Services/DockyPreferences.swift
+      - Docky/Views/SettingsWindow/AppearanceSettingsView.swift
+      - DockyTests/DockBehaviorPreferencesTests.swift
+    references:
+      - target: configure-label-typography
+        kind: todo
+        relation: relates-to
+        title: Make dock and folder label typography configurable
+    updated:
+      date: '2026-12-29'
+      time: 18:21:36
+      timezone: +01:00
+    comments:
+      - date:
+          date: '2026-12-29'
+          time: 18:21:31
+          timezone: +01:00
+        text: 'Implemented: added tileLabelLightColor and tileLabelDarkColor with legacy docky.tileLabelColor migration and shared TileLabelColorResolver; dock labels, opened-folder labels and folder preview labels all resolve the active appearance color with system primary fallback. Appearance UI has light/dark color pickers; tests cover persistence, reset, legacy migration, appearance resolution and custom preview rendering.'

@@ -45,11 +45,15 @@ struct DockBehaviorPreferencesTests {
         let defaults = scratchDefaults()
         let preferences = DockyPreferences(defaults: defaults)
         #expect(preferences.showsAppFolderLabels == false)
+        #expect(preferences.showsAppFolderPreviewLabels == false)
 
         preferences.showsAppFolderLabels = true
+        preferences.showsAppFolderPreviewLabels = true
         #expect(DockyPreferences(defaults: defaults).showsAppFolderLabels == true)
+        #expect(DockyPreferences(defaults: defaults).showsAppFolderPreviewLabels == true)
 
         preferences.resetAppearanceToDefaults()
         #expect(preferences.showsAppFolderLabels == false)
+        #expect(preferences.showsAppFolderPreviewLabels == false)
     }
 }

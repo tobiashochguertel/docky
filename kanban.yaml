@@ -105,5 +105,9 @@ board:
         - verify-folder-popover-interactions
         - introduce-typed-docky-log-paths
         - evaluate-focused-logging-macro
+        - folder-tile-preview-app-name-option
+        - fix-folder-popover-label-scrollbar
+        - configure-label-typography
+        - theme-aware-label-colors
       started: true
       finished: true

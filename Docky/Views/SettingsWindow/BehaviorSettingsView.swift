@@ -660,7 +660,17 @@ struct BehaviorSettingsView: View {
                 Toggle("Show App Names in Folders", isOn: $preferences.showsAppFolderLabels)
                     .font(.headline)
 
-                Text("Shows each included app's display name in an opened folder and in the folder tile's icon preview. Off by default so folders stay icon-only.")
+                Text("Shows each included app's display name inside an opened folder. Off by default so folders stay icon-only.")
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.vertical, 4)
+
+            VStack(alignment: .leading, spacing: 8) {
+                Toggle("Show App Names in Folder Previews", isOn: $preferences.showsAppFolderPreviewLabels)
+                    .font(.headline)
+
+                Text("Shows each included app's display name inside the folder tile's mini preview in the dock. Off by default so folder tiles stay square even when opened-folder names are on.")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }

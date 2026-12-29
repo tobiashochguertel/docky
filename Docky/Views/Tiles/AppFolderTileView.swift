@@ -19,6 +19,7 @@ struct AppFolderTileView: View {
     @ObservedObject private var store = TileStore.shared
     @ObservedObject private var workspace = WorkspaceService.shared
     @ObservedObject private var dockBadges = DockBadgeService.shared
+    @Environment(\.colorScheme) private var colorScheme
 
     init(
         tile: AppFolderTile,
@@ -193,16 +194,29 @@ struct AppFolderTileView: View {
 
     private func iconGrid(in size: CGSize) -> some View {
         let displayedApps = Array(tile.apps.prefix(4))
-        let showsLabels = preferences.showsAppFolderLabels
+        let showsLabels = preferences.showsAppFolderPreviewLabels
+        let minSide = min(size.width, size.height)
         // Labels need room inside the fixed tile box: shrink the icons and
         // the gaps slightly when they are on so the two rows plus their name
-        // rows still fit without clipping.
-        let side = min(size.width, size.height) * (showsLabels ? 0.27 : 0.36)
-        let gap = min(size.width, size.height) * (preferences.effectiveTileClipShape == .circle
+        // rows still fit without clipping. The preview type scales with the
+        // configured label size but stays proportional to the small tile.
+        let paddingFraction = showsLabels ? 0.09 : 0.12
+        let gapFraction = preferences.effectiveTileClipShape == .circle
             ? 0
-            : (showsLabels ? 0.035 : 0.06))
-        let labelFontSize = max(6, min(size.width, size.height) * 0.075)
+            : (showsLabels ? 0.035 : 0.06)
+        let gap = minSide * gapFraction
+        let labelFontSize = showsLabels
+            ? max(5, minSide * 0.075 * (preferences.tileLabelFontSize / 11))
+            : 0
         let labelRowHeight = showsLabels ? TileLabelMetrics.labelHeight(fontSize: labelFontSize) : 0
+        let interior = max(0, minSide - minSide * paddingFraction * 2)
+        let side: CGFloat
+        if showsLabels {
+            let labelExtras = 2 * (TileLabelMetrics.spacing + labelRowHeight)
+            side = max(0, (interior - gap - labelExtras) / 2)
+        } else {
+            side = minSide * 0.36
+        }
 
         // Background hugs the padded grid (rather than filling the slot)
         // so folder tiles keep optical margins like app icons do.
@@ -239,7 +253,7 @@ struct AppFolderTileView: View {
                     }
                 }
             }
-            .padding(size.width * (showsLabels ? 0.09 : 0.12))
+            .padding(size.width * paddingFraction)
             .background {
                 if preferences.effectiveDisablesGlassLook {
                     RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
@@ -291,10 +305,20 @@ struct AppFolderTileView: View {
         width: CGFloat
     ) -> some View {
         Text(label)
-            .font(.system(size: fontSize, weight: .medium))
-            .foregroundStyle(.primary)
+            .font(TileLabelFontResolver.font(
+                family: preferences.tileLabelFontFamily,
+                weight: preferences.tileLabelFontWeight,
+                italic: preferences.tileLabelItalic,
+                size: fontSize
+            ))
+            .foregroundStyle(TileLabelColorResolver.color(
+                light: preferences.tileLabelLightColor,
+                dark: preferences.tileLabelDarkColor,
+                for: colorScheme
+            ))
             .lineLimit(1)
             .minimumScaleFactor(0.65)
+            .shadow(color: .black.opacity(0.35), radius: 1, x: 0, y: 1)
             .frame(width: width, height: rowHeight)
             .accessibilityLabel(fullName)
     }
@@ -465,8 +489,16 @@ struct AppFolderPopoverView: View {
     @FocusState private var isTitleFieldFocused: Bool
 
     static let columns = 3
-    fileprivate static let headerHeight: CGFloat = 42
-    fileprivate static let maxHeight: CGFloat = 620
+    static let headerHeight: CGFloat = 42
+
+    /// Maximum popover height available on the current display. Sized from
+    /// the visible screen frame (leaving room for the dock, menu bar and
+    /// popover arrow) so a labeled folder with several rows fits completely
+    /// instead of being clipped at an arbitrary fixed height.
+    static var maxHeight: CGFloat {
+        let visibleHeight = NSScreen.main?.visibleFrame.height ?? 900
+        return max(480, visibleHeight - 120)
+    }
 
     /// Resolved cell and window layout for one opened folder. The configured
     /// icon size is the single input: cell spacing, content padding, the name
@@ -495,16 +527,13 @@ struct AppFolderPopoverView: View {
             CGFloat(max(rows, 1)) * cellHeight + CGFloat(max(rows - 1, 0)) * spacing
         }
 
-        func size(forAppCount appCount: Int) -> CGSize {
+        func size(forAppCount appCount: Int, maxHeight: CGFloat = AppFolderPopoverView.maxHeight) -> CGSize {
             let rows = max(Int(ceil(Double(appCount) / Double(AppFolderPopoverView.columns))), 1)
             let width = CGFloat(AppFolderPopoverView.columns) * iconSize
                 + CGFloat(AppFolderPopoverView.columns - 1) * spacing
                 + padding * 2
-            let height = min(
-                contentHeight(forRowCount: rows) + padding * 2 + AppFolderPopoverView.headerHeight + 16,
-                AppFolderPopoverView.maxHeight
-            )
-            return CGSize(width: width, height: height)
+            let fullHeight = contentHeight(forRowCount: rows) + padding * 2 + AppFolderPopoverView.headerHeight + 16
+            return CGSize(width: width, height: min(fullHeight, maxHeight))
         }
     }
 
